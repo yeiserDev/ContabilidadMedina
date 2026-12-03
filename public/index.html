@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="record-detail.css?v=1">
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=4">
-    <link rel="stylesheet" href="card.css?v=10">
+    <link rel="stylesheet" href="card.css?v=12">
     <style>
         /* ===== SPLASH SCREEN (rápido y profesional, ~0.6s total) ===== */
         #splash {
@@ -604,6 +604,21 @@
         </div>
     </div>
 
+    <!-- MODAL: DETALLE DE LA LECTURA DE CORREOS (card.js) -->
+    <div class="modal-bg" id="cardDetailsModal">
+        <div class="modal">
+            <div class="modal-hd">
+                <h2><span class="material-symbols-outlined" style="color:#EC111A">mark_email_read</span> Correos revisados</h2><button class="modal-x"
+                    data-close="cardDetailsModal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <p class="cc-hint">Qué hizo la última lectura con cada correo del banco. Solo se muestran el asunto y el resultado.</p>
+                <ul class="cc-det" id="cardDetailsList"></ul>
+            </div>
+            <div class="modal-ft"><button class="mb mb--blue" data-close="cardDetailsModal">Listo</button></div>
+        </div>
+    </div>
+
     <!-- MODAL: CUADRAR CON EL BANCO (card.js) -->
     <div class="modal-bg" id="cardReconcileModal">
         <div class="modal">
@@ -1045,7 +1060,7 @@
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=85"></script>
     <script src="mobile-calendar.js?v=98"></script>
-    <script src="card.js?v=11"></script>
+    <script src="card.js?v=12"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

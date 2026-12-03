@@ -162,6 +162,10 @@
 
     let cycleOffset = 0;
     let syncing = false;
+    // Versión del lector del servidor: si cambia, los correos ya procesados se releen.
+    const READER = 2;
+    // Qué se hizo con cada correo en la última lectura (solo en memoria).
+    let lastDetails = [];
     // Estado del panel de lectura: { state: 'running'|'done'|'error', checked, added, review, left, message }
     let syncStatus = null;
     let editId = null;
@@ -291,7 +295,7 @@
     /** Una línea bajo los botones: resultado (se va sola) o error con Reintentar. */
     function syncPanel(last) {
         const st = syncStatus;
-        if (!st || st.state === 'running') return `<p class="cc-sync-txt">${lastTxt(last)}</p>`;
+        if (!st || st.state === 'running') return `<p class="cc-sync-txt">${lastTxt(last)}${lastDetails.length && !syncing ? ' · <button type="button" class="cc-inline-link" data-cc="details">Ver detalle</button>' : ''}</p>`;
         if (st.state === 'error') {
             return `<p class="cc-sync-line cc-sync-line--err" role="alert">
                 <span class="material-symbols-outlined" aria-hidden="true">error</span>
@@ -302,7 +306,9 @@
         const found = st.added + st.review;
         return `<p class="cc-sync-line" role="status">
             <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-            <span>${found ? `${plural(found, 'movimiento nuevo', 'movimientos nuevos')}${st.review ? ` · ${st.review} por revisar` : ''}` : 'Estás al día'}</span>
+            <span>${found ? [st.added ? plural(st.added, 'movimiento nuevo', 'movimientos nuevos') : '', st.review ? plural(st.review, 'por revisar', 'por revisar') : ''].filter(Boolean).join(' · ')
+                : st.checked ? `${plural(st.checked, 'correo revisado', 'correos revisados')}, ninguno nuevo de la tarjeta` : 'Estás al día'}</span>
+            ${lastDetails.length ? '<button type="button" data-cc="details">Ver detalle</button>' : ''}
         </p>`;
     }
 
@@ -399,15 +405,21 @@
         if (syncing) return;
         if (!currentUser || !auth || !auth.currentUser) { if (!silent) toast('Inicia sesión para leer tus correos', 'err'); return; }
         cardSync = cardSync || {};
-        const seen = new Set(Array.isArray(cardSync.seen) ? cardSync.seen : []);
-        const known = new Set((cardTxns || []).map(t => t.emailId).filter(Boolean));
+        const fresh = cardSync.reader !== READER;
+        // Con un lector nuevo, lo importado por la versión anterior (con IA) se
+        // reemplaza: esos correos se vuelven a leer. Lo agregado a mano no se toca.
+        const legacy = t => fresh && t.source === 'email' && !t.reader;
+        let replaced = false;
+        const seen = new Set(!fresh && Array.isArray(cardSync.seen) ? cardSync.seen : []);
+        // Ya importados o descartados a mano: nunca se vuelven a traer.
+        const known = new Set([...(cardTxns || []).filter(t => !legacy(t)).map(t => t.emailId), ...(cardSync.dismissed || [])].filter(Boolean));
         // La fecha de inicio solo avanza cuando una lectura termina completa; si
         // quedó a medias se sigue desde el mismo punto (los ya leídos se saltan).
         // v2: las lecturas anteriores marcaban "última lectura" aunque quedaran a
         // medias, así que esas se vuelven a revisar desde el inicio.
         const openedOn = settings().openedOn || '';
         // Completa = terminó y empezó en (o antes de) la apertura de la tarjeta.
-        const done = cardSync.v === 2 && cardSync.lastSync && (!openedOn || (cardSync.from && cardSync.from <= openedOn));
+        const done = !fresh && cardSync.v === 2 && cardSync.lastSync && (!openedOn || (cardSync.from && cardSync.from <= openedOn));
         // Sin lectura completa: desde la apertura de la tarjeta (si se indicó) o los últimos 45 días.
         const opened = openedOn;
         const pending = cardSync.pendingSince || '';
@@ -415,6 +427,7 @@
             : ([opened, pending].filter(Boolean).sort()[0] || undefined);
         syncing = true;
         syncStatus = { state: 'running', checked: 0, added: 0, review: 0, left: 0, message: '' };
+        lastDetails = [];
         renderCard();
         let rounds = 0, more = false, error = '';
         try {
@@ -427,6 +440,8 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) { error = data.error || 'No se pudieron leer los correos.'; break; }
+                // Solo cuando Gmail respondió bien se quitan los importados por la versión anterior.
+                if (!replaced) { cardTxns = (cardTxns || []).filter(t => !legacy(t)); replaced = true; }
                 if (!done && data.since) cardSync.pendingSince = data.since;
                 for (const m of data.movements || []) {
                     if (known.has(m.emailId)) continue;
@@ -435,11 +450,12 @@
                         id: uid(), emailId: m.emailId, source: 'email', kind: m.kind, amount: m.amount,
                         currency: m.currency, date: m.date, merchant: m.merchant, last4: m.last4 || null,
                         installments: m.installments || null, note: m.note || '', status: m.needsReview ? 'review' : 'ok',
-                        fxRate: m.exchangeRate || +settings().fxRate || null,
+                        fxRate: m.exchangeRate || +settings().fxRate || null, reader: READER,
                     });
                     if (m.needsReview) syncStatus.review++; else syncStatus.added++;
                 }
                 (data.processed || []).forEach(id => seen.add(id));
+                lastDetails.push(...(Array.isArray(data.details) ? data.details : []));
                 syncStatus.checked += (data.processed || []).length;
                 syncStatus.left = +data.remaining || 0;
                 more = !!data.hasMore;
@@ -451,7 +467,7 @@
             } while (more && rounds < 40);
             if (!error && !more) {
                 if (!done) cardSync.from = cardSync.pendingSince || since || '';
-                cardSync.lastSync = new Date().toISOString(); cardSync.v = 2; delete cardSync.pendingSince;
+                cardSync.lastSync = new Date().toISOString(); cardSync.v = 2; cardSync.reader = READER; delete cardSync.pendingSince;
             }
             if (!error && more) error = 'Quedaron correos sin leer. Toca Reintentar para seguir donde quedó.';
         } catch (e) {
@@ -467,6 +483,23 @@
         // El resultado se muestra unos segundos y vuelve a "Última lectura".
         const shown = syncStatus;
         if (shown && shown.state === 'done') setTimeout(() => { if (syncStatus === shown) { syncStatus = null; renderCard(); } }, 6000);
+    }
+
+    /** Un movimiento de correo que se borra o descarta no se vuelve a importar. */
+    function forget(t) {
+        if (!t.emailId) return;
+        cardSync = cardSync || {};
+        cardSync.dismissed = [...new Set([...(cardSync.dismissed || []), t.emailId])].slice(-2000);
+    }
+
+    /** Lista de qué se hizo con cada correo en la última lectura. */
+    function openDetails() {
+        const rows = [...lastDetails].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        $('cardDetailsList').innerHTML = rows.length ? rows.map(d => `<li class="${/^Descartado/.test(d.result) ? '' : 'cc-det--ok'}">
+            <span class="cc-det-date">${d.date ? short(d.date) : ''}</span>
+            <span class="cc-det-main"><strong>${esc(d.subject || '(sin asunto)')}</strong><span>${esc(d.result)}</span></span>
+        </li>`).join('') : '<li>No se revisaron correos en esta lectura.</li>';
+        openM('cardDetailsModal');
     }
 
     /* ---------- Formularios ---------- */
@@ -591,7 +624,8 @@
         else if (act === 'edit' && t) openTxn(t.kind, t);
         else if (act === 'confirm' && t) { t.status = 'ok'; persist(); renderCard(); }
         else if (act === 'confirm-all') { cardTxns.forEach(x => { if (x.status === 'review') x.status = 'ok'; }); persist(); renderCard(); }
-        else if (act === 'discard' && t) { cardTxns = cardTxns.filter(x => x !== t); persist(); renderCard(); }
+        else if (act === 'discard' && t) { forget(t); cardTxns = cardTxns.filter(x => x !== t); persist(); renderCard(); }
+        else if (act === 'details') openDetails();
     });
     $('ctxKind').addEventListener('change', syncKindFields);
     $('ctxCurrency').addEventListener('change', syncKindFields);
@@ -599,6 +633,7 @@
     $('ctxDelete').addEventListener('click', () => {
         const id = editId;
         confirm_('Eliminar movimiento', '¿Eliminar este movimiento de la tarjeta?', () => {
+            const t = cardTxns.find(x => x.id === id); if (t) forget(t);
             cardTxns = cardTxns.filter(x => x.id !== id); persist(); closeM('cardTxnModal'); renderCard(); toast('Movimiento eliminado');
         });
     });

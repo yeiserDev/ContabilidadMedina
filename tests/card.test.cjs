@@ -227,7 +227,10 @@ test('reader ignores Plin, transfers, debit, account-paid services and other car
     assert.equal(parse(PLIN).status, 'ignored');
     assert.equal(parse(SERVICIO('Cta. Free\n*** ***9999')).reason, 'pago de servicio desde la cuenta');
     assert.equal(parse(QR('Débito Mastercard\n**** **** **** 5555')).status, 'ignored');
-    assert.equal(parse(PAGO, '9876').reason, 'pago de otra tarjeta');
+    // Dígitos distintos (o mal configurados): no se pierde, entra para revisar con una nota.
+    const other = parse(PAGO, '9876');
+    assert.deepEqual([other.status, other.movement.needsReview, other.movement.last4], ['movement', true, '1234']);
+    assert.match(other.movement.note, /\*\*\*\* 1234 no coincide con la configurada \(\*\*\*\* 9876\)/);
     assert.equal(parse('Has realizado la visualización de la información de tu Tarjeta de Crédito Mastercard **** 1234').status, 'ignored');
     // Con la tarjeta de crédito, el pago con QR sí es un consumo.
     const qr = parse(QR('Mastercard Clásica\n**** **** **** 1234'));
@@ -251,7 +254,7 @@ test('Apple Pay shortcut emails become purchases, whatever the iPhone amount for
     const usd = short('Monto: US$ 9.99\nComercio: APPLE.COM/BILL');
     assert.deepEqual([usd.movement.currency, usd.movement.amount], ['USD', 9.99]);
     assert.equal(short('Monto: $5.00\nComercio: X').movement.currency, 'USD');
-    assert.equal(short('Monto: S/ 10.00\nComercio: X\nTarjeta: Otra tarjeta 9876').reason, 'atajo de otra tarjeta');
+    assert.equal(short('Monto: S/ 10.00\nComercio: X\nTarjeta: Otra tarjeta 9876').movement.needsReview, true);
     assert.equal(short('Comercio: X').status, 'ignored');
     assert.equal(short('Monto: S/ 8.00').movement.needsReview, true);
     assert.equal(lib.buildQuery('scotiabank.com.pe', '2026-11-01', 'Conta Medina consumo'), '{from:(scotiabank.com.pe) subject:"Conta Medina consumo"} after:2026/11/01');
@@ -298,6 +301,8 @@ test('sync reads only card movements, skips seen ids and never calls an external
     assert.deepEqual(plain(r.data.processed), ['a', 'b', 'c']);
     assert.deepEqual(r.data.movements.map(m => [m.emailId, m.kind, m.amount]), [['a', 'pago', 1250.5], ['c', 'consumo', 199.9]]);
     assert.equal(r.data.ignored['no es un movimiento de la tarjeta'], 1);
+    assert.equal(r.data.reader, 2);
+    assert.deepEqual(r.data.details.map(d => d.result), ['Pago S/ 1250.50', 'Descartado: no es un movimiento de la tarjeta', 'Consumo S/ 199.90']);
 });
 
 test('Gmail failures are explained', async () => {

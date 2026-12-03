@@ -391,3 +391,25 @@ body.card-mode .sidebar-right { display: none !important; }
 [data-theme="dark"] .cc-bar--today span { background: #ff5a5f; }
 [data-theme="dark"] .cc-bar--zero span { background: rgba(255, 255, 255, .12); }
 .cc-row-meta:empty { display: none; }
+
+/* ---------- Detalle de la lectura ---------- */
+.cc-sync-line button, .cc-inline-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.cc-sync-line:not(.cc-sync-line--err) button { margin-left: 4px; }
+.cc-inline-link { color: var(--ink-black); font-weight: 600; }
+.cc-det { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow: auto; }
+.cc-det li { display: flex; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line-faint); font-size: 13px; }
+.cc-det-date { flex: 0 0 48px; color: var(--slate-gray); font-variant-numeric: tabular-nums; }
+.cc-det-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cc-det-main strong { font-weight: 600; overflow-wrap: anywhere; }
+.cc-det-main span { color: var(--slate-gray); }
+.cc-det--ok .cc-det-main span { color: #15803d; font-weight: 600; }
+[data-theme="dark"] .cc-det--ok .cc-det-main span { color: #4ade80; }

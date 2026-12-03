@@ -103,13 +103,22 @@ export function operationDate(flat: string, receivedDate: string): string | null
 }
 
 /**
- * Interpreta un correo de Scotiabank. `last4` (si se conoce) limita a esa tarjeta:
- * un pago o consumo de otra tarjeta se descarta.
+ * Interpreta un correo de Scotiabank. Con `last4`, un movimiento de otra tarjeta
+ * entra para revisar (así un dígito mal configurado no hace perder movimientos).
  */
 export function parseScotiabankEmail(email: EmailForParsing, last4?: string | null): ParseResult {
-  const flat = flatten(email.text);
   const card = last4 && /^\d{4}$/.test(last4) ? last4 : null;
-  const otherCard = (digits: string) => !!card && digits !== card;
+  const result = readEmail(email, card);
+  // Otra tarjeta (o dígitos mal configurados): no se descarta en silencio, se revisa.
+  if (result.status === "movement" && card && result.movement.last4 && result.movement.last4 !== card) {
+    result.movement.needsReview = true;
+    result.movement.note = `La tarjeta **** ${result.movement.last4} no coincide con la configurada (**** ${card}).`;
+  }
+  return result;
+}
+
+function readEmail(email: EmailForParsing, card: string | null): ParseResult {
+  const flat = flatten(email.text);
   const base = { installments: null, exchangeRate: null, note: "" };
 
   // 0. Correo del atajo de Apple Pay: una línea por dato.
@@ -121,7 +130,6 @@ export function parseScotiabankEmail(email: EmailForParsing, last4?: string | nu
     const merchant = (line("Comercio") || line("Nombre")).slice(0, 120);
     const cardName = line("Tarjeta");
     const digits = /(\d{4})\s*$/.exec(cardName)?.[1] || null;
-    if (digits && otherCard(digits)) return { status: "ignored", reason: "atajo de otra tarjeta" };
     return { status: "movement", movement: { ...base, kind: "consumo", ...money, date: email.receivedDate,
       merchant: merchant || "Consumo con Apple Pay", last4: digits || card, needsReview: !merchant,
       note: merchant ? "" : "El atajo no envió el comercio." } };
@@ -132,7 +140,6 @@ export function parseScotiabankEmail(email: EmailForParsing, last4?: string | nu
     const paid = instrumentAfter(flat, "Tarjeta pagada");
     const money = amountAfter(flat, "Monto pagado");
     if (!money) return { status: "ignored", reason: "pago sin monto" };
-    if (paid && otherCard(paid.last4)) return { status: "ignored", reason: "pago de otra tarjeta" };
     return { status: "movement", movement: { ...base, kind: "pago", ...money, date: operationDate(flat, email.receivedDate),
       merchant: "Pago a la tarjeta", last4: paid?.last4 || null, needsReview: !paid } };
   }
@@ -141,7 +148,6 @@ export function parseScotiabankEmail(email: EmailForParsing, last4?: string | nu
   if (/constancia de tu pago de servicio/i.test(flat)) {
     const payer = instrumentAfter(flat, "Pagado con");
     if (!payer || !isCreditCard(payer.name)) return { status: "ignored", reason: "pago de servicio desde la cuenta" };
-    if (otherCard(payer.last4)) return { status: "ignored", reason: "pago con otra tarjeta" };
     const money = amountAfter(flat, "Monto pagado");
     if (!money) return { status: "ignored", reason: "pago de servicio sin monto" };
     const company = textAfter(flat, "Empresa o institución", ["Servicio", "Dni", "N° Recibo", "Muchas gracias"]);
@@ -155,7 +161,6 @@ export function parseScotiabankEmail(email: EmailForParsing, last4?: string | nu
   if (/pago con qr/i.test(flat) || /pagaste con/i.test(flat)) {
     const payer = instrumentAfter(flat, "Pagaste con");
     if (!payer || !isCreditCard(payer.name)) return { status: "ignored", reason: "pago con débito o cuenta" };
-    if (otherCard(payer.last4)) return { status: "ignored", reason: "pago con otra tarjeta" };
     const money = amountAfter(flat, "Monto");
     if (!money) return { status: "ignored", reason: "pago con QR sin monto" };
     const to = textAfter(flat, "Pagaste a", ["Muchas gracias", "Número de operación", "Nota"]);
@@ -174,7 +179,6 @@ export function parseScotiabankEmail(email: EmailForParsing, last4?: string | nu
     const money = amountAfter(flat, "Monto") || amountAfter(flat, "Importe") || amountAfter(flat, "por");
     const digits = /(?:\*[\s*]*)+(\d{4})\b/.exec(flat)?.[1] || null;
     if (!money) return { status: "ignored", reason: "aviso sin monto" };
-    if (digits && otherCard(digits)) return { status: "ignored", reason: "otra tarjeta" };
     const merchant = textAfter(flat, "Comercio", ["Monto", "Fecha", "Tarjeta", "Importe"])
       || textAfter(flat, "Establecimiento", ["Monto", "Fecha", "Tarjeta", "Importe"]);
     return { status: "movement", movement: { ...base, kind: "consumo", ...money, date: operationDate(flat, email.receivedDate),

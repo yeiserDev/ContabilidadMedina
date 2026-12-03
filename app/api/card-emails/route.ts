@@ -14,6 +14,9 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const BATCH = 25; // correos leídos de Gmail por llamada
+// Sube cuando cambia cómo se interpretan los correos: la app vuelve a leer los ya
+// procesados (los movimientos ya importados no se duplican).
+const READER_VERSION = 2;
 const DAY = 86_400_000;
 
 export async function OPTIONS(req: NextRequest) {
@@ -101,12 +104,20 @@ export async function POST(req: NextRequest) {
   // 2. Cada aviso se interpreta por su formato; todo se vuelve a validar igual.
   let movements: CardMovement[] = [];
   const ignored: Record<string, number> = {};
+  // Qué se hizo con cada correo (sin su contenido), para el detalle de la app.
+  const details: { date: string; subject: string; result: string }[] = [];
   for (const email of emails) {
     const result = parseScotiabankEmail(email, last4);
-    if (result.status === "ignored") { ignored[result.reason] = (ignored[result.reason] || 0) + 1; continue; }
+    if (result.status === "ignored") {
+      ignored[result.reason] = (ignored[result.reason] || 0) + 1;
+      details.push({ date: email.receivedDate, subject: email.subject.slice(0, 80), result: `Descartado: ${result.reason}` });
+      continue;
+    }
     const movement = normalizeMovement(result.movement, email, today);
     if (movement) movements.push(movement);
+    details.push({ date: email.receivedDate, subject: email.subject.slice(0, 80),
+      result: movement ? `${movement.kind === "pago" ? "Pago" : "Consumo"} ${movement.currency === "USD" ? "US$" : "S/"} ${movement.amount.toFixed(2)}${movement.needsReview ? " · por revisar" : ""}` : "Descartado: sin datos válidos" });
   }
   movements = movements.sort((a, b) => a.date.localeCompare(b.date));
-  return NextResponse.json({ movements, processed, hasMore, remaining, since, ignored }, { headers });
+  return NextResponse.json({ movements, processed, hasMore, remaining, since, ignored, details, reader: READER_VERSION }, { headers });
 }
