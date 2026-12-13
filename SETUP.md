@@ -30,7 +30,7 @@ Copia `.env.example` → `.env.local` y rellena:
   - El refresh token se obtiene en [OAuth Playground](https://developers.google.com/oauthplayground)
     (usa tus propias credenciales, scope `https://www.googleapis.com/auth/drive`).
 
-> El login se verifica con las **claves públicas de Google** (`jose`). NO se necesita cuenta de servicio.
+> El login se verifica con las **claves públicas de Google** (`jose`). La integración de Apple Pay sí usa una cuenta de servicio para guardar cuando la app está cerrada.
 
 ## 2. Correr en local
 
@@ -62,3 +62,40 @@ y sube un comprobante: debe aparecer en tu carpeta de Drive y verse en la app.
 
 Ver [`docs/tarjeta-correos.md`](docs/tarjeta-correos.md): activar la API de Gmail, generar
 `GMAIL_REFRESH_TOKEN` con el scope `gmail.readonly` y definir `CARD_ALLOWED_EMAILS`.
+
+## 5. Registrar pagos de Apple Pay con Atajos
+
+En el despliegue HTTPS, define `FIREBASE_SERVICE_ACCOUNT` junto a
+`NEXT_PUBLIC_FIREBASE_PROJECT_ID` y `NEXT_PUBLIC_FIREBASE_DATABASE_URL`. Usa el JSON
+de una cuenta de servicio de ese proyecto Firebase con acceso de lectura y
+escritura en Realtime Database. Se admite JSON en una línea o codificado en Base64.
+La creación y la revocación de claves usan la sesión de Firebase del usuario y
+los permisos existentes de escritura en `contacontrol`.
+
+1. Inicia sesión en la versión publicada de Conta Medina. En la vista **Cuenta**, abre **Privacidad → Apple Pay en iPhone** (en móvil, desde **Rubros**) y toca **Generar clave**. Copia la URL y la clave antes de cerrar la ventana.
+2. En **Atajos** crea una automatización personal para **Wallet (Cartera) → Cuando se acerca una tarjeta o pase**. Selecciona las tarjetas con las que pagas en soles. En iOS 27, entra en **Biblioteca → Automatización → +** y selecciona **Editor** si aparece la pantalla para describir un atajo. En versiones anteriores, entra en **Automatización → +** y selecciona **Ejecutar inmediatamente**.
+3. Añade **Fecha actual** y **Formatear fecha**. Elige **ISO 8601** y activa **Incluir hora** para que el resultado incluya fecha, hora y zona horaria.
+4. Añade **Obtener contenido de URL**, pega la URL copiada de Conta Medina y selecciona el método **POST**. En **Cabeceras** agrega `Authorization` con el valor `Bearer TU_CLAVE`, incluido el espacio. En **Cuerpo de la solicitud**, selecciona **JSON** y agrega estos campos de tipo **Texto**.
+
+   | Campo | Valor |
+   | --- | --- |
+   | `amount` | Variable de Wallet **Transacción → Importe** |
+   | `merchant` | Variable de Wallet **Transacción → Comercio** |
+   | `currency` | `PEN` |
+   | `occurredAt` | Variable **Fecha formateada** del paso anterior |
+
+   Para seleccionar un dato de Wallet, toca **Seleccionar variable**, elige la
+   ficha **Transacción** que aparece debajo del activador en iOS 27
+   (**Entrada del atajo** en versiones anteriores), y toca la ficha en el campo
+   para elegir su propiedad.
+5. Si aparece la opción **Permitir ejecución con el dispositivo bloqueado** en la información del atajo, actívala. Guarda y comprueba que tu próxima compra presencial se vea en el historial. Si iOS pide permiso para conectarse al dominio de Conta Medina, concédelo en el iPhone.
+
+Conta Medina guarda el pago como gasto en soles con método **Apple Pay**. Busca
+un rubro que ya se haya usado para el mismo comercio. Los comercios sin
+coincidencia quedan en **Por clasificar**. El servidor ignora un reenvío con la
+misma hora, importe y comercio de la misma cuenta. Si cambias o desactivas la
+clave desde Conta Medina, la clave anterior deja de aceptar pagos.
+
+[Activador de Wallet en Atajos](https://support.apple.com/es-us/guide/shortcuts/apd65c67538a/ios) · [Solicitudes HTTP desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios)
+
+El registro directo de esta sección aparece en **Cuenta**. El atajo por correo de la sección anterior sigue importando consumos a **Tarjeta**.

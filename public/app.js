@@ -54,38 +54,59 @@ let firebaseReady = false;
 let currentUser = null;
 
 let dbListenerActive = false;
-let _isSaving = false;
+let pendingLedgerWrites = 0;
+let pendingLedgerSnapshot = null;
+let knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+
+function applePayExpenseVersions(rows) {
+    return new Map(rows.filter(row => row.source === 'apple-pay').map(row => [row.id, JSON.stringify(row)]));
+}
+
+function mergeApplePayExpenses(local, remote, known) {
+    const remoteApplePay = new Map((Array.isArray(remote) ? remote : [])
+        .filter(row => row.source === 'apple-pay').map(row => [row.id, row]));
+    const localIds = new Set(local.map(row => row.id));
+    const merged = local.flatMap(row => {
+        if (!known.has(row.id) || known.get(row.id) !== JSON.stringify(row)) return [row];
+        return remoteApplePay.has(row.id) ? [remoteApplePay.get(row.id)] : [];
+    });
+    const newImports = [...remoteApplePay.values()].filter(row => !known.has(row.id) && !localIds.has(row.id));
+    return { expenses: [...merged, ...newImports], newImports };
+}
+
+function applyLedgerSnapshot(data) {
+    if (!data) return;
+    deposits   = data.deposits   || [];
+    expenses   = data.expenses   || [];
+    categories = data.categories || DEF_CATS;
+    reminders  = data.reminders  || DEF_REMINDERS;
+    budgets    = data.budgets     || {};
+    loans      = data.loans      || [];
+    lenders    = data.lenders    || DEF_LENDERS;
+    knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+    card       = data.card       || {};
+    cardTxns   = data.cardTxns   || [];
+    cardSync   = data.cardSync   || {};
+    saveLocal(KEYS.cc, card);
+    saveLocal(KEYS.ct, cardTxns);
+    saveLocal(KEYS.cs, cardSync);
+    saveLocal(KEYS.d, deposits);
+    saveLocal(KEYS.e, expenses);
+    saveLocal(KEYS.c, categories);
+    saveLocal(KEYS.r, reminders);
+    saveLocal(KEYS.b, budgets);
+    saveLocal(KEYS.l, loans);
+    saveLocal(KEYS.p, lenders);
+    renderAll();
+}
 
 function startDbListener() {
     if (dbListenerActive) return;
     dbListenerActive = true;
     db.ref('contacontrol').on('value', (snapshot) => {
-        if (_isSaving) return;
         const data = snapshot.val();
-        if (data) {
-            deposits   = data.deposits   || [];
-            expenses   = data.expenses   || [];
-            categories = data.categories || DEF_CATS;
-            reminders  = data.reminders  || DEF_REMINDERS;
-            budgets    = data.budgets     || {};
-            loans      = data.loans      || [];
-            lenders    = data.lenders    || DEF_LENDERS;
-            card       = data.card       || {};
-            cardTxns   = data.cardTxns   || [];
-            cardSync   = data.cardSync   || {};
-            saveLocal(KEYS.cc, card);
-            saveLocal(KEYS.ct, cardTxns);
-            saveLocal(KEYS.cs, cardSync);
-            saveLocal(KEYS.d, deposits);
-            saveLocal(KEYS.e, expenses);
-            saveLocal(KEYS.c, categories);
-            saveLocal(KEYS.r, reminders);
-            saveLocal(KEYS.b, budgets);
-            saveLocal(KEYS.l, loans);
-            saveLocal(KEYS.p, lenders);
-            renderAll();
-            console.log('🔄 Datos sincronizados desde Firebase');
-        }
+        if (pendingLedgerWrites) pendingLedgerSnapshot = data;
+        else applyLedgerSnapshot(data);
     });
 }
 
@@ -198,8 +219,8 @@ function persist() {
         console.error('Error guardando en localStorage:', e);
     }
     if (firebaseReady && db) {
-        _isSaving = true;
-        db.ref('contacontrol').set({
+        const known = knownApplePayExpenses;
+        const local = JSON.parse(JSON.stringify({
             deposits,
             expenses: expensesSafe,
             categories,
@@ -211,11 +232,26 @@ function persist() {
             cardTxns,
             cardSync,
             lastUpdated: new Date().toISOString()
-        }).then(() => {
-            _isSaving = false;
-        }).catch(err => {
-            _isSaving = false;
+        }));
+        pendingLedgerWrites++;
+        // Reconcile new imports against Firebase on every transaction attempt,
+        // including a wallet payment that arrives while a form is being saved.
+        db.ref('contacontrol').transaction(remote => {
+            const merged = mergeApplePayExpenses(local.expenses, remote?.expenses, known);
+            const nextCategories = [...local.categories];
+            merged.newImports.forEach(row => {
+                if (remote?.categories?.includes(row.category) && !nextCategories.includes(row.category)) nextCategories.push(row.category);
+            });
+            return { ...remote, ...local, expenses: merged.expenses, categories: nextCategories };
+        }, undefined, false).catch(err => {
             console.error('Error guardando en Firebase:', err);
+        }).finally(() => {
+            pendingLedgerWrites--;
+            if (!pendingLedgerWrites && pendingLedgerSnapshot) {
+                const data = pendingLedgerSnapshot;
+                pendingLedgerSnapshot = null;
+                applyLedgerSnapshot(data);
+            }
         });
     }
 }
@@ -304,6 +340,7 @@ const closeM = id => {
     document.getElementById(id).classList.remove('active');
     // Desbloquear el scroll solo si ya no queda ningún modal abierto
     if (!document.querySelector('.modal-bg.active')) document.body.classList.remove('modal-open');
+    if (id === 'applePayModal') document.getElementById('applePayKey').value = '';
     if (id === 'expenseModal' || id === 'depositModal') {
         const dl = document.getElementById('dailyView');
         if (dl) { dl.style.pointerEvents = 'none'; setTimeout(() => { dl.style.pointerEvents = ''; }, 300); }
@@ -384,11 +421,12 @@ function renderPayMethods(curExps){
     const box = document.getElementById('payMethods');
     if (!box) return;
     const orden = ['bcp','yape','efectivo'];
-    const acc = { bcp:{t:0,n:0}, yape:{t:0,n:0}, efectivo:{t:0,n:0} };
+    const acc = { bcp:{t:0,n:0}, yape:{t:0,n:0}, efectivo:{t:0,n:0}, applepay:{t:0,n:0} };
     (curExps||[]).forEach(e=>{
         const k = acc[e.wallet] ? e.wallet : 'efectivo';
         acc[k].t += +e.amount; acc[k].n++;
     });
+    if (acc.applepay.n) orden.push('applepay');
     const total = orden.reduce((s,k)=>s+acc[k].t,0);
 
     box.innerHTML = orden.map(k=>{
@@ -794,9 +832,12 @@ function renderCatList(){
         ul.appendChild(li);
     });
 }
-function populateCatSelect(){
-    const sel=document.getElementById('expenseCategory');sel.innerHTML='';
+function populateCatSelect(preserveSelection = false){
+    const sel=document.getElementById('expenseCategory');
+    const selected = sel.value;
+    sel.innerHTML='';
     categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+    if (preserveSelection && categories.includes(selected)) sel.value = selected;
 }
 // ====== CYCLES ======
 function getCycles() {
@@ -1198,7 +1239,7 @@ window.openLightboxFromView = function() {
     }
 };
 
-function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect();renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
+function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
 
 // ====== EVENTS: DEPOSIT ======
 document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');setTimeout(()=>document.getElementById('depositAmount').focus(),120);}));

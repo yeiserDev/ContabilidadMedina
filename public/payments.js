@@ -10,6 +10,7 @@
     const WALLETS = [
         { id: 'yape', name: 'Yape', group: 'Billeteras', bg: ['#8E2A9E', '#4A0D5C'] },
         { id: 'plin', name: 'Plin', group: 'Billeteras', bg: ['#00C9B7', '#0089D1'], mark: ['plin', '#fff', 8.6] },
+        { id: 'applepay', name: 'Apple Pay', group: 'Billeteras', bg: ['#515155', '#252527'], mark: ['Pay', '#fff', 9] },
         { id: 'bcp', name: 'BCP', group: 'Bancos', bg: ['#0A3FB0', '#002A8D'] },
         { id: 'interbank', name: 'Interbank', group: 'Bancos', bg: ['#05BE50', '#00873A'], mark: ['ib', '#fff', 11.5], bar: '#0039A6' },
         { id: 'bbva', name: 'BBVA', group: 'Bancos', bg: ['#1464A5', '#072146'], mark: ['BBVA', '#fff', 6.4] },
