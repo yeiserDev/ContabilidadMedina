@@ -3,7 +3,7 @@ import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { appendYapeExpenses, selectableYapeCategories } from "@/lib/yapeExpenses";
-import { parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
+import { parseBcpShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   try {
     const chunks: Uint8Array[] = [];
     let size = 0;
-    if (!request.body) return yapeShortcutReply("Abre la constancia original en Yape e inténtalo de nuevo.", 400);
+    if (!request.body) return yapeShortcutReply("Abre la constancia original e inténtalo de nuevo.", 400);
     const reader = request.body.getReader();
     try {
       while (true) {
@@ -63,18 +63,19 @@ export async function POST(request: Request) {
       reader.releaseLock();
     }
     const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (body?.version === "6") {
+    if (body?.version === "6" || body?.version === "7") {
       image = decodeYapeImage(body.image);
       if (!image) return yapeShortcutReply("No pude leer la imagen del comprobante. Vuelve a abrir la constancia y reintenta.", 400);
     } else if (size > 4096) {
       return yapeShortcutReply("Usa una sola constancia de Yape.", 413);
     }
-    receipt = parseYapeShortcutReceipt(body);
+    receipt = body?.version === "7" ? parseBcpShortcutReceipt(body) : parseYapeShortcutReceipt(body);
   } catch {
-    return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla en Yape e inténtalo de nuevo.", 400);
+    return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
   const { payment } = receipt;
+  const transaction = payment.bank === "bcp" ? "Transferencia BCP" : "Yapeo";
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
         result = appendYapeExpenses(ledger, [{ ...payment, evidence: { url: imageUrl } }]);
       }
       if (!result.data) return yapeShortcutReply(result.evidence === "present"
-        ? "Este yapeo ya tiene comprobante en Cuenta." : "Este yapeo ya se registró en Cuenta.");
+        ? `${transaction} ya tiene comprobante en Cuenta.` : `${transaction} ya se registró en Cuenta.`);
       const attaching = result.evidence === "attached";
       // A network failure can mask a committed PUT. Keep the file unless the write was rejected.
       if (attaching) discardUpload = false;
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
       await write.body?.cancel();
       if (write.ok) {
         if (attaching) return yapeShortcutReply(result.imported
-          ? `Yapeo guardado en ${payment.category} con comprobante.` : "Comprobante añadido al yapeo en Cuenta.",
+          ? `${transaction}: gasto guardado en ${payment.category} con comprobante.` : "Comprobante añadido al gasto en Cuenta.",
         result.imported ? 201 : 200);
         if (result.imported) return yapeShortcutReply(payment.category
           ? `Yapeo guardado en ${payment.category}.` : "Yapeo guardado en Cuenta.", 201);

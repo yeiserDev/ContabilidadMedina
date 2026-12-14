@@ -135,4 +135,6 @@ El atajo lee la captura en el iPhone y muestra los rubros actuales de Cuenta. Ta
 
 La imagen se guarda en el Drive de Cuenta y aparece como **Comprobante** en el gasto al iniciar sesión con una cuenta autorizada. `YAPE_EVIDENCE_ALLOWED_EMAILS` permite dar acceso de solo lectura a las constancias. Repite el atajo sobre la constancia original de un yapeo ya guardado para adjuntar la imagen al gasto existente.
 
+El mismo atajo admite constancias BCP en soles de transferencias enviadas o entre tus cuentas. Elegir un rubro registra el gasto con el comprobante. Cancela la selección si se trata de un traslado que no quieres registrar.
+
 El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta con comprobante.shortcut`.

@@ -59,7 +59,7 @@ let pendingLedgerSnapshot = null;
 let knownImportedExpenses = importedExpenseVersions(stripBase64(expenses));
 
 function isImportedExpense(row) {
-    return row.source === 'apple-pay' || row.source === 'yape-email' || row.source === 'yape-shortcut';
+    return row.source === 'apple-pay' || row.source === 'yape-email' || row.source === 'yape-shortcut' || row.source === 'bcp-shortcut';
 }
 
 function isPrivateYapeReceipt(url) {

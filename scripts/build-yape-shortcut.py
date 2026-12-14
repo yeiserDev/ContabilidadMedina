@@ -13,6 +13,11 @@ OUTGOING = (
 )
 TITLE_LINE = r"^\h*[¡!¿?]*\h*(?:[il|]\h*(?=yapeaste|listo))?" + OUTGOING
 DIRECTION = r"(?im)" + TITLE_LINE
+BCP_RECEIPT = (
+    r"(?is)\A(?:(?=.*transferencia\s+entre\s+mis\s+cuentas\s+bcp)"
+    r"|(?=.*operaci[oóöå06]n\s+exitosa)(?=.*enviado\s+a\b)"
+    r"(?:(?=.*\bbcp\b)|(?=.*\bdesde\b)(?=.*\bcomisi[oóöå0]n\b))).+"
+)
 CURRENCY = r"(?:[s5]\h*(?:[/／|\\]|[il1](?=\h|\R))\.?|s\.)"
 AMOUNT_VALUE = r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)"
 AMOUNT = (
@@ -116,17 +121,54 @@ def value_or_ask(name, prompt=None, *, capture_group=False, number=False):
     ]
 
 
+def save_actions(prefix, prompt, **fields):
+    def name(label):
+        return prefix + label
+
+    receipt = output("receipt-image", "If Result")
+    auth = dictionary(Authorization=text("Bearer ", output("key", "Text")))
+    category_group = action_id(name("category-condition"))
+    category_response = output(name("category-response"), "Contents of URL")
+    categories = output(name("categories"), "Dictionary Value")
+    return [
+        action("downloadurl", name("category-response"), WFURL=ENDPOINT, WFHTTPMethod="GET", WFHTTPHeaders=auth),
+        action("getvalueforkey", name("categories"), WFGetDictionaryValueType="Value", WFDictionaryKey="categories",
+               WFInput=attachment(category_response)),
+        action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=0, WFCondition=101,
+               WFInput={"Type": "Variable", "Variable": attachment(categories)}),
+        action("getvalueforkey", name("category-error"), WFGetDictionaryValueType="Value", WFDictionaryKey="message",
+               WFInput=attachment(category_response)),
+        action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
+               WFNotificationActionBody=text("", output(name("category-error"), "Dictionary Value"))),
+        action("exit"),
+        action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=2),
+        action("choosefromlist", name("category"), WFInput=attachment(categories),
+               WFChooseFromListActionPrompt=prompt, WFChooseFromListActionSelectMultiple=False),
+        action("image.convert", name("jpeg"), WFInput=attachment(receipt),
+               WFImageFormat="JPEG", WFImageCompressionQuality=0.8, WFImagePreserveMetadata=False),
+        action("base64encode", name("image"), WFInput=attachment(output(name("jpeg"), "Converted Image")),
+               WFEncodeMode="Encode", WFBase64LineBreakMode="None"),
+        action("downloadurl", name("response"), WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
+               WFHTTPHeaders=auth, WFJSONValues=dictionary(
+                   **fields, category=text("", output(name("category"), "Chosen Item")),
+                   image=text("", output(name("image"), "Base64 Encoded")),
+               )),
+        action("getvalueforkey", name("message"), WFGetDictionaryValueType="Value", WFDictionaryKey="message",
+               WFInput=attachment(output(name("response"), "Contents of URL"))),
+        action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
+               WFNotificationActionBody=text("", output(name("message"), "Dictionary Value"))),
+    ]
+
+
 def workflow():
     shared_input = {"Type": "ExtensionInput"}
     input_group = action_id("receipt-input-condition")
     ocr = output("ocr", "Text from Image")
     direction = output("direction", "Matches")
     direction_group = action_id("direction-condition")
-    category_group = action_id("category-condition")
-    category_response = output("category-response", "Contents of URL")
-    categories = output("categories", "Dictionary Value")
+    bank_group = action_id("bank-condition")
+    bank_match = output("bcp-match", "Matches")
     amount = output("amount", "If Result")
-    auth = dictionary(Authorization=text("Bearer ", output("key", "Text")))
     matches = (
         ("amount-match", AMOUNT),
         ("recipient-match", RECIPIENT),
@@ -153,7 +195,7 @@ def workflow():
         }],
         "WFWorkflowActions": [
             action("comment", WFCommentActionText=(
-                "Con la pantalla ¡Yapeaste! visible, toca dos veces la parte de atrás del iPhone. "
+                "Con la constancia de Yape o BCP visible, toca dos veces la parte de atrás del iPhone. "
                 "El atajo lee una captura en el iPhone. También acepta una constancia desde Compartir. "
                 "Elige un rubro de Cuenta y el atajo guarda la imagen como comprobante. La nota se usa como descripción. "
                 "Si falta un dato necesario, el atajo te lo pide."
@@ -166,11 +208,17 @@ def workflow():
             action("takescreenshot"),
             action("conditional", "receipt-image", GroupingIdentifier=input_group, WFControlFlowMode=2),
             action("extracttextfromimage", "ocr", WFImage=attachment(output("receipt-image", "If Result"))),
+            action("text.match", "bcp-match", WFMatchTextPattern=BCP_RECEIPT, text=text("", ocr)),
+            action("conditional", GroupingIdentifier=bank_group, WFControlFlowMode=0, WFCondition=100,
+                   WFInput={"Type": "Variable", "Variable": attachment(bank_match)}),
+            *save_actions("bcp-", "Elige el rubro para registrar esta transferencia BCP como gasto",
+                          version=text("7"), bcpText=text("", ocr)),
+            action("conditional", GroupingIdentifier=bank_group, WFControlFlowMode=1),
             action("text.match", "direction", WFMatchTextPattern=DIRECTION, text=text("", ocr)),
             action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=0, WFCondition=101,
                    WFInput={"Type": "Variable", "Variable": attachment(direction)}),
             action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
-                   WFNotificationActionBody=text("Abre la constancia «¡Yapeaste!» e inténtalo de nuevo.")),
+                   WFNotificationActionBody=text("Abre una constancia de Yape o BCP e inténtalo de nuevo.")),
             action("exit"),
             action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=2),
             *(action("text.match", name, WFMatchTextPattern=pattern, text=text("", ocr)) for name, pattern in matches),
@@ -179,43 +227,13 @@ def workflow():
             *value_or_ask("date", "Escribe la fecha que aparece en la constancia (día/mes/año)."),
             *value_or_ask("operation", "Escribe el Nro. de operación tal como aparece, incluidos los ceros iniciales.", capture_group=True),
             *value_or_ask("note", capture_group=True),
-            action("downloadurl", "category-response", WFURL=ENDPOINT, WFHTTPMethod="GET", WFHTTPHeaders=auth),
-            action("getvalueforkey", "categories", WFGetDictionaryValueType="Value", WFDictionaryKey="categories",
-                   WFInput=attachment(category_response)),
-            action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=0, WFCondition=101,
-                   WFInput={"Type": "Variable", "Variable": attachment(categories)}),
-            action("getvalueforkey", "category-error", WFGetDictionaryValueType="Value", WFDictionaryKey="message",
-                   WFInput=attachment(category_response)),
-            action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
-                   WFNotificationActionBody=text("", output("category-error", "Dictionary Value"))),
-            action("exit"),
-            action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=2),
-            action("choosefromlist", "category", WFInput=attachment(categories),
-                   WFChooseFromListActionPrompt=text("Elige el rubro para S/ ", amount),
-                   WFChooseFromListActionSelectMultiple=False),
-            action("image.convert", "jpeg", WFInput=attachment(output("receipt-image", "If Result")),
-                   WFImageFormat="JPEG", WFImageCompressionQuality=0.8, WFImagePreserveMetadata=False),
-            action("base64encode", "image", WFInput=attachment(output("jpeg", "Converted Image")),
-                   WFEncodeMode="Encode", WFBase64LineBreakMode="None"),
-            action(
-                "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
-                WFHTTPHeaders=auth,
-                WFJSONValues=dictionary(
-                    version=text("6"),
-                    direction=text("", direction),
-                    amount=text("", amount),
-                    recipient=text("", output("recipient", "If Result")),
-                    date=text("", output("date", "If Result")),
-                    operation=text("", output("operation", "If Result")),
-                    note=text("", output("note", "If Result")),
-                    category=text("", output("category", "Chosen Item")),
-                    image=text("", output("image", "Base64 Encoded")),
-                ),
-            ),
-            action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",
-                   WFInput=attachment(output("response", "Contents of URL"))),
-            action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
-                   WFNotificationActionBody=text("", output("message", "Dictionary Value"))),
+            *save_actions("", text("Elige el rubro para S/ ", amount), version=text("6"),
+                          direction=text("", direction), amount=text("", amount),
+                          recipient=text("", output("recipient", "If Result")),
+                          date=text("", output("date", "If Result")),
+                          operation=text("", output("operation", "If Result")),
+                          note=text("", output("note", "If Result"))),
+            action("conditional", GroupingIdentifier=bank_group, WFControlFlowMode=2),
         ],
     }
 

@@ -11,7 +11,7 @@ type YapePaymentDetails = {
   note?: string;
 };
 export type SentYapePayment = YapePaymentDetails & { emailId: string; operationId?: string };
-export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string } };
+export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string }; bank?: "bcp" };
 
 type Expense = {
   id: string;
@@ -30,6 +30,7 @@ type Ledger = Record<string, unknown> & {
   expenses?: Expense[];
   categories?: string[];
   yapeEmailReceipts?: Record<string, true>;
+  bcpShortcutReceipts?: Record<string, true>;
 };
 
 const reference = (kind: "email" | "operation", value: string) =>
@@ -91,7 +92,8 @@ function operationReferences(date: string, operation: string | undefined) {
 export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | SharedYapePayment)[]) {
   const expenses = Array.isArray(ledger.expenses) ? [...ledger.expenses] : [];
   const categories = Array.isArray(ledger.categories) ? [...ledger.categories] : [...DEFAULT_CATEGORIES];
-  const receipts = { ...ledger.yapeEmailReceipts };
+  const yapeReceipts = { ...ledger.yapeEmailReceipts };
+  const bcpReceipts = { ...ledger.bcpShortcutReceipts };
   const ids = new Set(expenses.map(expense => expense.id));
   const importCategories = selectableYapeCategories(categories);
   let imported = 0;
@@ -103,23 +105,27 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     const note = cleanYapeNote(payment.note ?? "");
     const cents = Math.round(payment.amount * 100);
     const fromEmail = "emailId" in payment;
+    const isBcp = !fromEmail && payment.bank === "bcp";
+    const wallet = isBcp ? "bcp" : "yape";
+    const receipts = isBcp ? bcpReceipts : yapeReceipts;
+    const idPrefix = isBcp ? "bcp_" : "yp_";
     const receipt = fromEmail ? undefined : payment.evidence;
     const chosenCategory = !fromEmail && payment.category && importCategories.includes(payment.category) ? payment.category : undefined;
     if (!(fromEmail ? payment.emailId : payment.operationId) || !name || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
       || cents <= 0 || cents >= 1e10 || Math.abs(payment.amount - cents / 100) > 1e-7) continue;
 
     const emailHash = fromEmail && payment.emailId ? reference("email", payment.emailId) : null;
-    const [operationHash, ...aliases] = operationReferences(payment.date, payment.operationId);
+    const [operationHash, ...aliases] = operationReferences(isBcp ? "bcp:" + payment.date : payment.date, payment.operationId);
     const hashes = [operationHash, ...aliases, emailHash].filter((hash): hash is string => Boolean(hash));
     const fingerprint = hashes[0];
     if (!fingerprint) continue;
-    const id = "yp_" + fingerprint.slice(0, 32);
-    const existingIds = hashes.map(hash => "yp_" + hash.slice(0, 32)).filter(candidate => ids.has(candidate));
+    const id = idPrefix + fingerprint.slice(0, 32);
+    const existingIds = hashes.map(hash => idPrefix + hash.slice(0, 32)).filter(candidate => ids.has(candidate));
     if (hashes.some(hash => receipts[hash]) || existingIds.length) {
       if (existingIds.length !== 1) continue;
       const index = expenses.findIndex(expense => expense.id === existingIds[0]);
       const existing = expenses[index];
-      if (existing.wallet !== "yape" || existing.amount !== payment.amount) continue;
+      if (existing.wallet !== wallet || existing.amount !== payment.amount) continue;
       const addNote = note && !existing.yapeNote && existing.yapeRecipient
         && normalizedRecipient(existing.description ?? "") === existing.yapeRecipient;
       const manualCategory = existing.category === UNCLASSIFIED ? chosenCategory : undefined;
@@ -139,7 +145,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     }
 
     const recipient = normalizedRecipient(name);
-    const previous = expenses.reduce<Expense | undefined>((latest, expense) => {
+    const previous = isBcp || chosenCategory ? undefined : expenses.reduce<Expense | undefined>((latest, expense) => {
       const name = expense.yapeRecipient ?? expense.description;
       if (expense.wallet !== "yape" || !name || normalizedRecipient(name) !== recipient || expense.category === UNCLASSIFIED
         || !categories.includes(expense.category) || (latest && latest.date > expense.date)) return latest;
@@ -150,7 +156,8 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     if (receipt) evidence = receipt.url ? "attached" : "needed";
     const expense = {
       id, date: payment.date, category, amount: cents / 100, description: note || name,
-      wallet: "yape", source: fromEmail ? "yape-email" : "yape-shortcut", yapeRecipient: recipient,
+      wallet, source: fromEmail ? "yape-email" : isBcp ? "bcp-shortcut" : "yape-shortcut",
+      ...(!isBcp ? { yapeRecipient: recipient } : {}),
       ...(note ? { yapeNote: note } : {}),
       ...(receipt?.url ? { imageUrls: [receipt.url] } : {}),
     };
@@ -163,7 +170,9 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
   return {
     imported, updated, categorized, ...(evidence ? { evidence } : {}),
     data: imported || updated ? {
-      ...ledger, expenses, categories, yapeEmailReceipts: receipts, lastUpdated: new Date().toISOString(),
+      ...ledger, expenses, categories, yapeEmailReceipts: yapeReceipts,
+      ...(Object.keys(bcpReceipts).length ? { bcpShortcutReceipts: bcpReceipts } : {}),
+      lastUpdated: new Date().toISOString(),
     } : null,
   };
 }

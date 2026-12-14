@@ -293,6 +293,29 @@ test('a separated amount can be entered without changing the date, recipient or 
     assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', amount: '1200,50' }).payment.amount, 1200.5);
 });
 
+const bcpTransfer = 'BCP\n¡Operación exitosa!\nS/ 50.00\nSábado 12 Diciembre 2026 - 05:26 am.\nEnviado a Persona de prueba\nYAPE\nComisión Gratis\nDesde Otra cuenta\nNúmero de operación 00123456';
+const bcpOwn = 'Detalle de movimiento\nTransferencia entre mis\ncuentas BCP\nMonto recibido\nS/ 1,200.00\nDomingo, 13 diciembre 2026\nCanal Banca Móvil BCP\nNúmero de operación\n00234567';
+
+test('BCP accepts completed outgoing transfers and intentional expenses from transfers between own accounts', () => {
+    const parse = (bcpText, category = 'Petróleo') => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category });
+    assert.deepEqual(parse(bcpTransfer).payment, {
+        amount: 50, date: '2026-12-12', operationId: '00123456', recipient: 'Persona de prueba', category: 'Petróleo', bank: 'bcp',
+    });
+    assert.deepEqual(parse(bcpOwn).payment, {
+        amount: 1200, date: '2026-12-13', operationId: '00234567', recipient: 'Transferencia entre mis cuentas BCP',
+        category: 'Petróleo', bank: 'bcp',
+    });
+    assert.match(parse(bcpOwn, '').error, /rubro/);
+    assert.match(parse(bcpOwn.replace('Transferencia entre mis\ncuentas BCP', 'Transferencia recibida BCP')).error, /completada/);
+    assert.match(parse(bcpOwn.replace('S/', 'US$')).error, /soles/);
+    assert.match(parse(bcpTransfer.replace('exitosa', 'pendiente')).error, /completada/);
+    assert.match(parse(bcpTransfer.replace('00123456', '')).error, /operación/);
+    assert.equal(parse(bcpTransfer.replace('BCP\n', '').replace('Comisión', 'Comisiön')).payment.amount, 50);
+    assert.equal(parse(bcpTransfer.replace('Número de operación 00123456',
+        'Némero de operaciön\nPersona de prueba\n* ***\nYAPE\nGratis\nCuenta propia\n9999\n00123456')).payment.operationId, '00123456');
+    assert.equal(parse(bcpOwn.replace('Número de operación\n', 'Némero de operaciån\nBanca Móvil BCP\n')).payment.operationId, '00234567');
+});
+
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
     const account = applePay.digest('test-user');
     const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
@@ -480,6 +503,16 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     failUpload = false;
     assert.equal((await send({ ...evidence, operation: '0000235' })).status, 201);
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
+    const bcp = { version: '7', bcpText: bcpOwn, category: 'Otros', image: jpeg.toString('base64') };
+    const bcpResult = await send(bcp);
+    assert.equal(bcpResult.status, 201);
+    assert.equal(ledger.expenses.at(-1).amount, 1200);
+    assert.equal(ledger.expenses.at(-1).wallet, 'bcp');
+    assert.equal(ledger.expenses.at(-1).source, 'bcp-shortcut');
+    assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
+    const duplicate = await send({ ...bcp, bcpText: bcpOwn.replace('Monto recibido', 'Monto enviado').replace('00234567', '234567') });
+    assert.equal(duplicate.status, 200);
+    assert.equal(ledger.expenses.length, 3);
 
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         '@/lib/applePay': applePay,

@@ -101,3 +101,33 @@ export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
   const operationText = fromUpdatedShortcut ? operation : /\boperaci[oó]n[\s:]*(\d{5,30})$/i.exec(operation)?.[1] ?? "";
   return validReceipt(amount, recipient, parsedDate.date, operationText);
 }
+
+export function parseBcpShortcutReceipt(fields: Record<string, unknown>): ReceiptRead {
+  const text = normalized(fields.bcpText);
+  const own = /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i.test(text);
+  const success = /operaci[oóöå06]n\s+exitosa\b/i;
+  const sent = success.test(text) && /\benviado\s+a\b/i.test(text);
+  const bankFound = /\bbcp\b/i.test(text) || (/^\s*desde\b/im.test(text) && /\bcomisi[oóöå0]n\b/i.test(text));
+  if (text.length > 8000 || !bankFound || (!own && (!sent || /\bmonto\s+recibido\b/i.test(text)))) {
+    return { error: "Abre una constancia BCP de una transferencia completada o entre tus cuentas." };
+  }
+  if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro para registrar la transferencia BCP como gasto." };
+  const headline = (own ? /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i : success).exec(text)!;
+  const details = text.slice(headline.index + headline[0].length);
+  const date = readDate(details);
+  if (!date) return { error: "No pude leer la fecha de la transferencia BCP." };
+  const amountText = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu.exec(details.slice(0, date.index))?.[1];
+  if (!amountText) return { error: "No pude leer el monto en soles. Abre la constancia BCP completa y vuelve a intentarlo." };
+  const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
+  if (!(amount > 0)) return { error: "El importe de la transferencia debe ser mayor que cero." };
+  const operationLabel = /(?:n[uúüé]mero|nro\.?|n\.?[°º])\s+de\s+operaci[oóöå06]n[ \t]*[:#]?[ \t]*/i.exec(details);
+  const operationLines = operationLabel
+    ? details.slice(operationLabel.index + operationLabel[0].length).split(/\r?\n/, 10) : [];
+  const candidates = operationLines.map(line => line.replace(/[ \t]/g, "")).filter(line => /^\d{5,30}$/.test(line));
+  const first = operationLines[0]?.replace(/[ \t]/g, "");
+  const operation = first && /^\d{5,30}$/.test(first) ? first : candidates.length === 1 ? candidates[0] : "";
+  const beneficiary = /\benviado[ \t]+a[ \t]+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
+  const recipient = own ? "Transferencia entre mis cuentas BCP" : beneficiary?.trim() || "Transferencia BCP";
+  const receipt = validReceipt(amount, recipient, date.date, operation);
+  return "error" in receipt ? receipt : { payment: { ...receipt.payment, bank: "bcp", category: fields.category } };
+}
