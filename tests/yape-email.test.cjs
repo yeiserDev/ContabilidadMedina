@@ -193,14 +193,30 @@ const receipt = {
 
 test('recognizes outgoing constancias with an abbreviated month or a numeric date', () => {
     const expected = { amount: 2.5, recipient: 'Café Sol*', date: '2026-12-14', operationId: '0000123' };
-    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(receipt), expected);
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(receipt), { payment: expected });
     assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt({
         header: '¡Yapeaste!\nCompartir\nS/\n2.50\nCafé Sol*\n14/12/2026',
         operation: 'N.° de operación: 0000123',
-    }), expected);
-    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('Yapeaste', 'Recibiste') }), null);
-    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('14 dic.', '31 nov.') }), null);
-    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, operation: 'Código de seguridad: 123' }), null);
+    }), { payment: expected });
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('Yapeaste', 'Recibiste') }).error, /enviado/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('14 dic.', '31 nov.') }).error, /fecha/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, operation: 'Código de seguridad: 123' }).error, /operación/);
+});
+
+test('reads a constancia from history with OCR fragments and reports the missing field', () => {
+    const fromHistory = {
+        direction: '¡Listo, yapeaste',
+        amount: 'S/ 3',
+        header: 'S/\n3\nNegocio de prueba*\n🗓 14 dic.\n2026',
+        operation: '0 0 0 1 2 3 4 5',
+    };
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(fromHistory), {
+        payment: { amount: 3, recipient: 'Negocio de prueba*', date: '2026-12-14', operationId: '00012345' },
+    });
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...fromHistory, direction: 'Yapeo recibido' }).error, /enviado/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...fromHistory, amount: '' }).error, /importe/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...fromHistory, header: '' }).error, /destinatario y la fecha/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...fromHistory, operation: '' }).error, /número de operación/);
 });
 
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
@@ -237,7 +253,7 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     assert.equal(ledger.expenses[0].amount, 2.5);
     assert.equal((await share()).status, 200);
     assert.equal(writes, 1);
-    const equivalentEmail = { ...yapeShortcut.parseYapeShortcutReceipt(receipt), emailId: 'same-operation-from-gmail' };
+    const equivalentEmail = { ...yapeShortcut.parseYapeShortcutReceipt(receipt).payment, emailId: 'same-operation-from-gmail' };
     assert.equal(appendYapeExpenses(ledger, [equivalentEmail]).imported, 0);
     delete ledger.yapeShortcutKeys[account];
     assert.equal((await share()).status, 401);

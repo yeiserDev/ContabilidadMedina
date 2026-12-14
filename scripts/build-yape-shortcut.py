@@ -7,13 +7,25 @@ from pathlib import Path
 
 ENDPOINT = "https://contabilidad-medina.vercel.app/api/yape-shortcut"
 KEY_PLACEHOLDER = "PEGA_AQUI_LA_CLAVE_DE_GUARDAR_EN_CUENTA"
-HEADER = (
-    r"(?im)^\h*[¡!]*\h*yapeaste[!. \t]*(?:\R\h*compartir|compartir)?\h*\R"
-    r"(?:\h*\R)*\h*s\h*/\h*(?:\R\h*)?\d{1,3}(?:[.,]\d{1,2})?\h*\R"
-    r"(?:\h*\R)*\h*[^\r\n]{2,160}\R(?:\h*\R)*"
-    r"[^\p{L}\d\r\n]*\d{1,2}(?:\h+(?:de\h+)?[a-z]{3,10}\.?\h+(?:de\h+)?|[/.-]\d{1,2}[/.-])\d{4}\b"
+DIRECTION = (
+    r"(?im)^\h*[¡!¿?]*\h*(?:listo[,!:]?\h+)?"
+    r"(?:yapeaste|enviaste\h+(?:(?:un|tu)\h+)?yapeo|(?:yapeo|pago)\h+enviad[oa]"
+    r"|te\h+yapearon|recibiste\h+(?:(?:un|tu)\h+)?yapeo|(?:yapeo|pago)\h+recibid[oa])\b"
 )
-OPERATION = r"(?im)^\h*(?:n(?:ro\.?|\.?[º°]|[o.]|[úu]mero)\h+de\h+)?operaci[oó]n[\s:]*(?:\d{5,30})(?!\d)"
+AMOUNT = r"(?im)^\h*[s5]\h*[/／]\.?\s*[0-9]{1,3}(?:\h*[.,]\h*[0-9]{1,2})?(?=\s|$)"
+DETAILS = (
+    AMOUNT
+    + r"\s+[\p{L}][\p{L}\p{M}0-9 .,'’&*()\-]{0,159}?"
+    + r"(?:\h*\R\h*[\p{L}][\p{L}\p{M} .,'’&*()\-]{0,75}?)?"
+    + r"\s+[^\p{L}\p{N}\r\n]*[0-9]{1,2}"
+    + r"(?:\s+(?:de\s+)?[a-z]{3,10}\.?\s+(?:de\s+)?|[/.-][0-9]{1,2}[/.-])[0-9]{4}\b"
+)
+OPERATION = (
+    r"(?im)\boperaci[oó]n[ \t:|#.\-]*(?:\R\h*)?"
+    r"(?:(?:[*•×xX]{2,}\h*){1,3}[0-9]{3}\h*\R\h*)?"
+    r"(?:(?:destino\h*[:\-]?\s*)?yape\h*\R\h*)?"
+    r"([0-9](?:\h?[0-9]){4,29})(?!\h*[0-9])"
+)
 
 
 def action_id(name):
@@ -59,6 +71,12 @@ def dictionary(**values):
 
 def workflow():
     ocr = output("ocr", "Text from Image")
+    matches = (
+        ("direction", DIRECTION),
+        ("amount", AMOUNT),
+        ("details", DETAILS),
+        ("operation-match", OPERATION),
+    )
     return {
         "WFWorkflowName": "Guardar en Cuenta",
         "WFWorkflowClientVersion": "5037.0.17",
@@ -82,15 +100,19 @@ def workflow():
                 "El iPhone lee la constancia y envía a Conta Medina el monto, destinatario, fecha y número de operación."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
-            action("extracttextfromimage", "ocr", WFImage=attachment({"Type": "ExtensionInput"})),
-            action("text.match", "header", WFMatchTextPattern=HEADER, text=text("", ocr)),
-            action("text.match", "operation", WFMatchTextPattern=OPERATION, text=text("", ocr)),
+            action("detect.images", "images", WFInput=attachment({"Type": "ExtensionInput"})),
+            action("extracttextfromimage", "ocr", WFImage=attachment(output("images", "Images"))),
+            *(action("text.match", name, WFMatchTextPattern=pattern, text=text("", ocr)) for name, pattern in matches),
+            action("text.match.getgroup", "operation", WFGetGroupType="Group At Index", WFGroupIndex=1,
+                   matches=attachment(output("operation-match", "Matches"))),
             action(
                 "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
                 WFHTTPHeaders=dictionary(Authorization=text("Bearer ", output("key", "Text"))),
                 WFJSONValues=dictionary(
-                    header=text("", output("header", "Matches")),
-                    operation=text("", output("operation", "Matches")),
+                    direction=text("", output("direction", "Matches")),
+                    amount=text("", output("amount", "Matches")),
+                    header=text("", output("details", "Matches")),
+                    operation=text("", output("operation", "Group from Matched Text")),
                 ),
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",

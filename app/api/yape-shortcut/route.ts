@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (!key) return unauthorized();
   if (!ledgerDatabaseConfigured()) return yapeShortcutReply("Cuenta no está disponible en este momento.", 503);
 
-  let payment;
+  let receipt;
   try {
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -33,11 +33,12 @@ export async function POST(request: Request) {
     } finally {
       reader.releaseLock();
     }
-    payment = parseYapeShortcutReceipt(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    receipt = parseYapeShortcutReceipt(JSON.parse(Buffer.concat(chunks).toString("utf8")));
   } catch {
-    payment = null;
+    return yapeShortcutReply("No pude abrir la constancia. Compártela otra vez desde Yape.", 400);
   }
-  if (!payment) return yapeShortcutReply("No pude leer el importe, la fecha, el destinatario o la operación. Comparte la constancia completa de un yapeo enviado.", 400);
+  if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
+  const { payment } = receipt;
   if (payment.amount >= 10) return yapeShortcutReply("Este atajo guarda yapeos menores a S/ 10.", 422);
 
   try {
