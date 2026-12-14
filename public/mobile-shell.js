@@ -202,15 +202,46 @@
         var velo = document.getElementById('mhistOverlay');
         if (!panel || !velo) return;
 
-        function abrir(si) {
+        var acceso = document.getElementById('mhistOpen');
+        var flecha = document.getElementById('bnavHistory');
+        var cerrar = document.getElementById('mhistClose');
+        var disparador = null;
+
+        function abrir(si, desde) {
+            if (si && !MQ.matches) return;
+            if (desde === flecha && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                var rect = flecha.getBoundingClientRect();
+                var panelLeft = window.innerWidth - panel.offsetWidth;
+                panel.style.setProperty('--drop-x', (rect.left + rect.width / 2 - panelLeft) + 'px');
+                panel.style.setProperty('--drop-y', (rect.top + rect.height / 2) + 'px');
+                panel.classList.add('is-droplet');
+            } else if (!si) {
+                panel.classList.remove('is-droplet');
+            }
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
-            panel.setAttribute('aria-hidden', si ? 'false' : 'true');
+            panel.toggleAttribute('inert', !si);
+            panel.setAttribute('aria-hidden', String(!si));
+            if (acceso) acceso.setAttribute('aria-expanded', String(si));
+            if (flecha) flecha.setAttribute('aria-expanded', String(si));
             document.body.classList.toggle('is-mhist-open', si);
-            /* El scroll del fondo se bloquea mientras el panel está fuera:
-               si no, el dedo mueve la portada por detrás del historial. */
             document.body.style.overflow = si ? 'hidden' : '';
+
+            if (desde) {
+                disparador = desde;
+                if (cerrar) cerrar.focus({ preventScroll: true });
+            } else if (!si && disparador) {
+                if (MQ.matches) disparador.focus({ preventScroll: true });
+                disparador = null;
+            }
         }
+
+        panel.addEventListener('animationend', function (e) {
+            if (e.target === panel && e.animationName === 'mhist-drop-open') panel.classList.remove('is-droplet');
+        });
+        if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
+            if (!e.matches && panel.classList.contains('is-open')) abrir(false);
+        });
 
         /* ---- El buscador de la cabecera ----
            No abre otra pantalla: el campo se despliega sobre la misma
@@ -254,16 +285,15 @@
             if (f) f.click();
         });
 
-        var btn = document.getElementById('mhistOpen');
-        if (btn) btn.addEventListener('click', function () { abrir(true); });
+        if (acceso) acceso.addEventListener('click', function () { abrir(true, acceso); });
+        if (flecha) flecha.addEventListener('click', function () { abrir(true, flecha); });
         if (new URLSearchParams(window.location.search).has('mhist') || window.location.hash === '#mhist') {
             setTimeout(function () { abrir(true); }, 400);
         }
-        var x = document.getElementById('mhistClose');
-        if (x) x.addEventListener('click', function () { abrir(false); });
+        if (cerrar) cerrar.addEventListener('click', function () { abrir(false); });
         velo.addEventListener('click', function () { abrir(false); });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && panel.classList.contains('is-open')) abrir(false);
+            if (e.key === 'Escape' && panel.classList.contains('is-open') && !document.querySelector('.modal-bg.active')) abrir(false);
         });
 
         /* ---- El gesto ----
@@ -284,7 +314,7 @@
             if (!destino || !destino.closest) return true;
             /* Los carruseles ya usan el desplazamiento horizontal para lo
                suyo, y sobre un modal abierto no manda esta página. */
-            return !destino.closest('.pm-deck--header, .charts-section, .modal-bg.active, .sidebar-left');
+            return !destino.closest('.pm-deck--header, .charts-section, .modal-bg.active, .sidebar-left, #bottomNav');
         }
 
         function ancho() { return panel.offsetWidth || window.innerWidth || 1; }

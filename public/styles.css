@@ -7276,6 +7276,20 @@ body.modal-open { overflow: hidden; }
     }
     .mhist.is-open { transform: none; }
 
+    @media (prefers-reduced-motion: no-preference) {
+        .mhist.is-open.is-droplet {
+            transition: none;
+            animation: mhist-drop-open .58s cubic-bezier(.2,.72,.22,1) both;
+        }
+
+        @keyframes mhist-drop-open {
+            0% { clip-path: ellipse(24px 24px at var(--drop-x) var(--drop-y)); }
+            36% { clip-path: ellipse(42% 65% at var(--drop-x) var(--drop-y)); }
+            100% { clip-path: ellipse(150% 180% at var(--drop-x) var(--drop-y)); }
+        }
+    }
+
+
     /* Mientras el dedo arrastra no hay transición: el panel va donde va la
        mano, sin ir persiguiéndola con un retraso. */
     .mhist.is-drag,
@@ -9206,26 +9220,57 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 768px) {
     #bottomNav {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 3px;
-        width: calc(100% - 28px);
-        max-width: 380px;
-        min-height: 68px;
-        padding: 6px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: clamp(6px, 2vw, 10px);
+        width: calc(100% - 24px);
+        max-width: 430px;
+        min-height: auto;
+        padding: 0;
         bottom: max(12px, env(safe-area-inset-bottom));
-        border: 1px solid rgba(255,255,255,.8);
-        border-radius: 36px;
-        background: rgba(250,250,249,.86);
+        border: 0;
+        border-radius: 0;
+        background: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+        touch-action: manipulation;
+    }
+
+    #bottomNav .bnav-actions {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        min-width: 0;
+        padding: 4px;
+        border: 1px solid rgba(255,255,255,.82);
+        border-radius: 999px;
+        background: rgba(250,250,249,.88);
         backdrop-filter: blur(24px) saturate(150%);
         -webkit-backdrop-filter: blur(24px) saturate(150%);
-        box-shadow: 0 8px 30px -8px rgba(25,24,22,.22), 0 2px 5px rgba(25,24,22,.04);
-        touch-action: manipulation;
-        isolation: isolate;
+        box-shadow: 0 8px 26px -8px rgba(25,24,22,.24), 0 2px 5px rgba(25,24,22,.06);
     }
+
+    #bottomNav .bnav-history {
+        display: grid;
+        place-items: center;
+        width: clamp(48px, 15vw, 58px);
+        aspect-ratio: 1;
+        padding: 0;
+        border: 1px solid #ab3906;
+        border-radius: 50%;
+        background: linear-gradient(150deg, #c7480b, #a73003);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 8px 19px -6px rgba(147,53,14,.6);
+        color: #fff;
+        cursor: pointer;
+        transition: transform .18s var(--ease-out);
+    }
+
+    #bottomNav .bnav-history .bnav-icon svg { width: 27px; height: 27px; stroke-width: 2.25; }
+    #bottomNav .bnav-history:active { transform: scale(.92); }
     #bottomNav::before, #bottomNav::after { content: none; }
     #bottomNav .bnav-btn {
         min-width: 0;
-        min-height: 54px;
+        min-height: 50px;
         padding: 6px 2px;
         gap: 4px;
         border: 0;
@@ -9242,9 +9287,9 @@ body.modal-open { overflow: hidden; }
     #bottomNav .bnav-btn:active { color: #bb460e; background: #fbeadd; }
     #bottomNav .bnav-btn:active { transform: scale(.96); }
     #bottomNav .bnav-btn:active .bnav-icon { background: none; transform: none; }
-    #bottomNav .bnav-btn:focus-visible { outline: 2px solid var(--link-blue); outline-offset: -2px; }
+    #bottomNav :is(.bnav-btn, .bnav-history):focus-visible { outline: 2px solid var(--link-blue); outline-offset: 2px; }
     #bottomNav .has-debt .bnav-icon::after { content: ''; position: absolute; top: 0; right: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal-orange); }
-    [data-theme="dark"] #bottomNav { background: rgba(38,37,35,.9); border-color: rgba(255,255,255,.13); box-shadow: 0 8px 30px -8px rgba(0,0,0,.5); }
+    [data-theme="dark"] #bottomNav .bnav-actions { background: rgba(38,37,35,.9); border-color: rgba(255,255,255,.13); box-shadow: 0 8px 30px -8px rgba(0,0,0,.5); }
     [data-theme="dark"] #bottomNav .bnav-btn { color: #c3c2c7; }
     [data-theme="dark"] #bottomNav .bnav-btn.is-selected,
     [data-theme="dark"] #bottomNav .bnav-btn:active { background: #503625; color: #ffb17f; }
@@ -9256,12 +9301,13 @@ body.modal-open { overflow: hidden; }
     .cashflow-footer strong { font-size: 13px; }
     .center { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        #bottomNav { background: #fafaf9; }
-        [data-theme="dark"] #bottomNav { background: #262523; }
+        #bottomNav .bnav-actions { background: #fafaf9; }
+        [data-theme="dark"] #bottomNav .bnav-actions { background: #262523; }
     }
     @media (prefers-reduced-motion: reduce) {
-        #bottomNav .bnav-btn { transition: none; }
-        #bottomNav .bnav-btn:active { transform: none; }
+        #bottomNav :is(.bnav-btn, .bnav-history) { transition: none; }
+        #bottomNav :is(.bnav-btn, .bnav-history):active { transform: none; }
+        .mhist, .mhist-ov { transition: none; }
     }
 }
 
