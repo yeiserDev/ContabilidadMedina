@@ -1298,6 +1298,7 @@ window.viewRecord = function(type, id) {
             const lbl = document.getElementById('viewRecordImgLabel');
             if (lbl) lbl.textContent = imgs.length > 1 ? `Comprobantes · ${imgs.length}` : 'Comprobante';
             multiWrap.scrollLeft = 0;
+            multiWrap.scrollTop = 0;
         } else {
             imgWrap.style.display = 'none';
         }
@@ -1307,7 +1308,10 @@ window.viewRecord = function(type, id) {
     
     // Ancho del modal: dos paneles solo si hay comprobantes
     const vrModal = document.querySelector('#viewRecordModal .modal');
-    if (vrModal) vrModal.classList.toggle('vr-has-photos', imgWrap.style.display !== 'none');
+    if (vrModal) {
+        vrModal.classList.toggle('vr-has-photos', imgWrap.style.display !== 'none');
+        vrModal.querySelector('.vr-grid').scrollTop = 0;
+    }
 
     document.getElementById('viewRecordEditBtn').onclick = () => {
         closeM('viewRecordModal');
@@ -2103,6 +2107,7 @@ window.openLightbox = function(url) {
     if (!url) return;
     setReceiptImage(document.getElementById('lightboxImg'), url);
     openM('lightboxModal');
+    document.querySelector('#lightboxModal .lightbox').scrollTop = 0;
 };
 
 // ====== SEARCH ======

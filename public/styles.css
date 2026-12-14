@@ -3937,8 +3937,8 @@ select:focus-visible {
     justify-content: center;
 }
 .lightbox-close {
-    position: fixed;
-    top: 20px;
+    position: absolute;
+    top: max(20px, env(safe-area-inset-top));
     right: 20px;
     width: 40px;
     height: 40px;
@@ -5772,6 +5772,19 @@ a:focus-visible {
    ============================================================ */
 .modal--detail { max-width: 420px; overflow: hidden; }
 .modal--detail.vr-has-photos { max-width: 800px; }
+#viewRecordModal .modal--detail {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+}
+#viewRecordModal .vr-hd { flex: 0 0 auto; }
+#viewRecordModal .modal-x { flex: 0 0 44px; width: 44px; height: 44px; }
+#viewRecordModal .vr-grid {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
 
 .vr-photo {
     cursor: pointer;
@@ -7883,8 +7896,9 @@ body.modal-open { overflow: hidden; }
     #viewRecordModal .modal {
         width: 100%;
         max-width: none;
-        max-height: 92vh;
-        overflow-y: auto;
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+        overflow: hidden;
         overscroll-behavior: contain;
         border-radius: 28px 28px 0 0;
         border-bottom: none;
@@ -7988,9 +8002,6 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (max-width: 768px) {
-    /* La hoja da algo más de sí: con la escena arriba, cortarla a 92vh
-       dejaba la ficha justa contra el borde. */
-    #viewRecordModal .modal { max-height: 94vh; }
     .vr-scene { margin-bottom: 18px; }
 }
 
@@ -8174,15 +8185,15 @@ body.modal-open { overflow: hidden; }
         display: flex;
         flex-direction: column;
         gap: 8px;
-        max-height: 62vh;
-        max-height: 62svh;
+        max-height: min(40vh, 300px);
+        max-height: min(40dvh, 300px);
         overflow-y: auto;
         overflow-x: hidden;
+        overscroll-behavior-y: contain;
         padding-bottom: 0;
-        scroll-snap-type: y proximity;
-        scrollbar-width: none;
+        border-radius: var(--radius-lg);
+        scrollbar-width: thin;
     }
-    #viewRecordModal .vr-card .vr-photos::-webkit-scrollbar { display: none; }
 
     #viewRecordModal .vr-card .vr-photo {
         display: block;
@@ -8196,14 +8207,12 @@ body.modal-open { overflow: hidden; }
         border-radius: var(--radius-lg);
         border: 1px solid rgba(255, 255, 255, 0.85);
         box-shadow: 0 4px 12px rgba(20, 20, 19, 0.12);
-        scroll-snap-align: start;
+        scroll-snap-align: none;
     }
     [data-theme="dark"] #viewRecordModal .vr-card .vr-photo { border-color: rgba(255, 255, 255, 0.14); }
 
     #lightboxModal.active {
-        align-items: flex-start;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        align-items: stretch;
     }
 
     #lightboxModal .lightbox {
@@ -8211,7 +8220,9 @@ body.modal-open { overflow: hidden; }
         width: min(100%, 768px);
         max-width: none;
         max-height: none;
-        padding: 68px 12px 18px;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        padding: calc(max(20px, env(safe-area-inset-top)) + 48px) 12px max(18px, env(safe-area-inset-bottom));
     }
 
     #lightboxImg {

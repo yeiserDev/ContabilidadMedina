@@ -386,6 +386,7 @@
         if (!fondo) return;
         var hoja = fondo.querySelector('.modal');
         if (!hoja) return;
+        var contenido = hoja.querySelector('.vr-grid');
 
         var y0 = 0, x0 = 0, t0 = 0;
         var eje = 0;          /* 0 sin decidir · 1 vertical · -1 horizontal */
@@ -413,7 +414,8 @@
             eje = 0;
             /* Sólo cuenta con la hoja arriba del todo: si el dedo baja con el
                contenido desplazado, lo que quiere es leer, no cerrar. */
-            activo = MQ.matches && hoja.scrollTop <= 0;
+            activo = MQ.matches && !e.target.closest('button, .vr-photos')
+                && (e.target.closest('.vr-hd') || contenido.scrollTop <= 0);
         }, { passive: true });
 
         hoja.addEventListener('touchmove', function (e) {
