@@ -123,3 +123,13 @@ enviados. El destinatario queda como descripción en **Cuenta**, con el método
 guardados anteriormente y los correos de abonos quedan fuera de la importación.
 
 [Notificaciones de yapeos enviados](https://www.yape.com.pe/preguntas-frecuentes/sobre-tu-cuenta-yape/como-recibo-un-correo-de-aviso-cada-vez-que-envie-un-yapeo)
+
+## 7. Guardar un yapeo menor a S/ 10 desde el iPhone
+
+1. En Conta Medina, inicia sesión. En **Rubros → Privacidad → Yape en iPhone**, genera y copia la clave.
+2. Descarga **Guardar en Cuenta**, ábrelo en Atajos y pega la clave al agregarlo.
+3. En la constancia de un yapeo enviado, toca **Compartir → Guardar en Cuenta**. Si iOS lo solicita, permite la conexión a Conta Medina.
+
+El iPhone lee el importe, el destinatario, la fecha y el número de operación de la imagen. Cuenta guarda el gasto bajo **Yape** y usa una huella del número de operación para evitar duplicados con Gmail. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
+
+El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta.shortcut`.

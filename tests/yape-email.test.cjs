@@ -183,3 +183,62 @@ test('the shared Gmail OAuth client keeps independent refresh tokens for Tarjeta
         }
     }
 });
+
+const applePay = load('lib/applePay.ts');
+const yapeShortcut = load('lib/yapeShortcut.ts', { './applePay': applePay, './cardEmails': load('lib/cardEmails.ts') });
+const receipt = {
+    header: '¡Yapeaste! Compartir\nS/ 2,50\nCafé Sol*\n14 dic. 2026',
+    operation: 'Nro. de operación\n0000123',
+};
+
+test('recognizes outgoing constancias with an abbreviated month or a numeric date', () => {
+    const expected = { amount: 2.5, recipient: 'Café Sol*', date: '2026-12-14', operationId: '0000123' };
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(receipt), expected);
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt({
+        header: '¡Yapeaste!\nCompartir\nS/\n2.50\nCafé Sol*\n14/12/2026',
+        operation: 'N.° de operación: 0000123',
+    }), expected);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('Yapeaste', 'Recibiste') }), null);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, header: receipt.header.replace('14 dic.', '31 nov.') }), null);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...receipt, operation: 'Código de seguridad: 123' }), null);
+});
+
+test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
+    const account = applePay.digest('test-user');
+    const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
+    let ledger = { yapeShortcutKeys: { [account]: applePay.digest(key) }, cardTxns: [{ id: 'existing-card' }] };
+    let writes = 0;
+    const { POST } = load('app/api/yape-shortcut/route.ts', {
+        '@/lib/applePay': applePay,
+        '@/lib/yapeExpenses': { appendYapeExpenses },
+        '@/lib/yapeShortcut': yapeShortcut,
+        '@/lib/ledgerDatabase': {
+            ledgerDatabaseConfigured: () => true,
+            async ledgerDatabase(path, options) {
+                if (path) return Response.json(ledger.yapeShortcutKeys[account] ?? null);
+                if (options.method === 'PUT') {
+                    assert.equal(options.headers['If-Match'], '"ledger"');
+                    ledger = JSON.parse(options.body);
+                    writes++;
+                }
+                return Response.json(ledger, { headers: { etag: '"ledger"' } });
+            },
+        },
+    });
+    const share = (body = receipt, token = key) => POST(new Request('http://localhost/api/yape-shortcut', {
+        method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body),
+    }));
+    assert.equal((await share(receipt, key.replace('cm_yp1', 'cm_ap1'))).status, 401);
+    assert.equal((await share({ ...receipt, header: receipt.header.replace('2,50', '10') })).status, 422);
+    assert.equal((await share()).status, 201);
+    assert.deepEqual(ledger.cardTxns, [{ id: 'existing-card' }]);
+    assert.equal(ledger.expenses[0].source, 'yape-shortcut');
+    assert.equal(ledger.expenses[0].wallet, 'yape');
+    assert.equal(ledger.expenses[0].amount, 2.5);
+    assert.equal((await share()).status, 200);
+    assert.equal(writes, 1);
+    const equivalentEmail = { ...yapeShortcut.parseYapeShortcutReceipt(receipt), emailId: 'same-operation-from-gmail' };
+    assert.equal(appendYapeExpenses(ledger, [equivalentEmail]).imported, 0);
+    delete ledger.yapeShortcutKeys[account];
+    assert.equal((await share()).status, 401);
+});

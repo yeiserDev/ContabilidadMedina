@@ -4,13 +4,13 @@ import { isValidDate } from "./cardEmails";
 const UNCLASSIFIED = "Por clasificar";
 const DEFAULT_CATEGORIES = ["Devolución Dinero Prestado", "Gastos Diarios", "Petróleo Eduardo", "Viático Eduardo"];
 
-export type SentYapePayment = {
-  emailId: string;
-  operationId?: string;
+type YapePaymentDetails = {
   date: string;
   amount: number;
   recipient: string;
 };
+export type SentYapePayment = YapePaymentDetails & { emailId: string; operationId?: string };
+export type SharedYapePayment = YapePaymentDetails & { operationId: string };
 
 type Expense = {
   id: string;
@@ -32,7 +32,7 @@ const reference = (kind: "email" | "operation", value: string) =>
 
 const normalizedRecipient = (value: string) => value.normalize("NFKC").trim().toLocaleLowerCase("es-PE");
 
-export function appendYapeExpenses(ledger: Ledger, payments: SentYapePayment[]) {
+export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | SharedYapePayment)[]) {
   const expenses = Array.isArray(ledger.expenses) ? [...ledger.expenses] : [];
   const categories = Array.isArray(ledger.categories) ? [...ledger.categories] : [...DEFAULT_CATEGORIES];
   const receipts = { ...ledger.yapeEmailReceipts };
@@ -41,13 +41,16 @@ export function appendYapeExpenses(ledger: Ledger, payments: SentYapePayment[]) 
   for (const payment of payments) {
     const description = payment.recipient.replace(/[<>\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
     const cents = Math.round(payment.amount * 100);
-    if (!payment.emailId || !description || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
+    const fromEmail = "emailId" in payment;
+    if (!(fromEmail ? payment.emailId : payment.operationId) || !description || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
       || cents <= 0 || cents >= 1e10 || Math.abs(payment.amount - cents / 100) > 1e-7) continue;
 
-    const emailHash = reference("email", payment.emailId);
+    const emailHash = fromEmail && payment.emailId ? reference("email", payment.emailId) : null;
     const operationHash = payment.operationId ? reference("operation", payment.date + ":" + payment.operationId) : null;
-    const id = "yp_" + (operationHash ?? emailHash).slice(0, 32);
-    if (receipts[emailHash] || (operationHash && receipts[operationHash]) || ids.has(id)) continue;
+    const fingerprint = operationHash ?? emailHash;
+    if (!fingerprint) continue;
+    const id = "yp_" + fingerprint.slice(0, 32);
+    if ((emailHash && receipts[emailHash]) || (operationHash && receipts[operationHash]) || ids.has(id)) continue;
 
     const recipient = normalizedRecipient(description);
     const previous = expenses.reduce<Expense | undefined>((latest, expense) => {
@@ -60,11 +63,11 @@ export function appendYapeExpenses(ledger: Ledger, payments: SentYapePayment[]) 
     if (!categories.includes(category)) categories.push(category);
     const expense = {
       id, date: payment.date, category, amount: cents / 100, description,
-      wallet: "yape", source: "yape-email", yapeRecipient: recipient,
+      wallet: "yape", source: fromEmail ? "yape-email" : "yape-shortcut", yapeRecipient: recipient,
     };
     expenses.push(expense);
     ids.add(id);
-    receipts[emailHash] = true;
+    if (emailHash) receipts[emailHash] = true;
     if (operationHash) receipts[operationHash] = true;
     imported++;
   }

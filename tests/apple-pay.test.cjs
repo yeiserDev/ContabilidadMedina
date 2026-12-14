@@ -128,7 +128,7 @@ test('a browser save retains a concurrent import and can still edit or delete a 
     const context = vm.createContext({});
     vm.runInContext(source.slice(source.indexOf('function isImportedExpense('), source.indexOf('function applyLedgerSnapshot(')), context);
     const first = { id: 'ap_old', source: 'apple-pay', category: 'Por clasificar' };
-    const added = { id: 'yp_new', source: 'yape-email', category: 'Comida' };
+    const added = { id: 'yp_new', source: 'yape-shortcut', category: 'Comida' };
     const edited = { ...first, category: 'Comida' };
     const known = context.importedExpenseVersions([first]);
     const manual = { id: 'manual' };
