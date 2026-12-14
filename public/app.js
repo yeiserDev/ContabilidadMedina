@@ -302,19 +302,47 @@ const monYear = s => { const d=d2(s); return `${MES[d.getMonth()]} ${d.getFullYe
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const money = n => { const num = Number(n); const formatted = num.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return `S/ ${formatted}`; };
 
-function animateCount(el, targetNum, duration = 550) {
-    if (!el) return;
-    const startNum = parseFloat(String(el.dataset.rawVal || '0').replace(/[^\d.-]/g, '')) || 0;
-    el.dataset.rawVal = targetNum;
+let balanceFrame;
+let displayedBalance;
+
+function animateCount(el, targetNum) {
+    const previous = Number(el.dataset.rawVal);
+    // Compare to the precision shown on screen to ignore rounding noise.
+    const target = Math.round(targetNum * 100) / 100;
+    if (previous === target) return;
+
+    const mobile = window.matchMedia('(max-width: 768px)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shouldAnimate = !reducedMotion && !document.hidden &&
+        !(mobile && (!Number.isFinite(previous) || el.closest('.is-oculto, .card-mode')));
+
+    cancelAnimationFrame(balanceFrame);
+    el.dataset.rawVal = target;
+    el.classList.remove('updated', 'is-decreasing');
+
+    if (!shouldAnimate) {
+        displayedBalance = target;
+        el.textContent = money(target);
+        return;
+    }
+
+    const start = displayedBalance ?? 0;
+    const dropping = target < start;
+    const duration = mobile && dropping ? 700 : 550;
+    void el.offsetWidth;
+    if (!mobile) el.classList.add('updated');
+    if (mobile && dropping) el.classList.add('is-decreasing');
+
     const startTime = performance.now();
     const tick = now => {
         const progress = Math.min((now - startTime) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = money(startNum + (targetNum - startNum) * eased);
-        if (progress < 1) requestAnimationFrame(tick);
-        else el.textContent = money(targetNum);
+        const eased = 1 - (1 - progress) ** 3;
+        displayedBalance = progress < 1 ? start + (target - start) * eased : target;
+        el.textContent = money(displayedBalance);
+        if (progress < 1) balanceFrame = requestAnimationFrame(tick);
+        else el.classList.remove('is-decreasing');
     };
-    requestAnimationFrame(tick);
+    balanceFrame = requestAnimationFrame(tick);
 }
 
 window.getWalletIcon = (w, size=22) => {
@@ -428,9 +456,6 @@ document.getElementById('summaryYear').addEventListener('change', renderAnnualSu
 function renderKPIs(){
     const balEl = document.getElementById('currentBalance');
     animateCount(balEl, totalBal());
-    balEl.classList.remove('updated');
-    void balEl.offsetWidth;
-    balEl.classList.add('updated');
 
     const cycles = typeof getCycles !== 'undefined' ? getCycles() : [];
     const curC = cycles[0];

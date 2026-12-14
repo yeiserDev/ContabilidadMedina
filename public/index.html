@@ -23,7 +23,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=90">
+    <link rel="stylesheet" href="styles.css?v=91">
     <link rel="stylesheet" href="receipt-scan.css?v=3">
     <link rel="stylesheet" href="mobile-calendar.css?v=98">
     <link rel="stylesheet" href="distribution.css?v=4">
@@ -319,26 +319,16 @@
                     <div class="mshell-actions" id="mshellActions"></div>
                 </div>
 
-                <!-- Saldo y ciclo a la izquierda; controles al alcance del pulgar. -->
                 <article class="mcard" id="mcard">
-                    <div class="mcard-bank-brand">
-                        <span>Conta <strong>Medina</strong></span>
-                        <svg class="mcard-chip" viewBox="0 0 32 24" fill="none" aria-hidden="true"><rect x=".75" y=".75" width="30.5" height="22.5" rx="5" fill="currentColor" stroke="#d8bc89" stroke-width=".75"/><path d="M11 1v6H1m30 0H21V1M11 23v-6H1m30 0H21v6M1 12h8m14 0h8M12 7h8v10h-8z" stroke="#806a43" stroke-width=".8"/></svg>
-                    </div>
-                    <div class="mcard-header">
-                        <div class="mcard-bal" id="mcardBal" role="group" aria-label="Saldo disponible"></div>
-                        <span class="mcard-cycle" id="mcardCycle">Ciclo actual</span>
-                    </div>
-                    <div class="mcard-content">
-                            <div class="mcard-actions">
-                                <button type="button" class="mcard-ic" id="mcardSwap" aria-label="Cambiar de ciclo">
-                                    <span class="material-symbols-outlined">sync_alt</span>
-                                </button>
-                                <button type="button" class="mcard-ic" id="mcardEye" aria-label="Ocultar saldo">
-                                    <span class="material-symbols-outlined">visibility_off</span>
-                                </button>
-                            </div>
-                    </div>
+                    <div class="mcard-bal" id="mcardBal" role="group" aria-label="Saldo disponible"></div>
+                    <button type="button" class="mcard-ic" id="mcardEye" aria-label="Ocultar saldo">
+                        <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
+                    </button>
+                    <button type="button" class="mcard-cycle" id="mcardSwap" aria-label="Cambiar de ciclo" aria-describedby="mcardCycle">
+                        <span class="material-symbols-outlined" aria-hidden="true">date_range</span>
+                        <span id="mcardCycle">Ciclo actual</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </button>
                 </article>
 
             </section>
@@ -1118,7 +1108,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=108"></script>
+    <script src="app.js?v=109"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>

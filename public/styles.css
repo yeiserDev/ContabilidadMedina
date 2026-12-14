@@ -6838,152 +6838,6 @@ body.modal-open { overflow: hidden; }
     }
     .mshell-actions .hdr-btn .material-symbols-outlined { font-size: 20px; }
 
-    /* Una tarjeta compacta con todos los datos en la misma superficie. */
-    .mcard {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        min-height: 125px;
-        padding: 14px 16px;
-        margin-bottom: 14px;
-        border-radius: 22px;
-        overflow: hidden;
-        background: linear-gradient(125deg, #c96529, #b94b16 58%, #953812);
-        box-shadow: 0 10px 24px -14px rgba(122, 47, 14, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    }
-    .mcard::before, .mcard::after {
-        content: '';
-        position: absolute;
-        width: 380px;
-        height: 240px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.045);
-        pointer-events: none;
-    }
-    .mcard::before { top: -180px; right: -90px; transform: rotate(20deg); }
-    .mcard::after { bottom: -195px; left: -60px; transform: rotate(-15deg); }
-
-    .mcard-header {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px 8px;
-    }
-    .mcard-meta {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        max-width: 100%;
-        gap: 6px;
-        margin-left: auto;
-    }
-
-    .mcard-badge-right {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .mcard-contactless {
-        font-size: 22px !important;
-        color: rgba(255, 255, 255, 0.9);
-    }
-
-    .mcard-cycle {
-        max-width: 100%;
-        min-width: 0;
-        flex: 0 1 auto;
-        font-size: 10px;
-        font-weight: 600;
-        color: #fff;
-        background: rgba(67, 22, 3, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        padding: 2px 7px;
-        border-radius: 12px;
-        backdrop-filter: blur(6px);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .mcard-content {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-top: 12px;
-    }
-    .mcard-bal { min-width: 0; max-width: 100%; }
-
-    .mcard-bal .bal-pill {
-        display: flex !important;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 3px;
-        min-width: 0 !important;
-        width: auto !important;
-        padding: 0 !important;
-        background: none !important;
-        border: none !important;
-        box-shadow: none !important;
-    }
-    .mcard-bal .bal-label {
-        display: none !important;
-    }
-    .mcard-bal .bal-val {
-        font-size: 26px;
-        font-weight: 800;
-        letter-spacing: -0.035em;
-        line-height: 1.05;
-        color: #ffffff;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-        font-variant-numeric: tabular-nums;
-        overflow-wrap: anywhere;
-        transition: filter 0.25s ease;
-    }
-
-    .mcard-bal.is-oculto .bal-val {
-        filter: blur(11px);
-        user-select: none;
-    }
-
-    /* ---- Acciones: Botones de cristal esmerilado de lujo ---- */
-    .mcard-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-top: 0;
-    }
-
-    .mcard-ic {
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
-        width: 44px;
-        height: 44px;
-        border-radius: var(--radius-circle);
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-        color: #ffffff;
-        backdrop-filter: blur(8px);
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        transition: background 0.2s ease, transform 0.15s var(--ease-out);
-    }
-    .mcard-ic .material-symbols-outlined { font-size: 21px; }
-
-    .mcard-ic:active {
-        background: rgba(255, 255, 255, 0.18);
-        transform: scale(0.94);
-    }
-
     /* ---- Títulos de sección ---- */
     .msec-title {
         display: block;
@@ -9411,38 +9265,139 @@ body.modal-open { overflow: hidden; }
     }
 }
 
-/* Mobile wallet and chart: compact enough to reveal the calendar. */
+/* Saldo principal de la portada móvil. */
 @media (max-width: 768px) {
     #mcard {
+        position: relative;
+        isolation: isolate;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 10px;
-        min-height: 98px;
-        margin-bottom: 10px;
-        padding: 14px 16px;
-        border-radius: 24px;
-        background: #f1dfd2;
-        box-shadow: 0 3px 12px -8px rgba(77,45,26,.2);
-        font-family: -apple-system, BlinkMacSystemFont, 'Sofia Sans', sans-serif;
+        justify-items: center;
+        align-content: center;
+        gap: 16px;
+        min-height: 210px;
+        margin-bottom: 12px;
+        padding: 26px 18px 17px;
+        overflow: hidden;
+        border-radius: 28px;
+        color: #fffaf5;
+        background:
+            radial-gradient(ellipse at 86% 116%, #147b70 0%, transparent 65%),
+            radial-gradient(ellipse at 4% 110%, #346356 0%, transparent 52%),
+            linear-gradient(150deg, #182421 12%, #15332e 67%, #0e443c);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 12px 22px -15px rgba(15,59,49,.65);
+        font-family: var(--font-family);
     }
-    #mcard::before, #mcard::after { content: none; }
-    #mcard .mcard-header { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; }
-    #mcard .bal-label { display: block !important; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #795b49; }
-    #mcard .bal-val { font-size: clamp(22px, 6.5vw, 28px); font-weight: 650; line-height: 1.1; color: #432d20; letter-spacing: -.035em; text-shadow: none; }
-    #mcard .mcard-cycle { padding: 0; background: none; border: 0; border-radius: 0; backdrop-filter: none; color: #795b49; font-size: 10px; font-weight: 500; line-height: 1.4; }
-    #mcard .mcard-content { padding: 0; }
-    #mcard .mcard-actions { gap: 4px; }
-    #mcard .mcard-ic { width: 44px; height: 44px; background: rgba(255,255,255,.45); color: #674431; border: 0; box-shadow: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-    #mcard .mcard-ic .material-symbols-outlined { font-size: 20px; font-variation-settings: 'wght' 350; }
-    #mcard .mcard-ic:active { background: rgba(255,255,255,.75); }
-    #mcard .mcard-ic:focus-visible { outline: 2px solid #674431; outline-offset: 2px; }
-    [data-theme="dark"] #mcard { background: #443329; box-shadow: none; }
-    [data-theme="dark"] #mcard .bal-val { color: #f7ece3; }
-    [data-theme="dark"] #mcard .bal-label,
-    [data-theme="dark"] #mcard .mcard-cycle { color: #d5bca9; }
-    [data-theme="dark"] #mcard .mcard-ic { color: #f1d5c0; background: rgba(255,255,255,.08); }
-    [data-theme="dark"] #mcard .mcard-ic:focus-visible { outline-color: #f1d5c0; }
+
+    #mcard::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        width: 310px;
+        height: 220px;
+        right: -114px;
+        bottom: -177px;
+        transform: rotate(-23deg);
+        border: 1px solid rgba(248,236,213,.24);
+        border-radius: 54px;
+        box-shadow: 0 0 0 13px rgba(245,227,198,.07), 0 0 0 26px rgba(245,227,198,.045);
+        pointer-events: none;
+    }
+
+    #mcard .mcard-bal {
+        position: relative;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #mcard .bal-pill {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 0 !important;
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    #mcard .bal-label {
+        display: block !important;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #d7ece4;
+    }
+
+    #mcard .bal-val {
+        display: block;
+        font-size: clamp(34px, 12vw, 68px);
+        font-weight: 600;
+        line-height: 1.05;
+        letter-spacing: -.055em;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        text-shadow: none;
+        color: #fffaf5;
+        overflow-wrap: anywhere;
+    }
+
+    #mcard .bal-val.is-decreasing {
+        animation: mobileBalanceFall .7s var(--ease-out);
+    }
+
+    @keyframes mobileBalanceFall {
+        0% { transform: translateY(-5px); }
+        34% { transform: translateY(5px); color: #ffd6b8; }
+        100% { transform: translateY(0); color: #fffaf5; }
+    }
+
+    #mcard .mcard-bal.is-oculto .bal-val { visibility: hidden; }
+    #mcard .mcard-bal.is-oculto::after {
+        content: '••••';
+        position: absolute;
+        inset: auto 0 0;
+        font-size: clamp(34px, 12vw, 68px);
+        line-height: 1.05;
+        letter-spacing: .1em;
+        text-align: center;
+        pointer-events: none;
+    }
+
+    #mcard :is(.mcard-ic, .mcard-cycle) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border: 1px solid rgba(243,255,247,.24);
+        border-radius: 999px;
+        background: rgba(9,37,32,.54);
+        color: #fff6eb;
+        cursor: pointer;
+        transition: background-color .18s ease;
+    }
+
+    #mcard .mcard-ic { position: absolute; top: 13px; right: 13px; width: 44px; }
+    #mcard .mcard-ic .material-symbols-outlined { font-size: 20px; }
+    #mcard .mcard-cycle {
+        max-width: 100%;
+        gap: 8px;
+        padding: 7px 12px;
+        font: 600 13px/1.25 var(--font-family);
+        text-align: left;
+    }
+    #mcard .mcard-cycle .material-symbols-outlined { flex: none; font-size: 17px; color: #f8cbab; }
+    #mcard :is(.mcard-ic, .mcard-cycle):active { background: #234b42; }
+    #mcard :is(.mcard-ic, .mcard-cycle):focus-visible { outline: 2px solid #ffd0ad; outline-offset: 2px; }
+    [data-theme="dark"] #mcard { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 22px -15px #000; }
+
+    @media (prefers-reduced-motion: reduce) {
+        #mcard .bal-val.is-decreasing { animation: none; }
+        #mcard :is(.mcard-ic, .mcard-cycle) { transition: none; }
+    }
+
     .charts-section > .cashflow-card { padding: 16px 18px 14px; border-radius: 24px; }
     .cashflow-heading h2 { font-size: 18px; }
     .cashflow-heading p { margin-top: 3px; font-size: 11px; }
@@ -9453,14 +9408,9 @@ body.modal-open { overflow: hidden; }
     .cashflow-footer { margin-top: 7px; padding-top: 10px; }
     #chartsSection { padding-bottom: 5px; align-items: flex-start; }
     #chartsSection + .mdots { margin-top: 2px; margin-bottom: 10px; }
-    @media (prefers-reduced-motion: reduce) {
-        #mcard .mcard-ic { transition: none; }
-        #mcard .mcard-ic:active { transform: none; }
-    }
 }
 
-/* Matching chart surfaces and a bank-card treatment for the wallet. */
-.mcard-bank-brand { display: none; }
+/* Matching chart surfaces. */
 .charts-section > .distribution-card {
     background: var(--white); border: 0; border-radius: 24px; padding: 22px;
     box-shadow: 0 3px 16px -9px rgba(20,20,19,.16);
@@ -9481,23 +9431,6 @@ body.modal-open { overflow: hidden; }
 .distribution-note { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--slate-gray); font-size: 11px; }
 [data-theme="dark"] .charts-section > .distribution-card { background: var(--white); box-shadow: 0 3px 16px -9px rgba(0,0,0,.4); }
 @media (max-width: 768px) {
-    #mcard {
-        min-height: 118px; gap: 8px 10px; padding: 12px 16px;
-        background: linear-gradient(115deg, #282624 0%, #292624 60%, #68452f 100%);
-        box-shadow: 0 8px 16px -11px rgba(41,28,18,.5), inset 0 1px 0 rgba(255,255,255,.16);
-    }
-    #mcard .mcard-bank-brand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; color: #e8d8c4; font-size: 12px; letter-spacing: .015em; }
-    #mcard .mcard-bank-brand strong { font-weight: 600; }
-    #mcard .mcard-chip { display: block; width: 27px; height: 20px; color: #c5ad7f; }
-    #mcard .bal-label { display: none !important; }
-    #mcard .bal-val { color: #fff9f2; font-weight: 600; text-shadow: none; }
-    #mcard .mcard-cycle { color: #cebdab; }
-    #mcard .mcard-ic { color: #ead9c4; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
-    #mcard .mcard-ic:active { background: rgba(255,255,255,.18); }
-    #mcard .mcard-ic:focus-visible { outline-color: #ebcba1; }
-    [data-theme="dark"] #mcard { background: linear-gradient(115deg, #292726, #302a26 60%, #63442f); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-    [data-theme="dark"] #mcard .bal-val { color: #fff9f2; }
-    [data-theme="dark"] #mcard .mcard-cycle { color: #cebdab; }
     #chartsSection {
         display: grid; grid-auto-flow: column; grid-auto-columns: 100%; grid-template-columns: none;
         gap: 12px; align-items: stretch; width: 100%; min-width: 0;
@@ -9516,7 +9449,6 @@ body.modal-open { overflow: hidden; }
     #chartsSection .distribution-legend { max-height: 142px; }
     #chartsSection + .mdots .mdot { border: 0; padding: 0; }
     #chartsSection + .mdots .mdot:focus-visible { outline: 2px solid var(--link-blue); outline-offset: 4px; }
-    @media (prefers-contrast: more) { #mcard .mcard-cycle { color: #fff9f2; } }
 }
 @media (max-width: 768px) {
     .mdots .mdot { border: 0; padding: 0; }
