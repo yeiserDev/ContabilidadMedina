@@ -13,6 +13,12 @@ export function yapeShortcutReply(message: string, status = 200) {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+export function isAllowedYapeAccount(email: string | undefined) {
+  const normalizedEmail = email?.trim().toLowerCase();
+  return Boolean(normalizedEmail) && (process.env.CARD_ALLOWED_EMAILS ?? "").split(",")
+    .some(allowed => allowed.trim().toLowerCase() === normalizedEmail);
+}
+
 export function readYapeShortcutKey(authorization: string | null) {
   const match = authorization?.match(/^Bearer (cm_yp1\.([a-f0-9]{64})\.[\w-]{43})$/);
   return match ? { account: match[2], hash: digest(match[1]) } : null;

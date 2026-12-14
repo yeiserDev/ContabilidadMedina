@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const test = require('node:test');
+const vm = require('node:vm');
 const ts = require('typescript');
 
 function load(file, dependencies = {}) {
@@ -388,12 +389,16 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     assert.equal((await list()).status, 401);
 });
 
-test('a Yape image attaches once to a previously saved payment and is visible only to its owner', async t => {
+test('a Yape image attaches once and only authorized accounts can view it', async t => {
     const originalSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const originalAllowlist = process.env.CARD_ALLOWED_EMAILS;
     process.env.GOOGLE_CLIENT_SECRET = 'drive-secret-for-yape-receipt-test';
+    process.env.CARD_ALLOWED_EMAILS = 'owner@example.test, alternate@example.test';
     t.after(() => {
         if (originalSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
         else process.env.GOOGLE_CLIENT_SECRET = originalSecret;
+        if (originalAllowlist === undefined) delete process.env.CARD_ALLOWED_EMAILS;
+        else process.env.CARD_ALLOWED_EMAILS = originalAllowlist;
     });
     const owner = 'receipt-owner';
     const account = applePay.digest(owner);
@@ -474,19 +479,74 @@ test('a Yape image attaches once to a previously saved payment and is visible on
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         '@/lib/applePay': applePay,
         '@/lib/drive': drive,
+        '@/lib/ledgerDatabase': { ledgerDatabase: async path => {
+            assert.equal(path, '/yapeShortcutKeys');
+            return Response.json(ledger.yapeShortcutKeys);
+        } },
         '@/lib/yapeEvidence': yapeEvidence,
-        '@/lib/verifyToken': { verifyEmailUser: async authorization => authorization ? { sub: authorization } : null },
+        '@/lib/yapeShortcut': yapeShortcut,
+        '@/lib/verifyToken': { verifyEmailUser: async authorization => authorization
+            ? { sub: authorization, email: `${authorization}@example.test` } : null },
     });
     const params = { params: Promise.resolve({ id: url.split('/').at(-1) }) };
     const request = sub => new Request(`http://localhost${url}`, sub ? { headers: { authorization: sub } } : {});
     assert.equal((await proxy.GET(request(), params)).status, 401);
-    assert.equal((await proxy.GET(request('another-user'), params)).status, 404);
+    assert.equal((await proxy.GET(request('another-user'), params)).status, 403);
     assert.equal(fetchCount, 0);
     const photo = await proxy.GET(request(owner), params);
     assert.match(photo.headers.get('Cache-Control'), /private, no-store/);
     assert.deepEqual(Buffer.from(await photo.arrayBuffer()), jpeg);
+    const alternate = await proxy.GET(request('alternate'), params);
+    assert.equal(alternate.status, 200);
+    assert.deepEqual(Buffer.from(await alternate.arrayBuffer()), jpeg);
+    assert.equal((await proxy.DELETE(request('alternate'), params)).status, 404);
     assert.equal((await proxy.DELETE(request(owner), params)).status, 200);
     assert.deepEqual(deleted, [storedId]);
+});
+
+test('the mobile app refreshes an expired session before decoding a private receipt for display', async () => {
+    const source = fs.readFileSync('public/app.js', 'utf8');
+    const http = [];
+    const context = vm.createContext({
+        fetch: async (url, options) => {
+            http.push({ url, token: options.headers.Authorization, cache: options.cache });
+            return http.length === 1 ? new Response(null, { status: 401 })
+                : new Response('photo', { headers: { 'Content-Type': 'image/jpeg' } });
+        },
+        FileReader: class {
+            async readAsDataURL(blob) {
+                assert.equal(await blob.text(), 'photo');
+                this.result = 'data:image/jpeg;base64,cGhvdG8=';
+                this.onload();
+            }
+        },
+    });
+    vm.runInContext(source.slice(source.indexOf('async function fetchPrivateYapeReceipt('), source.indexOf('function setReceiptImage(')), context);
+    const url = '/api/comprobantes/yape~1~private-photo';
+    const result = await context.fetchPrivateYapeReceipt(url, { getIdToken: async refresh => refresh ? 'renewed' : 'old' });
+    assert.equal(result, 'data:image/jpeg;base64,cGhvdG8=');
+    assert.deepEqual(http, [
+        { url, token: 'Bearer old', cache: 'no-store' },
+        { url, token: 'Bearer renewed', cache: 'no-store' },
+    ]);
+});
+
+test('the service worker leaves private Yape receipts and authenticated GETs out of its cache', () => {
+    const events = {};
+    const origin = 'https://example.test';
+    vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), {
+        self: { location: { origin }, addEventListener: (name, listener) => { events[name] = listener; } },
+        URL,
+    });
+    for (const request of [
+        new Request(`${origin}/api/comprobantes/yape~1~private-photo`),
+        new Request(`${origin}/api/comprobantes/any-photo`, { headers: { Authorization: 'Bearer session' } }),
+    ]) {
+        events.fetch({ request, respondWith: () => assert.fail('Private requests should go directly to the network') });
+    }
+    const page = fs.readFileSync('public/index.html', 'utf8');
+    const appScript = page.match(/src="(app\.js\?v=\d+)"/)[1];
+    assert.ok(fs.readFileSync('public/sw.js', 'utf8').includes(appScript));
 });
 
 test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {

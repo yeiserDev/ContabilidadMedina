@@ -912,6 +912,27 @@ function renderMonthFilter(){
 // ====== PRECARGA INTELIGENTE DE COMPROBANTES (0ms de espera) ======
 const preloadedReceiptUrls = new Set();
 
+async function fetchPrivateYapeReceipt(url, user) {
+    const load = async refresh => {
+        const token = await user.getIdToken(refresh);
+        return fetch(url, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+    };
+    let response = await load(false);
+    if (response.status === 401) response = await load(true);
+    if (response.status === 401) throw new Error('Vuelve a iniciar sesión para ver el comprobante.');
+    if (response.status === 403) throw new Error('Abre el comprobante con una cuenta autorizada para Yape en iPhone.');
+    if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/')) {
+        throw new Error('No se pudo cargar el comprobante. Vuelve a abrir el gasto.');
+    }
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen del comprobante.'));
+        reader.readAsDataURL(blob);
+    });
+}
+
 function setReceiptImage(img, url) {
     delete img.dataset.privateReceipt;
     if (!isPrivateYapeReceipt(url)) {
@@ -924,24 +945,14 @@ function setReceiptImage(img, url) {
     const user = currentUser;
     if (!user) return;
     const isCurrent = () => user.uid === currentUser?.uid && img.dataset.privateReceipt === url;
-    user.getIdToken().then(token => fetch(url, { headers: { Authorization: `Bearer ${token}` } }))
-        .then(response => {
-            if (!response.ok) throw new Error('No se pudo abrir el comprobante');
-            return response.blob();
-        }).then(blob => {
-            if (!isCurrent()) return;
-            const src = URL.createObjectURL(blob);
-            const release = () => {
-                URL.revokeObjectURL(src);
-                img.removeEventListener('load', release);
-                img.removeEventListener('error', release);
-            };
-            img.addEventListener('load', release);
-            img.addEventListener('error', release);
-            img.src = src;
-        }).catch(() => {
-            if (isCurrent()) img.dispatchEvent(new Event('error'));
-        });
+    fetchPrivateYapeReceipt(url, user).then(src => {
+        if (isCurrent()) img.src = src;
+    }).catch(error => {
+        if (isCurrent()) {
+            img.alt = error.message;
+            img.dispatchEvent(new Event('error'));
+        }
+    });
 }
 
 window.preloadSingleUrl = function(url) {

@@ -2,15 +2,14 @@ import { randomBytes } from "node:crypto";
 import { digest } from "@/lib/applePay";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { verifyEmailUser } from "@/lib/verifyToken";
-import { yapeShortcutReply } from "@/lib/yapeShortcut";
+import { isAllowedYapeAccount, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
 
 async function manageKey(request: Request) {
   const user = await verifyEmailUser(request.headers.get("authorization"));
   if (!user?.sub || !user.email) return yapeShortcutReply("Inicia sesión para configurar el atajo.", 401);
-  const allowed = (process.env.CARD_ALLOWED_EMAILS ?? "").toLowerCase().split(",").map(email => email.trim());
-  if (!allowed.includes(user.email.toLowerCase())) return yapeShortcutReply("Tu cuenta no tiene permiso para configurar el atajo.", 403);
+  if (!isAllowedYapeAccount(user.email)) return yapeShortcutReply("Tu cuenta no tiene permiso para configurar el atajo.", 403);
   if (!ledgerDatabaseConfigured()) return yapeShortcutReply("La integración no está disponible en este momento.", 503);
 
   const account = digest(user.sub);

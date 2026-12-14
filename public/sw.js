@@ -1,5 +1,5 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v129';
+const CACHE_NAME = 'contamedina-v130';
 
 // All app shell files to pre-cache on install
 const SHELL = [
@@ -16,7 +16,7 @@ const SHELL = [
     './card.css?v=12',
     './firebase-config.js',
     './escenas.js?v=73',
-    './app.js?v=100',
+    './app.js?v=102',
     './payments.js?v=5',
     './apple-pay.js?v=2',
     './distribution.js?v=5',
@@ -74,7 +74,8 @@ self.addEventListener('fetch', (e) => {
 
     const url = new URL(request.url);
     if (url.origin === self.location.origin &&
-        (url.pathname.startsWith('/api/apple-pay') || url.pathname.startsWith('/api/yape-shortcut'))) return;
+        (request.headers.has('Authorization') || url.pathname.startsWith('/api/apple-pay')
+        || url.pathname.startsWith('/api/yape-shortcut') || url.pathname.startsWith('/api/comprobantes/yape~1~'))) return;
 
     // 1. Firebase Realtime DB & Auth — Network only (real-time data must be fresh)
     if (url.hostname.includes('firebaseio.com') ||
