@@ -288,6 +288,7 @@ test('a separated amount can be entered without changing the date, recipient or 
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, direction: 'Te yapearon' }).error, /enviado/);
     assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', note: 'Almuerzo' }).payment.note, 'Almuerzo');
     assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', note: '—' }).payment.note, undefined);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', amount: '1200,50' }).payment.amount, 1200.5);
 });
 
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
@@ -316,7 +317,7 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
         method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body),
     }));
     assert.equal((await share(receipt, key.replace('cm_yp1', 'cm_ap1'))).status, 401);
-    assert.equal((await share({ ...receipt, header: receipt.header.replace('2,50', '10') })).status, 422);
+    assert.equal((await share({ ...receipt, header: receipt.header.replace('Yapeaste', 'Te yapearon') })).status, 400);
     assert.equal((await share({
         version: '3', direction: '¡Yapeaste', amount: '2,50', recipient: 'Café Sol*',
         date: '14 dic. 2026', operation: '0000123',
@@ -341,6 +342,45 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
         version: '4', direction: '¡Yapeaste', amount: '12.00', recipient: 'Café Sol*',
         date: '14 dic. 2026', operation: '0000456', note: 'Transporte',
     })).status, 201);
+    assert.equal((await share({
+        version: '4', direction: '¡Yapeaste', amount: '10.00', recipient: 'Café Sol*',
+        date: '14 dic. 2026', operation: '0000457',
+    })).status, 201);
+    assert.equal(ledger.expenses.at(-1).amount, 10);
+    assert.equal(ledger.expenses.at(-1).description, 'Café Sol*');
+    assert.deepEqual(ledger.cardTxns, [{ id: 'existing-card' }]);
     delete ledger.yapeShortcutKeys[account];
     assert.equal((await share()).status, 401);
+});
+
+test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {
+    const variables = {
+        YAPE_EMAIL_SYNC_ENABLED: 'false',
+        CRON_SECRET: 'fake-cron',
+        CARD_ALLOWED_EMAILS: 'account@example.test',
+        YAPE_EMAIL_MAILBOX: 'mailbox@example.test',
+        YAPE_EMAIL_SENDER: 'notificaciones@yape.pe',
+        YAPE_EMAIL_START_AT: '2026-12-13T00:00:00Z',
+    };
+    const before = Object.fromEntries(Object.keys(variables).map(key => [key, process.env[key]]));
+    try {
+        Object.assign(process.env, variables);
+        const route = load('app/api/yape-emails/route.ts', {
+            '@/lib/ledgerDatabase': { ledgerDatabaseConfigured: () => true },
+            '@/lib/syncYapeEmails': { syncYapeEmails: async () => { throw Error('Gmail must not be queried'); } },
+            '@/lib/verifyToken': { verifyEmailUser: async () => ({ email: variables.CARD_ALLOWED_EMAILS }) },
+        });
+        const url = 'http://localhost/api/yape-emails';
+        const scheduled = await route.GET(new Request(url, { headers: { authorization: 'Bearer fake-cron' } }));
+        const foreground = await route.POST(new Request(url, { method: 'POST', headers: { authorization: 'Bearer fake-session' } }));
+        assert.equal(scheduled.status, 200);
+        assert.equal(foreground.status, 200);
+        assert.deepEqual(await scheduled.json(), { enabled: false });
+        assert.deepEqual(await foreground.json(), { enabled: false });
+    } finally {
+        for (const [name, value] of Object.entries(before)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
 });

@@ -18,6 +18,10 @@ function validSchedulerKey(authorization: string | null) {
 }
 
 async function sync(scheduled: boolean) {
+  if (process.env.YAPE_EMAIL_SYNC_ENABLED?.trim().toLowerCase() === "false") {
+    if (scheduled) console.info("yape_email_sync_paused");
+    return reply({ enabled: false });
+  }
   const sender = process.env.YAPE_EMAIL_SENDER?.trim().toLowerCase() ?? "";
   const mailbox = process.env.YAPE_EMAIL_MAILBOX?.trim().toLowerCase() ?? "";
   const since = Date.parse(process.env.YAPE_EMAIL_START_AT ?? "");

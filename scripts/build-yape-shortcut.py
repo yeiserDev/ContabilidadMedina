@@ -17,7 +17,7 @@ CURRENCY = r"[s5]\h*[/／|\\]\.?"
 AMOUNT = (
     r"(?im)(?:^\h*" + CURRENCY + r"\s*|"
     + TITLE_LINE + r"[!.\h]*(?:compartir\h*)?\R\s*(?:compartir\h*\R\s*)?)"
-    + r"([0-9]{1,3}(?:\h*[.,]\h*[0-9]{1,2})?)(?=\h*(?:\R|$))"
+    + r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)(?=\h*(?:\R|$))"
 )
 DATE = (
     r"[0-9]{1,2}(?:\s+(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*"
@@ -115,6 +115,8 @@ def value_or_ask(name, prompt=None, *, capture_group=False, number=False):
 
 
 def workflow():
+    shared_input = {"Type": "ExtensionInput"}
+    input_group = action_id("receipt-input-condition")
     ocr = output("ocr", "Text from Image")
     direction = output("direction", "Matches")
     direction_group = action_id("direction-condition")
@@ -144,16 +146,23 @@ def workflow():
         }],
         "WFWorkflowActions": [
             action("comment", WFCommentActionText=(
-                "Desde una constancia de Yape, toca Compartir → Guardar en Cuenta. "
+                "Con la pantalla ¡Yapeaste! visible, toca dos veces la parte de atrás del iPhone. "
+                "El atajo lee una captura en el iPhone. También acepta una constancia desde Compartir. "
                 "La nota se usa como descripción. Si falta un dato necesario, el atajo te lo pide antes de guardar."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
-            action("detect.images", "images", WFInput=attachment({"Type": "ExtensionInput"})),
-            action("extracttextfromimage", "ocr", WFImage=attachment(output("images", "Images"))),
+            action("conditional", GroupingIdentifier=input_group, WFControlFlowMode=0, WFCondition=100,
+                   WFInput={"Type": "Variable", "Variable": attachment(shared_input)}),
+            action("detect.images", WFInput=attachment(shared_input)),
+            action("conditional", GroupingIdentifier=input_group, WFControlFlowMode=1),
+            action("takescreenshot"),
+            action("conditional", "receipt-image", GroupingIdentifier=input_group, WFControlFlowMode=2),
+            action("extracttextfromimage", "ocr", WFImage=attachment(output("receipt-image", "If Result"))),
             action("text.match", "direction", WFMatchTextPattern=DIRECTION, text=text("", ocr)),
             action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=0, WFCondition=101,
                    WFInput={"Type": "Variable", "Variable": attachment(direction)}),
-            action("showresult", Text="Abre la constancia de un yapeo enviado y compártela desde Yape."),
+            action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
+                   WFNotificationActionBody=text("Abre la constancia «¡Yapeaste!» e inténtalo de nuevo.")),
             action("exit"),
             action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=2),
             *(action("text.match", name, WFMatchTextPattern=pattern, text=text("", ocr)) for name, pattern in matches),
@@ -177,7 +186,8 @@ def workflow():
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",
                    WFInput=attachment(output("response", "Contents of URL"))),
-            action("showresult", Text=text("", output("message", "Dictionary Value"))),
+            action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
+                   WFNotificationActionBody=text("", output("message", "Dictionary Value"))),
         ],
     }
 

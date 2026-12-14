@@ -43,7 +43,7 @@ function validReceipt(amount: number, rawRecipient: string, date: string, rawOpe
 
 function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
   const amountText = normalized(fields.amount).replace(/[ \t]/g, "");
-  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(amountText)) {
+  if (!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(amountText)) {
     return { error: "Escribe el importe en soles con un máximo de dos decimales." };
   }
   const amount = Number(amountText.replace(",", "."));

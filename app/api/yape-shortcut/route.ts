@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     const chunks: Uint8Array[] = [];
     let size = 0;
-    if (!request.body) return yapeShortcutReply("Comparte la constancia original desde Yape.", 400);
+    if (!request.body) return yapeShortcutReply("Abre la constancia original en Yape e inténtalo de nuevo.", 400);
     const reader = request.body.getReader();
     try {
       while (true) {
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         size += value.byteLength;
         if (size > 4096) {
           await reader.cancel();
-          return yapeShortcutReply("Comparte una sola constancia de Yape.", 413);
+          return yapeShortcutReply("Usa una sola constancia de Yape.", 413);
         }
         chunks.push(value);
       }
@@ -35,12 +35,10 @@ export async function POST(request: Request) {
     }
     receipt = parseYapeShortcutReceipt(JSON.parse(Buffer.concat(chunks).toString("utf8")));
   } catch {
-    return yapeShortcutReply("No pude abrir la constancia. Compártela otra vez desde Yape.", 400);
+    return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla en Yape e inténtalo de nuevo.", 400);
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
   const { payment } = receipt;
-  if (payment.amount >= 10 && !payment.note) return yapeShortcutReply("Los yapeos desde S/ 10 se guardan por correo. Comparte la constancia con una nota para añadirla en Cuenta.", 422);
-
   try {
     const activeKey = await ledgerDatabase(`/yapeShortcutKeys/${key.account}`);
     if (!activeKey.ok) throw new Error("Unable to read Yape shortcut key");
@@ -64,7 +62,7 @@ export async function POST(request: Request) {
       if (write.status !== 412) throw new Error("Unable to save Yape shortcut expense");
     }
   } catch {
-    return yapeShortcutReply("No se pudo guardar el yapeo. Comparte la misma constancia para reintentar.", 503);
+    return yapeShortcutReply("No se pudo guardar el yapeo. Reintenta con la misma constancia.", 503);
   }
-  return yapeShortcutReply("El historial cambió durante el guardado. Comparte la misma constancia para reintentar.", 503);
+  return yapeShortcutReply("El historial cambió durante el guardado. Reintenta con la misma constancia.", 503);
 }

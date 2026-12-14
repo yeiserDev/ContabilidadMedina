@@ -112,10 +112,10 @@ En Vercel,
 configura `YAPE_EMAIL_SENDER` con el remitente de Yape, `YAPE_EMAIL_MAILBOX`
 con la dirección del buzón conectado y `YAPE_EMAIL_START_AT` con la fecha y hora
 ISO 8601 desde la que quieres importar. Configura `CRON_SECRET` como secreto de
-producción. Para pausar el importador se puede quitar `YAPE_EMAIL_START_AT` y
-desplegar de nuevo.
+producción. Para pausar el importador de Yape, configura
+`YAPE_EMAIL_SYNC_ENABLED=false` y despliega de nuevo.
 
-Vercel lo revisa una vez al día entre las 9 y las 10 p. m. de Lima. También
+Cuando el importador está activo, Vercel lo revisa una vez al día entre las 9 y las 10 p. m. de Lima. También
 busca avisos al abrir Conta Medina con una sesión autorizada para Gmail, con
 cinco minutos entre revisiones. Solo se guardan avisos autenticados de yapeos
 enviados. Cuenta usa la nota como descripción si el aviso la incluye. En los
@@ -124,12 +124,13 @@ guardados anteriormente y los correos de abonos quedan fuera de la importación.
 
 [Notificaciones de yapeos enviados](https://www.yape.com.pe/preguntas-frecuentes/sobre-tu-cuenta-yape/como-recibo-un-correo-de-aviso-cada-vez-que-envie-un-yapeo)
 
-## 7. Guardar un yapeo o añadir su nota desde el iPhone
+## 7. Guardar un yapeo con el toque posterior del iPhone
 
-1. En Conta Medina, inicia sesión. En **Rubros → Privacidad → Yape en iPhone**, genera y copia la clave.
+1. En Conta Medina, inicia sesión. En **Rubros → Privacidad → Yape en iPhone**, genera una clave si todavía no tienes una.
 2. Descarga **Guardar en Cuenta**, ábrelo en Atajos y pega la clave al agregarlo.
-3. En la constancia de un yapeo enviado, toca **Compartir → Guardar en Cuenta**. Si iOS lo solicita, permite la conexión a Conta Medina.
+3. Ve a **Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble** y elige **Guardar en Cuenta**.
+4. Con **¡Yapeaste!** en pantalla, toca dos veces la parte posterior del iPhone. Si iOS lo solicita, permite la conexión a Conta Medina.
 
-El iPhone lee los datos del pago y su nota si aparece en la imagen. La nota queda como descripción y se compara con los rubros y descripciones de gastos anteriores. El atajo guarda yapeos de menos de S/ 10 y acepta constancias con nota desde S/ 10. Si el correo ya creó el gasto, Cuenta puede completar la descripción original en ese mismo registro. Si el gasto está **Por clasificar**, la nota puede asignarle un rubro. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
+El atajo lee la captura en el iPhone y guarda el yapeo enviado de cualquier importe. También se puede abrir desde **Compartir** en la constancia. Si hay una nota, Cuenta la usa como descripción y la compara con los rubros y descripciones anteriores. El número de operación evita duplicados, incluidos los yapeos ya importados por correo. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
 
 El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta.shortcut`.
