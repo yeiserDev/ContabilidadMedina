@@ -130,6 +130,6 @@ guardados anteriormente y los correos de abonos quedan fuera de la importación.
 2. Descarga **Guardar en Cuenta**, ábrelo en Atajos y pega la clave al agregarlo.
 3. En la constancia de un yapeo enviado, toca **Compartir → Guardar en Cuenta**. Si iOS lo solicita, permite la conexión a Conta Medina.
 
-El iPhone lee el importe, el destinatario, la fecha y el número de operación de la imagen. Cuenta guarda el gasto bajo **Yape** y usa una huella del número de operación para evitar duplicados con Gmail. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
+El iPhone lee el importe, el destinatario, la fecha y el número de operación de la imagen. Si falta algún dato, el atajo lo pide antes de guardar. Cuenta guarda el gasto bajo **Yape** y usa una huella del número de operación para evitar duplicados con Gmail. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
 
 El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta.shortcut`.

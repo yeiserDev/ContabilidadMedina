@@ -219,6 +219,21 @@ test('reads a constancia from history with OCR fragments and reports the missing
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...fromHistory, operation: '' }).error, /número de operación/);
 });
 
+test('a separated amount can be entered without changing the date, recipient or operation from the image', () => {
+    const input = {
+        version: '3', direction: '¡Yapeaste', amount: '3,50', recipient: 'Negocio de prueba*',
+        date: '14 dic. 2026', operation: '00000123',
+    };
+    const expected = { amount: 3.5, recipient: input.recipient, date: '2026-12-14', operationId: '00000123' };
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(input), { payment: expected });
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt({ ...input, date: '14/12/2026' }), { payment: expected });
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: '3\n4' }).error, /importe/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: '0' }).error, /mayor que cero/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, date: '31/11/2026' }).error, /fecha/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, operation: '123' }).error, /operación/);
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, direction: 'Te yapearon' }).error, /enviado/);
+});
+
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
     const account = applePay.digest('test-user');
     const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
@@ -246,7 +261,10 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     }));
     assert.equal((await share(receipt, key.replace('cm_yp1', 'cm_ap1'))).status, 401);
     assert.equal((await share({ ...receipt, header: receipt.header.replace('2,50', '10') })).status, 422);
-    assert.equal((await share()).status, 201);
+    assert.equal((await share({
+        version: '3', direction: '¡Yapeaste', amount: '2,50', recipient: 'Café Sol*',
+        date: '14 dic. 2026', operation: '0000123',
+    })).status, 201);
     assert.deepEqual(ledger.cardTxns, [{ id: 'existing-card' }]);
     assert.equal(ledger.expenses[0].source, 'yape-shortcut');
     assert.equal(ledger.expenses[0].wallet, 'yape');

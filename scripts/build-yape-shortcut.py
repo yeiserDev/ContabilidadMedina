@@ -7,24 +7,33 @@ from pathlib import Path
 
 ENDPOINT = "https://contabilidad-medina.vercel.app/api/yape-shortcut"
 KEY_PLACEHOLDER = "PEGA_AQUI_LA_CLAVE_DE_GUARDAR_EN_CUENTA"
-DIRECTION = (
-    r"(?im)^\h*[¡!¿?]*\h*(?:listo[,!:]?\h+)?"
-    r"(?:yapeaste|enviaste\h+(?:(?:un|tu)\h+)?yapeo|(?:yapeo|pago)\h+enviad[oa]"
-    r"|te\h+yapearon|recibiste\h+(?:(?:un|tu)\h+)?yapeo|(?:yapeo|pago)\h+recibid[oa])\b"
+OUTGOING = (
+    r"(?:listo[,!:]?\h+)?"
+    r"(?:yapeaste|enviaste\h+(?:(?:un|tu)\h+)?yapeo|(?:yapeo|pago)\h+enviad[oa])\b"
 )
-AMOUNT = r"(?im)^\h*[s5]\h*[/／]\.?\s*[0-9]{1,3}(?:\h*[.,]\h*[0-9]{1,2})?(?=\s|$)"
-DETAILS = (
-    AMOUNT
-    + r"\s+[\p{L}][\p{L}\p{M}0-9 .,'’&*()\-]{0,159}?"
-    + r"(?:\h*\R\h*[\p{L}][\p{L}\p{M} .,'’&*()\-]{0,75}?)?"
-    + r"\s+[^\p{L}\p{N}\r\n]*[0-9]{1,2}"
-    + r"(?:\s+(?:de\s+)?[a-z]{3,10}\.?\s+(?:de\s+)?|[/.-][0-9]{1,2}[/.-])[0-9]{4}\b"
+TITLE_LINE = r"^\h*[¡!¿?]*\h*(?:[il|]\h*(?=yapeaste|listo))?" + OUTGOING
+DIRECTION = r"(?im)" + TITLE_LINE
+CURRENCY = r"[s5]\h*[/／|\\]\.?"
+AMOUNT = (
+    r"(?im)(?:^\h*" + CURRENCY + r"\s*|"
+    + TITLE_LINE + r"[!.\h]*(?:compartir\h*)?\R\s*(?:compartir\h*\R\s*)?)"
+    + r"([0-9]{1,3}(?:\h*[.,]\h*[0-9]{1,2})?)(?=\h*(?:\R|$))"
 )
+DATE = (
+    r"[0-9]{1,2}(?:\s+(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*"
+    r"\.?\s+(?:de\s+)?|[/.-][0-9]{1,2}[/.-])[0-9]{4}\b"
+)
+RECIPIENT = (
+    r"(?im)^\h*[\p{L}][\p{L}\p{M}0-9 .,'’&*()\-]{1,159}?"
+    r"(?=(?:\h*\R\s*(?:[\p{L}]{1,2}\h+)?|\h+)[^\p{L}\p{N}\r\n]*" + DATE + r")"
+)
+OPERATION_LABEL = r"\boperaci[oó06]n\b"
 OPERATION = (
-    r"(?im)\boperaci[oó]n[ \t:|#.\-]*(?:\R\h*)?"
-    r"(?:(?:[*•×xX]{2,}\h*){1,3}[0-9]{3}\h*\R\h*)?"
-    r"(?:(?:destino\h*[:\-]?\s*)?yape\h*\R\h*)?"
-    r"([0-9](?:\h?[0-9]){4,29})(?!\h*[0-9])"
+    r"(?im)(?:" + OPERATION_LABEL + r"[ \t:|#.\-]*(?:\R\h*)?"
+    + r"(?:(?:[*•×xX]{2,}\h*){1,3}[0-9]{3}\h*\R\h*)?"
+    + r"(?:(?:destino\h*[:\-]?\s*)?yape\h*\R\h*)?"
+    + r"|\A(?=[\s\S]*" + OPERATION_LABEL + r")[\s\S]*?^\h*yape\h*\R\h*)"
+    + r"([0-9](?:\h?[0-9]){4,29})(?=\h*(?:\R|$))"
 )
 
 
@@ -69,12 +78,33 @@ def dictionary(**values):
     }
 
 
+def value_or_ask(name, prompt, *, capture_group=False, number=False):
+    matched = output(name + "-match", "Matches")
+    group = action_id(name + "-condition")
+    if capture_group:
+        use_match = action("text.match.getgroup", WFGetGroupType="Group At Index", WFGroupIndex=1,
+                           matches=attachment(matched))
+    else:
+        use_match = action("gettext", WFTextActionText=text("", matched))
+    return [
+        action("conditional", GroupingIdentifier=group, WFControlFlowMode=0, WFCondition=100,
+               WFInput={"Type": "Variable", "Variable": attachment(matched)}),
+        use_match,
+        action("conditional", GroupingIdentifier=group, WFControlFlowMode=1),
+        action("ask", WFInputType="Number" if number else "Text", WFAskActionPrompt=prompt,
+               **({"WFAskActionAllowsDecimalNumbers": True, "WFAskActionAllowsNegativeNumbers": False} if number else {})),
+        action("conditional", name, GroupingIdentifier=group, WFControlFlowMode=2),
+    ]
+
+
 def workflow():
     ocr = output("ocr", "Text from Image")
+    direction = output("direction", "Matches")
+    direction_group = action_id("direction-condition")
     matches = (
-        ("direction", DIRECTION),
-        ("amount", AMOUNT),
-        ("details", DETAILS),
+        ("amount-match", AMOUNT),
+        ("recipient-match", RECIPIENT),
+        ("date-match", r"(?i)(?<![\p{L}\p{N}])" + DATE),
         ("operation-match", OPERATION),
     )
     return {
@@ -97,22 +127,32 @@ def workflow():
         "WFWorkflowActions": [
             action("comment", WFCommentActionText=(
                 "Desde la constancia de un yapeo enviado de menos de S/ 10, toca Compartir → Guardar en Cuenta. "
-                "El iPhone lee la constancia y envía a Conta Medina el monto, destinatario, fecha y número de operación."
+                "El iPhone lee la constancia. Si un dato no se distingue, te pedirá solo ese dato antes de guardarlo."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
             action("detect.images", "images", WFInput=attachment({"Type": "ExtensionInput"})),
             action("extracttextfromimage", "ocr", WFImage=attachment(output("images", "Images"))),
+            action("text.match", "direction", WFMatchTextPattern=DIRECTION, text=text("", ocr)),
+            action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=0, WFCondition=101,
+                   WFInput={"Type": "Variable", "Variable": attachment(direction)}),
+            action("showresult", Text="Abre la constancia de un yapeo enviado y compártela desde Yape."),
+            action("exit"),
+            action("conditional", GroupingIdentifier=direction_group, WFControlFlowMode=2),
             *(action("text.match", name, WFMatchTextPattern=pattern, text=text("", ocr)) for name, pattern in matches),
-            action("text.match.getgroup", "operation", WFGetGroupType="Group At Index", WFGroupIndex=1,
-                   matches=attachment(output("operation-match", "Matches"))),
+            *value_or_ask("amount", "¿Cuánto dice la constancia? Escribe el importe en soles.", capture_group=True, number=True),
+            *value_or_ask("recipient", "¿A quién le yapeaste? Escribe el nombre que aparece en la constancia."),
+            *value_or_ask("date", "Escribe la fecha que aparece en la constancia (día/mes/año)."),
+            *value_or_ask("operation", "Escribe el Nro. de operación tal como aparece, incluidos los ceros iniciales.", capture_group=True),
             action(
                 "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
                 WFHTTPHeaders=dictionary(Authorization=text("Bearer ", output("key", "Text"))),
                 WFJSONValues=dictionary(
-                    direction=text("", output("direction", "Matches")),
-                    amount=text("", output("amount", "Matches")),
-                    header=text("", output("details", "Matches")),
-                    operation=text("", output("operation", "Group from Matched Text")),
+                    version=text("3"),
+                    direction=text("", direction),
+                    amount=text("", output("amount", "If Result")),
+                    recipient=text("", output("recipient", "If Result")),
+                    date=text("", output("date", "If Result")),
+                    operation=text("", output("operation", "If Result")),
                 ),
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",

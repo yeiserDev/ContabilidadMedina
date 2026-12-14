@@ -6,6 +6,8 @@ const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "
 const outgoing = /\b(?:yapeaste|enviaste\s+(?:(?:un|tu)\s+)?yapeo|(?:yapeo|pago)\s+enviad[oa])\b/i;
 const incoming = /\b(?:te\s+yapearon|recibiste\s+(?:(?:un|tu)\s+)?yapeo|(?:yapeo|pago)\s+recibid[oa])\b/i;
 const amountPrefix = /^[s5]\s*\/\.?\s*(\d{1,3}(?:[ \t]*[.,][ \t]*\d{1,2})?)(?=\s|$)/i;
+const writtenDate = /(?<![\p{L}\d])(\d{1,2})\s+(?:de\s+)?([a-z]{3,10})\.?\s+(?:de\s+)?(\d{4})\b/iu;
+const numericDate = /(?<![\p{L}\d])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/u;
 
 export function yapeShortcutReply(message: string, status = 200) {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -22,15 +24,47 @@ function normalized(value: unknown) {
 
 type ReceiptRead = { payment: SharedYapePayment } | { error: string };
 
+function readDate(text: string) {
+  const parts = writtenDate.exec(text) ?? numericDate.exec(text);
+  if (!parts) return null;
+  const monthPrefix = parts[2].slice(0, 3).toLowerCase();
+  const month = /^\d/.test(monthPrefix) ? Number(monthPrefix) : monthPrefix === "set" ? 9 : months.indexOf(monthPrefix) + 1;
+  const date = `${parts[3]}-${String(month).padStart(2, "0")}-${parts[1].padStart(2, "0")}`;
+  return isValidDate(date) ? { date, match: parts[0], index: parts.index } : null;
+}
+
+function validReceipt(amount: number, rawRecipient: string, date: string, rawOperation: string): ReceiptRead {
+  const recipient = rawRecipient.replace(/[<>\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!/\p{L}/u.test(recipient) || recipient.length > 160) return { error: "No pude leer el destinatario de la constancia." };
+  const operationId = rawOperation.replace(/[ \t]/g, "");
+  if (!/^\d{5,30}$/.test(operationId)) return { error: "No pude leer el número de operación. Usa el número completo, incluidos los ceros iniciales." };
+  return { payment: { amount, recipient, date, operationId } };
+}
+
+function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
+  const amountText = normalized(fields.amount).replace(/[ \t]/g, "");
+  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(amountText)) {
+    return { error: "Escribe el importe en soles con un máximo de dos decimales." };
+  }
+  const amount = Number(amountText.replace(",", "."));
+  if (!(amount > 0)) return { error: "El importe de la constancia debe ser mayor que cero." };
+  const dateText = normalized(fields.date);
+  const parsedDate = readDate(dateText);
+  if (!parsedDate || parsedDate.match !== dateText) return { error: "Escribe la fecha de la constancia en formato día/mes/año." };
+  return validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation));
+}
+
 export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
   if (!value || typeof value !== "object") return { error: "Comparte la constancia original desde Yape." };
   const fields = value as Record<string, unknown>;
   const header = normalized(fields.header);
   const fromUpdatedShortcut = Object.hasOwn(fields, "direction");
-  const direction = fromUpdatedShortcut ? normalized(fields.direction) : header.split(/\r?\n/, 1)[0];
+  const title = fromUpdatedShortcut ? normalized(fields.direction) : header.split(/\r?\n/, 1)[0];
+  const direction = title.replace(/^[il|]\s*(?=(?:yapeaste|listo)\b)/i, "");
   if (!outgoing.test(direction) || incoming.test(direction)) {
     return { error: "No pude identificar un yapeo enviado. Abre su constancia en Yape y vuelve a compartirla." };
   }
+  if (fields.version === "3") return parseSeparatedFields(fields);
 
   const details = fromUpdatedShortcut ? header : header.replace(/^[^\r\n]+\r?\n(?:\s*compartir\s*\r?\n)?/i, "").trim();
   const amountMatch = amountPrefix.exec(details);
@@ -42,21 +76,10 @@ export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
   }
 
   const afterAmount = details.slice(amountMatch[0].length).trim();
-  const written = /(?<![\p{L}\d])(\d{1,2})\s+(?:de\s+)?([a-z]{3,10})\.?\s+(?:de\s+)?(\d{4})\b/iu.exec(afterAmount);
-  const numeric = /(?<![\p{L}\d])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/u.exec(afterAmount);
-  const parts = written ?? numeric;
-  const monthPrefix = written?.[2].slice(0, 3).toLowerCase();
-  const month = monthPrefix === "set" ? 9 : written ? months.indexOf(monthPrefix ?? "") + 1 : Number(numeric?.[2]);
-  const date = parts && month ? `${parts[3]}-${String(month).padStart(2, "0")}-${parts[1].padStart(2, "0")}` : "";
-  if (!parts || !isValidDate(date)) return { error: "No pude leer una fecha válida en la constancia." };
-
-  const recipient = afterAmount.slice(0, parts.index).replace(/[^\p{L}\p{N}*.)]+$/u, "")
-    .replace(/[<>\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
-  if (!/\p{L}/u.test(recipient) || recipient.length > 160) return { error: "No pude leer el destinatario de la constancia." };
+  const parsedDate = readDate(afterAmount);
+  if (!parsedDate) return { error: "No pude leer una fecha válida en la constancia." };
+  const recipient = afterAmount.slice(0, parsedDate.index).replace(/[^\p{L}\p{N}*.)]+$/u, "");
   const operation = normalized(fields.operation);
   const operationText = fromUpdatedShortcut ? operation : /\boperaci[oó]n[\s:]*(\d{5,30})$/i.exec(operation)?.[1] ?? "";
-  const operationId = operationText.replace(/[ \t]/g, "");
-  if (!/^\d{5,30}$/.test(operationId)) return { error: "No pude leer el número de operación. Comparte la constancia completa desde Yape." };
-
-  return { payment: { amount, recipient, date, operationId } };
+  return validReceipt(amount, recipient, parsedDate.date, operationText);
 }
