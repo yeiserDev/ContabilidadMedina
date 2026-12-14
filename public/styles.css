@@ -8057,12 +8057,7 @@ body.modal-open { overflow: hidden; }
 
 
 /* ============================================================
-   FICHA DEL DETALLE — dos columnas, cristal y color de pago (móvil)
-   ------------------------------------------------------------
-   Los datos a la izquierda en una columna que se lee de arriba
-   abajo, y el comprobante a la derecha en vertical, que es la
-   proporción de una captura de móvil. Así la foto se ve entera y
-   la hoja no crece cada vez que un gasto lleva adjunto.
+   FICHA DEL DETALLE — comprobante a todo el ancho (móvil)
 
    El bloque del método va envuelto en el color de su marca: de un
    vistazo se sabe con qué se pagó sin leer el nombre. La clase la
@@ -8074,12 +8069,7 @@ body.modal-open { overflow: hidden; }
        Misma receta que la banda de KPIs y las tarjetas de gráfico. */
     #viewRecordModal .vr-card {
         display: grid;
-        /* auto y no 108px: cuando el gasto no lleva comprobante el bloque
-           está en display:none, la columna se queda en cero y la ficha
-           vuelve a ser de una sola columna. El aire lo pone el margen del
-           propio bloque, que también desaparece con él. */
-        grid-template-columns: 1fr auto;
-        column-gap: 0;
+        grid-template-columns: minmax(0, 1fr);
         align-items: start;
         padding: 16px;
         border-radius: var(--radius-xl);
@@ -8110,7 +8100,7 @@ body.modal-open { overflow: hidden; }
         [data-theme="dark"] #viewRecordModal .vr-card { background: rgba(255, 255, 255, 0.11); }
     }
 
-    /* ---- Columna izquierda: fecha, método y descripción ---- */
+    /* ---- Fecha, método y descripción ---- */
     #viewRecordModal .vr-card .vr-row {
         grid-column: 1;
         flex-direction: column;
@@ -8158,13 +8148,10 @@ body.modal-open { overflow: hidden; }
     [data-theme="dark"] .vr-pago--bcp .vr-label { color: #9DB8F7; }
     [data-theme="dark"] .vr-pago--efectivo { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); }
 
-    /* ---- Columna derecha: el comprobante ----
-       Vertical y alto, que es como se ve una captura de móvil: en
-       miniatura cuadrada sólo se veía la mitad de arriba. */
     #viewRecordModal .vr-card .vr-side {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-        margin: 0 0 0 14px;
+        grid-column: 1;
+        min-width: 0;
+        margin: 16px 0 0;
         padding: 0;
         border: none;
     }
@@ -8180,7 +8167,8 @@ body.modal-open { overflow: hidden; }
         display: flex;
         flex-direction: column;
         gap: 8px;
-        max-height: 208px;
+        max-height: 62vh;
+        max-height: 62svh;
         overflow-y: auto;
         overflow-x: hidden;
         padding-bottom: 0;
@@ -8190,17 +8178,41 @@ body.modal-open { overflow: hidden; }
     #viewRecordModal .vr-card .vr-photos::-webkit-scrollbar { display: none; }
 
     #viewRecordModal .vr-card .vr-photo {
-        width: 108px;
+        display: block;
+        width: 100%;
         min-width: 0;
-        height: 138px;
+        height: auto;
+        max-height: none;
+        aspect-ratio: auto;
         flex: 0 0 auto;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: var(--radius-lg);
         border: 1px solid rgba(255, 255, 255, 0.85);
         box-shadow: 0 4px 12px rgba(20, 20, 19, 0.12);
         scroll-snap-align: start;
     }
     [data-theme="dark"] #viewRecordModal .vr-card .vr-photo { border-color: rgba(255, 255, 255, 0.14); }
+
+    #lightboxModal.active {
+        align-items: flex-start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #lightboxModal .lightbox {
+        display: block;
+        width: min(100%, 768px);
+        max-width: none;
+        max-height: none;
+        padding: 68px 12px 18px;
+    }
+
+    #lightboxImg {
+        width: 100%;
+        height: auto;
+        max-width: none;
+        max-height: none;
+    }
 
     /* ---- Entrada escalonada ----
        Al abrir, las piezas llegan una detrás de otra en el mismo orden

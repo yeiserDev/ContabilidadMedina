@@ -16,7 +16,8 @@ DIRECTION = r"(?im)" + TITLE_LINE
 BCP_RECEIPT = (
     r"(?is)\A(?:(?=.*transferencia\s+entre\s+mis\s+cuentas\s+bcp)"
     r"|(?=.*operaci[oóöå06]n\s+exitosa)(?=.*enviado\s+a\b)"
-    r"(?:(?=.*\bbcp\b)|(?=.*\bdesde\b)(?=.*\bcomisi[oóöå0]n\b))).+"
+    r"(?:(?=.*\bbcp\b)|(?=.*\bdesde\b)(?=.*\bcomisi[oóöå0]n\b))"
+    r"|(?=.*\bmonto\s+enviado\b)(?=.*\bde\s+operaci[oóöå06]n\b)(?!.*\byapeaste\b)).+"
 )
 CURRENCY = r"(?:[s5]\h*(?:[/／|\\]|[il1](?=\h|\R))\.?|s\.)"
 AMOUNT_VALUE = r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)"
@@ -211,7 +212,7 @@ def workflow():
             action("text.match", "bcp-match", WFMatchTextPattern=BCP_RECEIPT, text=text("", ocr)),
             action("conditional", GroupingIdentifier=bank_group, WFControlFlowMode=0, WFCondition=100,
                    WFInput={"Type": "Variable", "Variable": attachment(bank_match)}),
-            *save_actions("bcp-", "Elige el rubro para registrar esta transferencia BCP como gasto",
+            *save_actions("bcp-", "Elige el rubro para guardar este gasto de BCP",
                           version=text("7"), bcpText=text("", ocr)),
             action("conditional", GroupingIdentifier=bank_group, WFControlFlowMode=1),
             action("text.match", "direction", WFMatchTextPattern=DIRECTION, text=text("", ocr)),

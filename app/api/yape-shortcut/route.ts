@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
   const { payment } = receipt;
-  const transaction = payment.bank === "bcp" ? "Transferencia BCP" : "Yapeo";
+  const transaction = payment.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;

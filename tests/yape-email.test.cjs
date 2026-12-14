@@ -295,6 +295,7 @@ test('a separated amount can be entered without changing the date, recipient or 
 
 const bcpTransfer = 'BCP\n¡Operación exitosa!\nS/ 50.00\nSábado 12 Diciembre 2026 - 05:26 am.\nEnviado a Persona de prueba\nYAPE\nComisión Gratis\nDesde Otra cuenta\nNúmero de operación 00123456';
 const bcpOwn = 'Detalle de movimiento\nTransferencia entre mis\ncuentas BCP\nMonto recibido\nS/ 1,200.00\nDomingo, 13 diciembre 2026\nCanal Banca Móvil BCP\nNúmero de operación\n00234567';
+const bcpCharge = 'APPLE.COM/BILL\nMonto enviado\nS/ 12.20\nDomingo, 13 diciembre 2026\nNémero de operaciön\n00012345';
 
 test('BCP accepts completed outgoing transfers and intentional expenses from transfers between own accounts', () => {
     const parse = (bcpText, category = 'Petróleo') => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category });
@@ -314,6 +315,14 @@ test('BCP accepts completed outgoing transfers and intentional expenses from tra
     assert.equal(parse(bcpTransfer.replace('Número de operación 00123456',
         'Némero de operaciön\nPersona de prueba\n* ***\nYAPE\nGratis\nCuenta propia\n9999\n00123456')).payment.operationId, '00123456');
     assert.equal(parse(bcpOwn.replace('Número de operación\n', 'Némero de operaciån\nBanca Móvil BCP\n')).payment.operationId, '00234567');
+    assert.deepEqual(parse(bcpCharge, 'Suscripciones').payment, {
+        amount: 12.2, date: '2026-12-13', operationId: '00012345', recipient: 'APPLE.COM/BILL',
+        category: 'Suscripciones', bank: 'bcp',
+    });
+    assert.equal(parse('BCP\n' + bcpCharge.replace('APPLE.COM/BILL', 'CLAUDE.AI SUBSCRIPTION')).payment.recipient, 'CLAUDE.AI SUBSCRIPTION');
+    assert.match(parse(bcpCharge.replace('Monto enviado', 'Monto recibido')).error, /constancia/);
+    assert.match(parse(bcpCharge.replace('APPLE.COM/BILL', 'Detalle de movimiento')).error, /constancia/);
+    assert.match(parse(bcpCharge.replace('00012345', '')).error, /operación/);
 });
 
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
@@ -503,14 +512,15 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     failUpload = false;
     assert.equal((await send({ ...evidence, operation: '0000235' })).status, 201);
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
-    const bcp = { version: '7', bcpText: bcpOwn, category: 'Otros', image: jpeg.toString('base64') };
+    const bcp = { version: '7', bcpText: bcpCharge, category: 'Otros', image: jpeg.toString('base64') };
     const bcpResult = await send(bcp);
     assert.equal(bcpResult.status, 201);
-    assert.equal(ledger.expenses.at(-1).amount, 1200);
+    assert.equal(ledger.expenses.at(-1).amount, 12.2);
+    assert.equal(ledger.expenses.at(-1).description, 'APPLE.COM/BILL');
     assert.equal(ledger.expenses.at(-1).wallet, 'bcp');
     assert.equal(ledger.expenses.at(-1).source, 'bcp-shortcut');
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
-    const duplicate = await send({ ...bcp, bcpText: bcpOwn.replace('Monto recibido', 'Monto enviado').replace('00234567', '234567') });
+    const duplicate = await send({ ...bcp, bcpText: bcpCharge.replace('00012345', '12345') });
     assert.equal(duplicate.status, 200);
     assert.equal(ledger.expenses.length, 3);
 

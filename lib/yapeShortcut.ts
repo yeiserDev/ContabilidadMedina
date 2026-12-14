@@ -104,22 +104,29 @@ export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
 
 export function parseBcpShortcutReceipt(fields: Record<string, unknown>): ReceiptRead {
   const text = normalized(fields.bcpText);
-  const own = /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i.test(text);
-  const success = /operaci[oóöå06]n\s+exitosa\b/i;
-  const sent = success.test(text) && /\benviado\s+a\b/i.test(text);
+  const own = /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i.exec(text);
+  const success = /operaci[oóöå06]n\s+exitosa\b/i.exec(text);
   const bankFound = /\bbcp\b/i.test(text) || (/^\s*desde\b/im.test(text) && /\bcomisi[oóöå0]n\b/i.test(text));
-  if (text.length > 8000 || !bankFound || (!own && (!sent || /\bmonto\s+recibido\b/i.test(text)))) {
-    return { error: "Abre una constancia BCP de una transferencia completada o entre tus cuentas." };
+  const sent = bankFound && /\benviado\s+a\b/i.test(text) ? success : null;
+  const charged = /\bmonto\s+enviado\b/i.exec(text);
+  // The logo can be invisible to OCR. The charge format has a merchant immediately above this label.
+  const merchant = charged && text.slice(0, charged.index).trimEnd().split(/\r?\n/).at(-1)
+    ?.replace(/^bcp[ \t]+/i, "").trim();
+  const merchantHeadline = merchant && /\p{L}/u.test(merchant) && merchant.length <= 160
+    && !/^(?:bcp|banca m[oó]vil bcp|detalle de movimiento|transferencia.*|operaci[oó]n.*)$/i.test(merchant)
+    ? charged : null;
+  const headline = own ?? sent ?? merchantHeadline;
+  if (text.length > 8000 || !headline || (!own && /\bmonto\s+recibido\b/i.test(text))) {
+    return { error: "Abre una constancia BCP de un cargo, una transferencia completada o un traslado entre tus cuentas." };
   }
-  if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro para registrar la transferencia BCP como gasto." };
-  const headline = (own ? /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i : success).exec(text)!;
+  if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro para registrar el movimiento BCP como gasto." };
   const details = text.slice(headline.index + headline[0].length);
   const date = readDate(details);
-  if (!date) return { error: "No pude leer la fecha de la transferencia BCP." };
+  if (!date) return { error: "No pude leer la fecha del movimiento BCP." };
   const amountText = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu.exec(details.slice(0, date.index))?.[1];
   if (!amountText) return { error: "No pude leer el monto en soles. Abre la constancia BCP completa y vuelve a intentarlo." };
   const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
-  if (!(amount > 0)) return { error: "El importe de la transferencia debe ser mayor que cero." };
+  if (!(amount > 0)) return { error: "El importe del movimiento debe ser mayor que cero." };
   const operationLabel = /(?:n[uúüé]mero|nro\.?|n\.?[°º])\s+de\s+operaci[oóöå06]n[ \t]*[:#]?[ \t]*/i.exec(details);
   const operationLines = operationLabel
     ? details.slice(operationLabel.index + operationLabel[0].length).split(/\r?\n/, 10) : [];
@@ -127,7 +134,8 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const first = operationLines[0]?.replace(/[ \t]/g, "");
   const operation = first && /^\d{5,30}$/.test(first) ? first : candidates.length === 1 ? candidates[0] : "";
   const beneficiary = /\benviado[ \t]+a[ \t]+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
-  const recipient = own ? "Transferencia entre mis cuentas BCP" : beneficiary?.trim() || "Transferencia BCP";
+  const recipient = own ? "Transferencia entre mis cuentas BCP"
+    : sent ? beneficiary?.trim() || "Transferencia BCP" : merchant || "Cargo BCP";
   const receipt = validReceipt(amount, recipient, date.date, operation);
   return "error" in receipt ? receipt : { payment: { ...receipt.payment, bank: "bcp", category: fields.category } };
 }
