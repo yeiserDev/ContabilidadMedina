@@ -120,6 +120,11 @@ def workflow():
     ocr = output("ocr", "Text from Image")
     direction = output("direction", "Matches")
     direction_group = action_id("direction-condition")
+    category_group = action_id("category-condition")
+    category_response = output("category-response", "Contents of URL")
+    categories = output("categories", "Dictionary Value")
+    amount = output("amount", "If Result")
+    auth = dictionary(Authorization=text("Bearer ", output("key", "Text")))
     matches = (
         ("amount-match", AMOUNT),
         ("recipient-match", RECIPIENT),
@@ -128,7 +133,7 @@ def workflow():
         ("note-match", NOTE),
     )
     return {
-        "WFWorkflowName": "Guardar en Cuenta",
+        "WFWorkflowName": "Guardar en Cuenta con rubro",
         "WFWorkflowClientVersion": "5037.0.17",
         "WFWorkflowMinimumClientVersion": 1106,
         "WFWorkflowMinimumClientVersionString": "1106",
@@ -148,7 +153,8 @@ def workflow():
             action("comment", WFCommentActionText=(
                 "Con la pantalla ¡Yapeaste! visible, toca dos veces la parte de atrás del iPhone. "
                 "El atajo lee una captura en el iPhone. También acepta una constancia desde Compartir. "
-                "La nota se usa como descripción. Si falta un dato necesario, el atajo te lo pide antes de guardar."
+                "Elige un rubro de Cuenta antes de guardar. La nota se usa como descripción. "
+                "Si falta un dato necesario, el atajo te lo pide."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
             action("conditional", GroupingIdentifier=input_group, WFControlFlowMode=0, WFCondition=100,
@@ -171,17 +177,32 @@ def workflow():
             *value_or_ask("date", "Escribe la fecha que aparece en la constancia (día/mes/año)."),
             *value_or_ask("operation", "Escribe el Nro. de operación tal como aparece, incluidos los ceros iniciales.", capture_group=True),
             *value_or_ask("note", capture_group=True),
+            action("downloadurl", "category-response", WFURL=ENDPOINT, WFHTTPMethod="GET", WFHTTPHeaders=auth),
+            action("getvalueforkey", "categories", WFGetDictionaryValueType="Value", WFDictionaryKey="categories",
+                   WFInput=attachment(category_response)),
+            action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=0, WFCondition=101,
+                   WFInput={"Type": "Variable", "Variable": attachment(categories)}),
+            action("getvalueforkey", "category-error", WFGetDictionaryValueType="Value", WFDictionaryKey="message",
+                   WFInput=attachment(category_response)),
+            action("notification", WFNotificationActionTitle="Cuenta", WFNotificationActionSound=False,
+                   WFNotificationActionBody=text("", output("category-error", "Dictionary Value"))),
+            action("exit"),
+            action("conditional", GroupingIdentifier=category_group, WFControlFlowMode=2),
+            action("choosefromlist", "category", WFInput=attachment(categories),
+                   WFChooseFromListActionPrompt=text("Elige el rubro para S/ ", amount),
+                   WFChooseFromListActionSelectMultiple=False),
             action(
                 "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
-                WFHTTPHeaders=dictionary(Authorization=text("Bearer ", output("key", "Text"))),
+                WFHTTPHeaders=auth,
                 WFJSONValues=dictionary(
-                    version=text("4"),
+                    version=text("5"),
                     direction=text("", direction),
-                    amount=text("", output("amount", "If Result")),
+                    amount=text("", amount),
                     recipient=text("", output("recipient", "If Result")),
                     date=text("", output("date", "If Result")),
                     operation=text("", output("operation", "If Result")),
                     note=text("", output("note", "If Result")),
+                    category=text("", output("category", "Chosen Item")),
                 ),
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",

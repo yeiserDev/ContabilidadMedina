@@ -127,10 +127,10 @@ guardados anteriormente y los correos de abonos quedan fuera de la importación.
 ## 7. Guardar un yapeo con el toque posterior del iPhone
 
 1. En Conta Medina, inicia sesión. En **Rubros → Privacidad → Yape en iPhone**, genera una clave si todavía no tienes una.
-2. Descarga **Guardar en Cuenta**, ábrelo en Atajos y pega la clave al agregarlo.
-3. Ve a **Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble** y elige **Guardar en Cuenta**.
-4. Con **¡Yapeaste!** en pantalla, toca dos veces la parte posterior del iPhone. Si iOS lo solicita, permite la conexión a Conta Medina.
+2. Descarga **Guardar en Cuenta con rubro**, ábrelo en Atajos y pega tu clave de Yape al agregarlo.
+3. Ve a **Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble** y elige **Guardar en Cuenta con rubro**.
+4. Con **¡Yapeaste!** en pantalla, toca dos veces la parte posterior del iPhone y elige el rubro. Si iOS lo solicita, permite la conexión a Conta Medina.
 
-El atajo lee la captura en el iPhone y guarda el yapeo enviado de cualquier importe. También se puede abrir desde **Compartir** en la constancia. Si hay una nota, Cuenta la usa como descripción y la compara con los rubros y descripciones anteriores. El número de operación evita duplicados, incluidos los yapeos ya importados por correo. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
+El atajo lee la captura en el iPhone y muestra los rubros actuales de Cuenta. También se puede abrir desde **Compartir** en la constancia. Si hay una nota, Cuenta la usa como descripción. El número de operación evita duplicados. Puedes usar el atajo sobre una constancia ya registrada para asignarle un rubro si aún figura **Por clasificar**. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
 
-El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta.shortcut`.
+El archivo de distribución está firmado. Para actualizarlo, genera el flujo con `python scripts/build-yape-shortcut.py nombre.unsigned.shortcut` y vuelve a firmarlo antes de sustituir `public/Guardar en Cuenta con rubro.shortcut`.

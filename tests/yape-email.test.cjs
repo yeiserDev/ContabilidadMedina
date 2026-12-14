@@ -41,7 +41,7 @@ test('retries and copies of an email do not restore an explicitly deleted yapeo'
     assert.equal(result.imported, 1);
     assert.equal(result.data.expenses[0].category, 'Por clasificar');
     const afterDeletion = { ...result.data, expenses: [] };
-    assert.deepEqual(appendYapeExpenses(afterDeletion, [incoming, { ...incoming, emailId: 'another-email' }]), { imported: 0, updated: 0, data: null });
+    assert.deepEqual(appendYapeExpenses(afterDeletion, [incoming, { ...incoming, emailId: 'another-email' }]), { imported: 0, updated: 0, categorized: 0, data: null });
     assert.equal(appendYapeExpenses(afterDeletion, [{ ...incoming, emailId: 'new-message', operationId: 'another-payment' }]).imported, 1);
 });
 
@@ -52,7 +52,7 @@ test('invalid amounts, malformed dates and blank recipient data never reach the 
         { ...incoming, date: '2026-02-30' },
         { ...incoming, recipient: '' },
     ];
-    assert.deepEqual(appendYapeExpenses({}, invalid), { imported: 0, updated: 0, data: null });
+    assert.deepEqual(appendYapeExpenses({}, invalid), { imported: 0, updated: 0, categorized: 0, data: null });
 });
 
 test('a Yape note becomes the description and suggests a category from Account history', () => {
@@ -294,15 +294,20 @@ test('a separated amount can be entered without changing the date, recipient or 
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
     const account = applePay.digest('test-user');
     const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
-    let ledger = { yapeShortcutKeys: { [account]: applePay.digest(key) }, cardTxns: [{ id: 'existing-card' }] };
+    let ledger = {
+        yapeShortcutKeys: { [account]: applePay.digest(key) },
+        categories: ['Por clasificar', 'Comida', 'Transporte', 'Transporte'],
+        cardTxns: [{ id: 'existing-card' }],
+    };
     let writes = 0;
-    const { POST } = load('app/api/yape-shortcut/route.ts', {
+    const { GET, POST } = load('app/api/yape-shortcut/route.ts', {
         '@/lib/applePay': applePay,
-        '@/lib/yapeExpenses': { appendYapeExpenses },
+        '@/lib/yapeExpenses': yapeExpenses,
         '@/lib/yapeShortcut': yapeShortcut,
         '@/lib/ledgerDatabase': {
             ledgerDatabaseConfigured: () => true,
             async ledgerDatabase(path, options) {
+                if (path === '/categories') return Response.json(ledger.categories);
                 if (path) return Response.json(ledger.yapeShortcutKeys[account] ?? null);
                 if (options.method === 'PUT') {
                     assert.equal(options.headers['If-Match'], '"ledger"');
@@ -316,6 +321,13 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     const share = (body = receipt, token = key) => POST(new Request('http://localhost/api/yape-shortcut', {
         method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body),
     }));
+    const list = (token = key) => GET(new Request('http://localhost/api/yape-shortcut', {
+        headers: { authorization: `Bearer ${token}` },
+    }));
+    assert.equal((await list(key.replace('cm_yp1', 'cm_ap1'))).status, 401);
+    const listResponse = await list();
+    assert.equal(listResponse.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual(await listResponse.json(), { categories: ['Comida', 'Transporte'] });
     assert.equal((await share(receipt, key.replace('cm_yp1', 'cm_ap1'))).status, 401);
     assert.equal((await share({ ...receipt, header: receipt.header.replace('Yapeaste', 'Te yapearon') })).status, 400);
     assert.equal((await share({
@@ -348,9 +360,29 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     })).status, 201);
     assert.equal(ledger.expenses.at(-1).amount, 10);
     assert.equal(ledger.expenses.at(-1).description, 'Café Sol*');
+    const withRubric = {
+        version: '5', direction: '¡Yapeaste', amount: '12.00', recipient: 'Otro negocio*',
+        date: '14 dic. 2026', operation: '0000458', note: 'Transporte de prueba', category: 'Comida',
+    };
+    assert.equal((await share({ ...withRubric, category: '' })).status, 400);
+    assert.equal((await share({ ...withRubric, category: 'Rubro eliminado' })).status, 409);
+    assert.equal((await share(withRubric)).status, 201);
+    assert.equal(ledger.expenses.at(-1).category, 'Comida');
+    assert.equal(ledger.expenses.at(-1).description, 'Transporte de prueba');
+    const retry = { ...withRubric, amount: '2.50', operation: '0000123', note: '', category: 'Transporte' };
+    const update = await share(retry);
+    assert.equal(update.status, 200);
+    assert.match((await update.json()).message, /Rubro guardado/);
+    assert.equal(ledger.expenses[0].category, 'Transporte');
+    assert.equal(ledger.expenses[0].description, 'Almuerzo');
+    assert.equal((await share({ ...retry, category: 'Comida' })).status, 200);
+    assert.equal(ledger.expenses[0].category, 'Transporte');
+    assert.equal(ledger.expenses.length, 4);
+    assert.equal(writes, 6);
     assert.deepEqual(ledger.cardTxns, [{ id: 'existing-card' }]);
     delete ledger.yapeShortcutKeys[account];
     assert.equal((await share()).status, 401);
+    assert.equal((await list()).status, 401);
 });
 
 test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {

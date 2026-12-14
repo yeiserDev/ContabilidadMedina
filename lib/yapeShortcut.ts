@@ -51,8 +51,11 @@ function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
   const dateText = normalized(fields.date);
   const parsedDate = readDate(dateText);
   if (!parsedDate || parsedDate.match !== dateText) return { error: "Escribe la fecha de la constancia en formato día/mes/año." };
-  const note = fields.version === "4" ? cleanYapeNote(normalized(fields.note)) : "";
-  return validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation), note);
+  const note = fields.version === "3" ? "" : cleanYapeNote(normalized(fields.note));
+  const receipt = validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation), note);
+  if (fields.version !== "5" || "error" in receipt) return receipt;
+  if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro antes de guardar el yapeo." };
+  return { payment: { ...receipt.payment, category: fields.category } };
 }
 
 export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
@@ -65,7 +68,7 @@ export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
   if (!outgoing.test(direction) || incoming.test(direction)) {
     return { error: "No pude identificar un yapeo enviado. Abre su constancia en Yape y vuelve a compartirla." };
   }
-  if (fields.version === "3" || fields.version === "4") return parseSeparatedFields(fields);
+  if (fields.version === "3" || fields.version === "4" || fields.version === "5") return parseSeparatedFields(fields);
 
   const details = fromUpdatedShortcut ? header : header.replace(/^[^\r\n]+\r?\n(?:\s*compartir\s*\r?\n)?/i, "").trim();
   const amountMatch = amountPrefix.exec(details);
