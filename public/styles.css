@@ -7269,26 +7269,10 @@ body.modal-open { overflow: hidden; }
         background: var(--canvas-cream);
         box-shadow: -18px 0 44px rgba(20, 20, 19, 0.20);
         transform: translateX(100%);
-        /* Curva de iOS: sale rápido y frena largo. Con --ease-out el panel
-           llegaba y se plantaba, y el gesto se sentía cortado. */
-        transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+        transition: transform 180ms cubic-bezier(.18,.72,.3,1);
         will-change: transform;
     }
     .mhist.is-open { transform: none; }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .mhist.is-open.is-droplet {
-            transition: none;
-            animation: mhist-drop-open .58s cubic-bezier(.2,.72,.22,1) both;
-        }
-
-        @keyframes mhist-drop-open {
-            0% { clip-path: ellipse(24px 24px at var(--drop-x) var(--drop-y)); }
-            36% { clip-path: ellipse(42% 65% at var(--drop-x) var(--drop-y)); }
-            100% { clip-path: ellipse(150% 180% at var(--drop-x) var(--drop-y)); }
-        }
-    }
-
 
     /* Mientras el dedo arrastra no hay transición: el panel va donde va la
        mano, sin ir persiguiéndola con un retraso. */
@@ -7303,7 +7287,7 @@ body.modal-open { overflow: hidden; }
         background: rgba(20, 20, 19, 0.42);
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+        transition: opacity 150ms ease-out;
     }
     .mhist-ov.is-open { opacity: 1; pointer-events: auto; }
 
@@ -7347,7 +7331,7 @@ body.modal-open { overflow: hidden; }
     /* Con el panel abierto la barra inferior estorba: sus botones abren
        modales sobre un panel que ya ocupa la pantalla. */
     body.is-mhist-open .bottom-nav { opacity: 0; pointer-events: none; }
-    .bottom-nav { transition: opacity 0.2s ease; }
+    .bottom-nav { transition: opacity 150ms ease-out; }
 }
 
 
@@ -9239,7 +9223,7 @@ body.modal-open { overflow: hidden; }
 
     #bottomNav .bnav-actions {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         min-width: 0;
         padding: 4px;
         border: 1px solid rgba(255,255,255,.82);
@@ -9307,7 +9291,7 @@ body.modal-open { overflow: hidden; }
     @media (prefers-reduced-motion: reduce) {
         #bottomNav :is(.bnav-btn, .bnav-history) { transition: none; }
         #bottomNav :is(.bnav-btn, .bnav-history):active { transform: none; }
-        .mhist, .mhist-ov { transition: none; }
+        #bottomNav, .mhist, .mhist-ov { transition: none; }
     }
 }
 

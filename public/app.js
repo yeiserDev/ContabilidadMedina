@@ -2175,7 +2175,6 @@ const bnavMenu = document.getElementById('bnavMenu');
 const bnavSearch = document.getElementById('bnavSearch');
 const bnavDeposit = document.getElementById('bnavDeposit');
 const bnavExpense = document.getElementById('bnavExpense');
-const bnavFilter = document.getElementById('bnavFilter');
 
 if (bnavMenu) bnavMenu.addEventListener('click', () => {
     const sb = document.getElementById('sidebar');
@@ -2198,9 +2197,6 @@ if (bnavSearch) bnavSearch.addEventListener('click', () => {
         const inp = document.getElementById('mobileSearchInput');
         if (inp) inp.focus();
     }, 100);
-});
-if (bnavFilter) bnavFilter.addEventListener('click', () => {
-    openM('filterModal');
 });
 
 // ====== LOANS ======

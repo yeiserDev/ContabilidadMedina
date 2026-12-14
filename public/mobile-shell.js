@@ -209,15 +209,6 @@
 
         function abrir(si, desde) {
             if (si && !MQ.matches) return;
-            if (desde === flecha && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                var rect = flecha.getBoundingClientRect();
-                var panelLeft = window.innerWidth - panel.offsetWidth;
-                panel.style.setProperty('--drop-x', (rect.left + rect.width / 2 - panelLeft) + 'px');
-                panel.style.setProperty('--drop-y', (rect.top + rect.height / 2) + 'px');
-                panel.classList.add('is-droplet');
-            } else if (!si) {
-                panel.classList.remove('is-droplet');
-            }
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);
@@ -236,9 +227,6 @@
             }
         }
 
-        panel.addEventListener('animationend', function (e) {
-            if (e.target === panel && e.animationName === 'mhist-drop-open') panel.classList.remove('is-droplet');
-        });
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
             if (!e.matches && panel.classList.contains('is-open')) abrir(false);
         });
@@ -278,12 +266,7 @@
             });
             busInp.addEventListener('input', function () { buscar(busInp.value); });
         }
-        /* abre() vive en init(), no aquí: el filtro se abre por su propio
-           botón de la barra, que es el que ya sabe hacerlo. */
-        if (busCiclo) busCiclo.addEventListener('click', function () {
-            var f = document.getElementById('bnavFilter');
-            if (f) f.click();
-        });
+        if (busCiclo) busCiclo.addEventListener('click', function () { openM('filterModal'); });
 
         if (acceso) acceso.addEventListener('click', function () { abrir(true, acceso); });
         if (flecha) flecha.addEventListener('click', function () { abrir(true, flecha); });
@@ -499,7 +482,7 @@
     // These are actions, not pages: selection follows the open sheet.
     function navigationState() {
         var targets = { bnavMenu: 'sidebar', bnavDeposit: 'depositModal',
-            bnavExpense: 'expenseModal', bnavFilter: 'filterModal', bnavScan: 'scanModal' };
+            bnavExpense: 'expenseModal', bnavScan: 'scanModal' };
         Object.keys(targets).forEach(function (id) {
             var button = document.getElementById(id);
             var panel = document.getElementById(targets[id]);
@@ -529,18 +512,8 @@
         registrar(document.getElementById('viewRecordImageWrap'),
                   document.querySelector('#viewRecordModal .vr-card'));
 
-        /* Cada botón del shell reutiliza el que ya abre ese modal en el
-           HTML de escritorio, así no hay una segunda ruta que mantener. */
-        var abre = function (id) {
-            return function () {
-                var b = document.getElementById(id);
-                if (b) b.click();
-            };
-        };
-        /* La tarjeta conserva el filtro de ciclos y la privacidad del saldo.
-           El depósito se abre desde la barra inferior. */
         var cs = document.getElementById('mcardSwap');
-        if (cs) cs.addEventListener('click', abre('bnavFilter'));
+        if (cs) cs.addEventListener('click', function () { openM('filterModal'); });
 
         /* Ojo: tapar el saldo cuando alguien mira por encima del hombro.
            La preferencia se recuerda; si no, habría que taparlo otra vez en
