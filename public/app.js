@@ -62,6 +62,10 @@ function isImportedExpense(row) {
     return row.source === 'apple-pay' || row.source === 'yape-email' || row.source === 'yape-shortcut';
 }
 
+function isPrivateYapeReceipt(url) {
+    return typeof url === 'string' && /^\/api\/comprobantes\/yape~1~[\w-]+$/.test(url);
+}
+
 function importedExpenseVersions(rows) {
     return new Map(rows.filter(isImportedExpense).map(row => [row.id, JSON.stringify(row)]));
 }
@@ -71,7 +75,14 @@ function mergeImportedExpenses(local, remote, known) {
         .filter(isImportedExpense).map(row => [row.id, row]));
     const localIds = new Set(local.map(row => row.id));
     const merged = local.flatMap(row => {
-        if (!known.has(row.id) || known.get(row.id) !== JSON.stringify(row)) return [row];
+        if (!known.has(row.id)) return [row];
+        if (known.get(row.id) !== JSON.stringify(row)) {
+            const before = JSON.parse(known.get(row.id));
+            const previous = before.imageUrls || [];
+            const incoming = remoteImports.get(row.id)?.imageUrls?.filter(url => isPrivateYapeReceipt(url) && !previous.includes(url)) || [];
+            if (incoming.length) return [{ ...row, imageUrls: [...new Set([...(row.imageUrls || (row.imageUrl ? [row.imageUrl] : [])), ...incoming])] }];
+            return [row];
+        }
         return remoteImports.has(row.id) ? [remoteImports.get(row.id)] : [];
     });
     const newImports = [...remoteImports.values()].filter(row => !known.has(row.id) && !localIds.has(row.id));
@@ -154,6 +165,10 @@ function initFirebase() {
         console.log('✅ Firebase conectado');
 
         auth.onAuthStateChanged(user => {
+            if (currentUser && currentUser.uid !== user?.uid) {
+                currentUser = null;
+                document.querySelectorAll('img[data-private-receipt]').forEach(img => img.removeAttribute('src'));
+            }
             if (!user) {
                 // Nadie autenticado → entrar como anónimo para leer datos
                 auth.signInAnonymously().catch(err => console.error('❌ Auth anónimo:', err));
@@ -897,8 +912,40 @@ function renderMonthFilter(){
 // ====== PRECARGA INTELIGENTE DE COMPROBANTES (0ms de espera) ======
 const preloadedReceiptUrls = new Set();
 
+function setReceiptImage(img, url) {
+    delete img.dataset.privateReceipt;
+    if (!isPrivateYapeReceipt(url)) {
+        img.src = url;
+        return;
+    }
+
+    img.removeAttribute('src');
+    img.dataset.privateReceipt = url;
+    const user = currentUser;
+    if (!user) return;
+    const isCurrent = () => user.uid === currentUser?.uid && img.dataset.privateReceipt === url;
+    user.getIdToken().then(token => fetch(url, { headers: { Authorization: `Bearer ${token}` } }))
+        .then(response => {
+            if (!response.ok) throw new Error('No se pudo abrir el comprobante');
+            return response.blob();
+        }).then(blob => {
+            if (!isCurrent()) return;
+            const src = URL.createObjectURL(blob);
+            const release = () => {
+                URL.revokeObjectURL(src);
+                img.removeEventListener('load', release);
+                img.removeEventListener('error', release);
+            };
+            img.addEventListener('load', release);
+            img.addEventListener('error', release);
+            img.src = src;
+        }).catch(() => {
+            if (isCurrent()) img.dispatchEvent(new Event('error'));
+        });
+}
+
 window.preloadSingleUrl = function(url) {
-    if (!url || preloadedReceiptUrls.has(url)) return;
+    if (!url || isPrivateYapeReceipt(url) || preloadedReceiptUrls.has(url)) return;
     preloadedReceiptUrls.add(url);
     const img = new Image();
     img.decoding = 'async';
@@ -1195,9 +1242,8 @@ window.viewRecord = function(type, id) {
         const imgs = rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
         if (imgs.length > 0) {
             multiWrap.innerHTML = '';
-            imgs.forEach(url => {
+            imgs.filter(url => currentUser || !isPrivateYapeReceipt(url)).forEach(url => {
                 const imgEl = document.createElement('img');
-                imgEl.src = url;
                 imgEl.className = 'vr-photo vr-photo--loading';
                 imgEl.loading = 'eager';
                 imgEl.fetchPriority = 'high';
@@ -1213,7 +1259,13 @@ window.viewRecord = function(type, id) {
                 };
                 imgEl.onclick = () => window.openLightbox(url);
                 multiWrap.appendChild(imgEl);
+                setReceiptImage(imgEl, url);
             });
+            if (!currentUser && imgs.some(isPrivateYapeReceipt)) {
+                const prompt = document.createElement('p');
+                prompt.textContent = 'Inicia sesión para ver la constancia de Yape.';
+                multiWrap.appendChild(prompt);
+            }
             imgWrap.style.display = '';
             const lbl = document.getElementById('viewRecordImgLabel');
             if (lbl) lbl.textContent = imgs.length > 1 ? `Comprobantes · ${imgs.length}` : 'Comprobante';
@@ -1250,10 +1302,7 @@ window.viewRecord = function(type, id) {
 };
 
 window.openLightboxFromView = function() {
-    if(window.currentLightboxUrl) {
-        document.getElementById('lightboxImg').src = window.currentLightboxUrl;
-        openM('lightboxModal');
-    }
+    if(window.currentLightboxUrl) window.openLightbox(window.currentLightboxUrl);
 };
 
 function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
@@ -1958,7 +2007,7 @@ function renderPendingImages() {
 
         const img = document.createElement('img');
         img.className = 'evd-img';
-        img.src = data;
+        setReceiptImage(img, data);
         img.alt = '';
         wrap.appendChild(img);
 
@@ -2024,7 +2073,7 @@ document.getElementById('expenseImage').addEventListener('change', async e => {
 
 window.openLightbox = function(url) {
     if (!url) return;
-    document.getElementById('lightboxImg').src = url;
+    setReceiptImage(document.getElementById('lightboxImg'), url);
     openM('lightboxModal');
 };
 

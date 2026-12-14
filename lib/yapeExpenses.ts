@@ -11,7 +11,7 @@ type YapePaymentDetails = {
   note?: string;
 };
 export type SentYapePayment = YapePaymentDetails & { emailId: string; operationId?: string };
-export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string };
+export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string } };
 
 type Expense = {
   id: string;
@@ -22,6 +22,8 @@ type Expense = {
   description?: string;
   yapeRecipient?: string;
   yapeNote?: string;
+  imageUrls?: string[];
+  imageUrl?: string;
 };
 
 type Ledger = Record<string, unknown> & {
@@ -95,11 +97,13 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
   let imported = 0;
   let updated = 0;
   let categorized = 0;
+  let evidence: "needed" | "attached" | "present" | undefined;
   for (const payment of payments) {
     const name = cleanText(payment.recipient);
     const note = cleanYapeNote(payment.note ?? "");
     const cents = Math.round(payment.amount * 100);
     const fromEmail = "emailId" in payment;
+    const receipt = fromEmail ? undefined : payment.evidence;
     const chosenCategory = !fromEmail && payment.category && importCategories.includes(payment.category) ? payment.category : undefined;
     if (!(fromEmail ? payment.emailId : payment.operationId) || !name || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
       || cents <= 0 || cents >= 1e10 || Math.abs(payment.amount - cents / 100) > 1e-7) continue;
@@ -119,10 +123,16 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
       const addNote = note && !existing.yapeNote && existing.yapeRecipient
         && normalizedRecipient(existing.description ?? "") === existing.yapeRecipient;
       const manualCategory = existing.category === UNCLASSIFIED ? chosenCategory : undefined;
-      if (!addNote && !manualCategory) continue;
+      const hasImage = existing.imageUrls?.length || existing.imageUrl;
+      const imageUrl = hasImage ? undefined : receipt?.url;
+      if (receipt) evidence = hasImage ? "present" : imageUrl ? "attached" : "needed";
+      if (!addNote && !manualCategory && !imageUrl) continue;
       const suggested = addNote && existing.category === UNCLASSIFIED ? suggestFromNote(note, importCategories, expenses) : undefined;
       const category = manualCategory ?? suggested ?? existing.category;
-      expenses[index] = { ...existing, category, ...(addNote ? { description: note, yapeNote: note } : {}) };
+      expenses[index] = {
+        ...existing, category, ...(addNote ? { description: note, yapeNote: note } : {}),
+        ...(imageUrl ? { imageUrls: [imageUrl] } : {}),
+      };
       if (manualCategory) categorized++;
       updated++;
       continue;
@@ -137,10 +147,12 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     }, undefined);
     const category = chosenCategory ?? suggestFromNote(note, importCategories, expenses) ?? previous?.category ?? UNCLASSIFIED;
     if (!categories.includes(category)) categories.push(category);
+    if (receipt) evidence = receipt.url ? "attached" : "needed";
     const expense = {
       id, date: payment.date, category, amount: cents / 100, description: note || name,
       wallet: "yape", source: fromEmail ? "yape-email" : "yape-shortcut", yapeRecipient: recipient,
       ...(note ? { yapeNote: note } : {}),
+      ...(receipt?.url ? { imageUrls: [receipt.url] } : {}),
     };
     expenses.push(expense);
     ids.add(id);
@@ -149,7 +161,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     imported++;
   }
   return {
-    imported, updated, categorized,
+    imported, updated, categorized, ...(evidence ? { evidence } : {}),
     data: imported || updated ? {
       ...ledger, expenses, categories, yapeEmailReceipts: receipts, lastUpdated: new Date().toISOString(),
     } : null,

@@ -4,6 +4,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchImage, deleteImage } from "@/lib/drive";
 import { verifyEmailUser } from "@/lib/verifyToken";
+import { digest } from "@/lib/applePay";
+import { openYapeEvidence, YAPE_EVIDENCE_PREFIX } from "@/lib/yapeEvidence";
 
 export const runtime = "nodejs";
 
@@ -13,9 +15,22 @@ export async function GET(
 ) {
   const { id } = await params;
   if (!id) return new NextResponse("No encontrado", { status: 404 });
+  const privateYape = id.startsWith(YAPE_EVIDENCE_PREFIX);
+  let fileId = id;
+  if (privateYape) {
+    const headers = { "Cache-Control": "private, no-store" };
+    const user = await verifyEmailUser(_req.headers.get("authorization"));
+    if (!user?.sub) return new NextResponse("Inicia sesión para ver el comprobante", { status: 401, headers });
+    const opened = openYapeEvidence(id, digest(user.sub));
+    if (!opened) return new NextResponse("No encontrado", { status: 404, headers });
+    fileId = opened;
+  }
 
   try {
-    const { data, mimeType } = await fetchImage(id);
+    const { data, mimeType } = await fetchImage(fileId);
+    if (privateYape) return new NextResponse(new Uint8Array(data), {
+      headers: { "Content-Type": mimeType, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+    });
     const etag = `"${id}-${data.length}"`;
     const ifNoneMatch = _req.headers.get("if-none-match");
     if (ifNoneMatch === etag) {
@@ -43,13 +58,15 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await verifyEmailUser(req.headers.get("authorization"));
-  if (!user) {
+  if (!user?.sub) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
   const { id } = await params;
   if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
+  const fileId = id.startsWith(YAPE_EVIDENCE_PREFIX) ? openYapeEvidence(id, digest(user.sub)) : id;
+  if (!fileId) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
   try {
-    await deleteImage(id);
+    await deleteImage(fileId);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("Error borrando comprobante:", e);

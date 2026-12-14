@@ -137,4 +137,12 @@ test('a browser save retains a concurrent import and can still edit or delete a 
     assert.deepEqual(merge([manual], [first, added]), [manual, added]);
     assert.deepEqual(merge([manual, first], [edited, added]), [manual, edited, added]);
     assert.deepEqual(merge([manual, first], [added]), [manual, added]);
+    const privatePhoto = '/api/comprobantes/yape~1~receipt-token';
+    const olderYape = { ...added, imageUrls: [] };
+    const localEdit = { ...olderYape, description: 'Almuerzo' };
+    const remotePhoto = { ...olderYape, imageUrls: [privatePhoto] };
+    const knownYape = context.importedExpenseVersions([olderYape]);
+    const [retained] = context.mergeImportedExpenses([localEdit], [remotePhoto], knownYape).expenses;
+    assert.equal(retained.description, 'Almuerzo');
+    assert.deepEqual(Array.from(retained.imageUrls), [privatePhoto]);
 });

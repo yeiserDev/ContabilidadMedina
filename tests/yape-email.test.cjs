@@ -240,6 +240,7 @@ const applePay = load('lib/applePay.ts');
 const yapeShortcut = load('lib/yapeShortcut.ts', {
     './applePay': applePay, './cardEmails': load('lib/cardEmails.ts'), './yapeExpenses': yapeExpenses,
 });
+const yapeEvidence = load('lib/yapeEvidence.ts');
 const receipt = {
     header: '¡Yapeaste! Compartir\nS/ 2,50\nCafé Sol*\n14 dic. 2026',
     operation: 'Nro. de operación\n0000123',
@@ -302,7 +303,9 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     let writes = 0;
     const { GET, POST } = load('app/api/yape-shortcut/route.ts', {
         '@/lib/applePay': applePay,
+        '@/lib/drive': {},
         '@/lib/yapeExpenses': yapeExpenses,
+        '@/lib/yapeEvidence': yapeEvidence,
         '@/lib/yapeShortcut': yapeShortcut,
         '@/lib/ledgerDatabase': {
             ledgerDatabaseConfigured: () => true,
@@ -383,6 +386,107 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     delete ledger.yapeShortcutKeys[account];
     assert.equal((await share()).status, 401);
     assert.equal((await list()).status, 401);
+});
+
+test('a Yape image attaches once to a previously saved payment and is visible only to its owner', async t => {
+    const originalSecret = process.env.GOOGLE_CLIENT_SECRET;
+    process.env.GOOGLE_CLIENT_SECRET = 'drive-secret-for-yape-receipt-test';
+    t.after(() => {
+        if (originalSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+        else process.env.GOOGLE_CLIENT_SECRET = originalSecret;
+    });
+    const owner = 'receipt-owner';
+    const account = applePay.digest(owner);
+    const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
+    const storedId = 'private-drive-file-id';
+    const jpeg = Buffer.from('ffd8ffe000044a46ffd9', 'hex');
+    let ledger = { yapeShortcutKeys: { [account]: applePay.digest(key) }, categories: ['Comida', 'Otros'] };
+    let retryWrite = false;
+    let failUpload = false;
+    let uploadCount = 0;
+    let fetchCount = 0;
+    const deleted = [];
+    const drive = {
+        async uploadImage(image, mime) {
+            assert.deepEqual(image, jpeg);
+            assert.equal(mime, 'image/jpeg');
+            uploadCount++;
+            if (failUpload) throw new Error('Drive unavailable');
+            return storedId;
+        },
+        async fetchImage(fileId) {
+            assert.equal(fileId, storedId);
+            fetchCount++;
+            return { data: jpeg, mimeType: 'image/jpeg' };
+        },
+        async deleteImage(fileId) { deleted.push(fileId); },
+    };
+    const { POST } = load('app/api/yape-shortcut/route.ts', {
+        '@/lib/applePay': applePay,
+        '@/lib/drive': drive,
+        '@/lib/yapeExpenses': yapeExpenses,
+        '@/lib/yapeEvidence': yapeEvidence,
+        '@/lib/yapeShortcut': yapeShortcut,
+        '@/lib/ledgerDatabase': {
+            ledgerDatabaseConfigured: () => true,
+            async ledgerDatabase(path, options) {
+                if (path) return Response.json(ledger.yapeShortcutKeys[account]);
+                if (options.method === 'PUT') {
+                    if (retryWrite) {
+                        retryWrite = false;
+                        return new Response(null, { status: 412 });
+                    }
+                    ledger = JSON.parse(options.body);
+                }
+                return Response.json(ledger, { headers: { etag: '"ledger"' } });
+            },
+        },
+    });
+    const send = body => POST(new Request('http://localhost/api/yape-shortcut', {
+        method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify(body),
+    }));
+    const original = {
+        direction: '¡Yapeaste', amount: '12.00', recipient: 'Negocio*', date: '14 dic. 2026',
+        operation: '0000234', category: 'Comida', version: '5',
+    };
+    assert.equal((await send(original)).status, 201);
+    const evidence = { ...original, category: 'Otros', version: '6', image: jpeg.toString('base64') };
+    assert.equal((await send({ ...evidence, image: 'invalid' })).status, 400);
+    retryWrite = true;
+    const attached = await send(evidence);
+    assert.equal(attached.status, 200);
+    assert.match((await attached.json()).message, /Comprobante añadido/);
+    assert.equal(ledger.expenses.length, 1);
+    assert.equal(ledger.expenses[0].category, 'Comida');
+    assert.equal(uploadCount, 1);
+    assert.deepEqual(deleted, []);
+    const [url] = ledger.expenses[0].imageUrls;
+    assert.ok(!url.includes(storedId));
+    assert.equal((await send(evidence)).status, 200);
+    assert.equal(uploadCount, 1);
+    failUpload = true;
+    assert.equal((await send({ ...evidence, operation: '0000235' })).status, 503);
+    assert.equal(ledger.expenses.length, 1);
+    failUpload = false;
+    assert.equal((await send({ ...evidence, operation: '0000235' })).status, 201);
+    assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
+
+    const proxy = load('app/api/comprobantes/[id]/route.ts', {
+        '@/lib/applePay': applePay,
+        '@/lib/drive': drive,
+        '@/lib/yapeEvidence': yapeEvidence,
+        '@/lib/verifyToken': { verifyEmailUser: async authorization => authorization ? { sub: authorization } : null },
+    });
+    const params = { params: Promise.resolve({ id: url.split('/').at(-1) }) };
+    const request = sub => new Request(`http://localhost${url}`, sub ? { headers: { authorization: sub } } : {});
+    assert.equal((await proxy.GET(request(), params)).status, 401);
+    assert.equal((await proxy.GET(request('another-user'), params)).status, 404);
+    assert.equal(fetchCount, 0);
+    const photo = await proxy.GET(request(owner), params);
+    assert.match(photo.headers.get('Cache-Control'), /private, no-store/);
+    assert.deepEqual(Buffer.from(await photo.arrayBuffer()), jpeg);
+    assert.equal((await proxy.DELETE(request(owner), params)).status, 200);
+    assert.deepEqual(deleted, [storedId]);
 });
 
 test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {

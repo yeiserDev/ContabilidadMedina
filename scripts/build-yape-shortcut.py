@@ -133,7 +133,7 @@ def workflow():
         ("note-match", NOTE),
     )
     return {
-        "WFWorkflowName": "Guardar en Cuenta con rubro",
+        "WFWorkflowName": "Guardar en Cuenta con comprobante",
         "WFWorkflowClientVersion": "5037.0.17",
         "WFWorkflowMinimumClientVersion": 1106,
         "WFWorkflowMinimumClientVersionString": "1106",
@@ -153,7 +153,7 @@ def workflow():
             action("comment", WFCommentActionText=(
                 "Con la pantalla ¡Yapeaste! visible, toca dos veces la parte de atrás del iPhone. "
                 "El atajo lee una captura en el iPhone. También acepta una constancia desde Compartir. "
-                "Elige un rubro de Cuenta antes de guardar. La nota se usa como descripción. "
+                "Elige un rubro de Cuenta y el atajo guarda la imagen como comprobante. La nota se usa como descripción. "
                 "Si falta un dato necesario, el atajo te lo pide."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
@@ -191,11 +191,15 @@ def workflow():
             action("choosefromlist", "category", WFInput=attachment(categories),
                    WFChooseFromListActionPrompt=text("Elige el rubro para S/ ", amount),
                    WFChooseFromListActionSelectMultiple=False),
+            action("image.convert", "jpeg", WFInput=attachment(output("receipt-image", "If Result")),
+                   WFImageFormat="JPEG", WFImageCompressionQuality=0.8, WFImagePreserveMetadata=False),
+            action("base64encode", "image", WFInput=attachment(output("jpeg", "Converted Image")),
+                   WFEncodeMode="Encode", WFBase64LineBreakMode="None"),
             action(
                 "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
                 WFHTTPHeaders=auth,
                 WFJSONValues=dictionary(
-                    version=text("5"),
+                    version=text("6"),
                     direction=text("", direction),
                     amount=text("", amount),
                     recipient=text("", output("recipient", "If Result")),
@@ -203,6 +207,7 @@ def workflow():
                     operation=text("", output("operation", "If Result")),
                     note=text("", output("note", "If Result")),
                     category=text("", output("category", "Chosen Item")),
+                    image=text("", output("image", "Base64 Encoded")),
                 ),
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",
