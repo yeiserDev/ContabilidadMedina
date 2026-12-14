@@ -391,10 +391,14 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
 
 test('a Yape image attaches once and only authorized accounts can view it', async t => {
     const originalAllowlist = process.env.CARD_ALLOWED_EMAILS;
+    const originalViewers = process.env.YAPE_EVIDENCE_ALLOWED_EMAILS;
     process.env.CARD_ALLOWED_EMAILS = 'owner@example.test, alternate@example.test';
+    process.env.YAPE_EVIDENCE_ALLOWED_EMAILS = 'reader@example.test';
     t.after(() => {
         if (originalAllowlist === undefined) delete process.env.CARD_ALLOWED_EMAILS;
         else process.env.CARD_ALLOWED_EMAILS = originalAllowlist;
+        if (originalViewers === undefined) delete process.env.YAPE_EVIDENCE_ALLOWED_EMAILS;
+        else process.env.YAPE_EVIDENCE_ALLOWED_EMAILS = originalViewers;
     });
     const owner = 'receipt-owner';
     const account = applePay.digest(owner);
@@ -500,6 +504,10 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const historic = 'yape~1~' + 'a'.repeat(82);
     files.push({ id: storedId, name: yapeEvidence.yapeEvidenceFilePrefix(historic) + 'original.jpg' });
     assert.equal((await proxy.GET(request('alternate'), { params: Promise.resolve({ id: historic }) })).status, 200);
+    assert.equal((await proxy.GET(request('reader'), params)).status, 200);
+    assert.equal((await proxy.GET(request('reader'), { params: Promise.resolve({ id: historic }) })).status, 200);
+    assert.equal((await proxy.DELETE(request('reader'), params)).status, 404);
+    assert.equal(yapeShortcut.isAllowedYapeAccount('reader@example.test'), false);
     assert.equal((await proxy.DELETE(request(owner), params)).status, 200);
     assert.deepEqual(deleted, [storedId]);
 });

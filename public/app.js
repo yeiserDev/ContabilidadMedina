@@ -920,7 +920,7 @@ async function fetchPrivateYapeReceipt(url, user) {
     let response = await load(false);
     if (response.status === 401) response = await load(true);
     if (response.status === 401) throw new Error('Vuelve a iniciar sesión para ver el comprobante.');
-    if (response.status === 403) throw new Error('Abre el comprobante con una cuenta autorizada para Yape en iPhone.');
+    if (response.status === 403) throw new Error('Esta sesión no tiene acceso al comprobante de Yape.');
     if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/')) {
         throw new Error('No se pudo cargar el comprobante. Vuelve a abrir el gasto.');
     }

@@ -13,10 +13,18 @@ export function yapeShortcutReply(message: string, status = 200) {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export function isAllowedYapeAccount(email: string | undefined) {
+function isYapeEmailInList(email: string | undefined, list: string | undefined) {
   const normalizedEmail = email?.trim().toLowerCase();
-  return Boolean(normalizedEmail) && (process.env.CARD_ALLOWED_EMAILS ?? "").split(",")
+  return Boolean(normalizedEmail) && (list ?? "").split(",")
     .some(allowed => allowed.trim().toLowerCase() === normalizedEmail);
+}
+
+export function isAllowedYapeAccount(email: string | undefined) {
+  return isYapeEmailInList(email, process.env.CARD_ALLOWED_EMAILS);
+}
+
+export function isAllowedYapeEvidenceAccount(email: string | undefined) {
+  return isAllowedYapeAccount(email) || isYapeEmailInList(email, process.env.YAPE_EVIDENCE_ALLOWED_EMAILS);
 }
 
 export function readYapeShortcutKey(authorization: string | null) {

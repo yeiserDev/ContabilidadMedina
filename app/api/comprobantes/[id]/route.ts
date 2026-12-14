@@ -6,7 +6,7 @@ import { fetchImage, deleteImage, findYapeReceipt } from "@/lib/drive";
 import { verifyEmailUser, type FirebaseToken } from "@/lib/verifyToken";
 import { digest } from "@/lib/applePay";
 import { isYapeEvidenceId, openLegacyYapeEvidence, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
-import { isAllowedYapeAccount } from "@/lib/yapeShortcut";
+import { isAllowedYapeAccount, isAllowedYapeEvidenceAccount } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
 
@@ -20,8 +20,9 @@ async function resolveYapeFile(id: string, user: FirebaseToken, intent: "view" |
   if (!/^yape~(?:1~[\w-]{40,300}|2~[\w-]{32})$/.test(id)) return null;
   const file = await findYapeReceipt(yapeEvidenceFilePrefix(id));
   if (!file) return null;
-  const authorizedMember = isAllowedYapeAccount(user.email);
-  return file.owner === owner || (authorizedMember && (intent === "view" || !file.owner)) ? file.id : null;
+  if (file.owner === owner) return file.id;
+  const allowed = intent === "view" ? isAllowedYapeEvidenceAccount(user.email) : !file.owner && isAllowedYapeAccount(user.email);
+  return allowed ? file.id : null;
 }
 
 export async function GET(
