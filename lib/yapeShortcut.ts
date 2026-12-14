@@ -1,6 +1,6 @@
 import { digest } from "./applePay";
 import { isValidDate } from "./cardEmails";
-import type { SharedYapePayment } from "./yapeExpenses";
+import { cleanYapeNote, type SharedYapePayment } from "./yapeExpenses";
 
 const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const outgoing = /\b(?:yapeaste|enviaste\s+(?:(?:un|tu)\s+)?yapeo|(?:yapeo|pago)\s+enviad[oa])\b/i;
@@ -33,12 +33,12 @@ function readDate(text: string) {
   return isValidDate(date) ? { date, match: parts[0], index: parts.index } : null;
 }
 
-function validReceipt(amount: number, rawRecipient: string, date: string, rawOperation: string): ReceiptRead {
+function validReceipt(amount: number, rawRecipient: string, date: string, rawOperation: string, note = ""): ReceiptRead {
   const recipient = rawRecipient.replace(/[<>\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim();
   if (!/\p{L}/u.test(recipient) || recipient.length > 160) return { error: "No pude leer el destinatario de la constancia." };
   const operationId = rawOperation.replace(/[ \t]/g, "");
   if (!/^\d{5,30}$/.test(operationId)) return { error: "No pude leer el número de operación. Usa el número completo, incluidos los ceros iniciales." };
-  return { payment: { amount, recipient, date, operationId } };
+  return { payment: { amount, recipient, date, operationId, ...(note ? { note } : {}) } };
 }
 
 function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
@@ -51,7 +51,8 @@ function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
   const dateText = normalized(fields.date);
   const parsedDate = readDate(dateText);
   if (!parsedDate || parsedDate.match !== dateText) return { error: "Escribe la fecha de la constancia en formato día/mes/año." };
-  return validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation));
+  const note = fields.version === "4" ? cleanYapeNote(normalized(fields.note)) : "";
+  return validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation), note);
 }
 
 export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
@@ -64,7 +65,7 @@ export function parseYapeShortcutReceipt(value: unknown): ReceiptRead {
   if (!outgoing.test(direction) || incoming.test(direction)) {
     return { error: "No pude identificar un yapeo enviado. Abre su constancia en Yape y vuelve a compartirla." };
   }
-  if (fields.version === "3") return parseSeparatedFields(fields);
+  if (fields.version === "3" || fields.version === "4") return parseSeparatedFields(fields);
 
   const details = fromUpdatedShortcut ? header : header.replace(/^[^\r\n]+\r?\n(?:\s*compartir\s*\r?\n)?/i, "").trim();
   const amountMatch = amountPrefix.exec(details);

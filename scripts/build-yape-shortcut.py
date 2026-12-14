@@ -27,6 +27,16 @@ RECIPIENT = (
     r"(?im)^\h*[\p{L}][\p{L}\p{M}0-9 .,'’&*()\-]{1,159}?"
     r"(?=(?:\h*\R\s*(?:[\p{L}]{1,2}\h+)?|\h+)[^\p{L}\p{N}\r\n]*" + DATE + r")"
 )
+END_OF_NOTE = r"(?:c[oóö0]dig[oóö0]\h+de\h+seguridad|datos\h+de\h+la\h+transacci[oó0]n)\b"
+SHARE_LABEL = r"[^\p{L}\p{N}\r\n]*compart[ií][rø]\b"
+NOTE = (
+    r"(?im)(?<![\p{L}\p{N}])" + DATE + r"[^\r\n]{0,45}\R(?:\h*\R)*"
+    + r"(?:\h*(?:[^\p{L}\p{N}\r\n]*|[oO]\h+)[0-9]{1,2}:[0-9]{2}\h*(?:[ap]\.?\h*m\.?)?\h*\R(?:\h*\R)*)?"
+    + r"\h*(?!(?:" + END_OF_NOTE + r"|" + SHARE_LABEL + r"))"
+    + r"(?!(?:[^\p{L}\p{N}\r\n]*|[oO]\h+)[0-9]{1,2}:[0-9]{2})"
+    + r"(?:[▤☰■●]\h*|(?:mensaje|nota)\h*:\h*)?([^\r\n]{1,160}?)\h*\R(?:\h*\R)*"
+    + r"(?=(?:\h*" + SHARE_LABEL + r"\h*\R(?:\h*\R)*)?\h*" + END_OF_NOTE + ")"
+)
 OPERATION_LABEL = r"\boperaci[oó06]n\b"
 OPERATION = (
     r"(?im)(?:" + OPERATION_LABEL + r"[ \t:|#.\-]*(?:\R\h*)?"
@@ -78,7 +88,7 @@ def dictionary(**values):
     }
 
 
-def value_or_ask(name, prompt, *, capture_group=False, number=False):
+def value_or_ask(name, prompt=None, *, capture_group=False, number=False):
     matched = output(name + "-match", "Matches")
     group = action_id(name + "-condition")
     if capture_group:
@@ -86,13 +96,16 @@ def value_or_ask(name, prompt, *, capture_group=False, number=False):
                            matches=attachment(matched))
     else:
         use_match = action("gettext", WFTextActionText=text("", matched))
+    fallback = action("gettext", WFTextActionText="") if prompt is None else action(
+        "ask", WFInputType="Number" if number else "Text", WFAskActionPrompt=prompt,
+        **({"WFAskActionAllowsDecimalNumbers": True, "WFAskActionAllowsNegativeNumbers": False} if number else {}),
+    )
     return [
         action("conditional", GroupingIdentifier=group, WFControlFlowMode=0, WFCondition=100,
                WFInput={"Type": "Variable", "Variable": attachment(matched)}),
         use_match,
         action("conditional", GroupingIdentifier=group, WFControlFlowMode=1),
-        action("ask", WFInputType="Number" if number else "Text", WFAskActionPrompt=prompt,
-               **({"WFAskActionAllowsDecimalNumbers": True, "WFAskActionAllowsNegativeNumbers": False} if number else {})),
+        fallback,
         action("conditional", name, GroupingIdentifier=group, WFControlFlowMode=2),
     ]
 
@@ -106,6 +119,7 @@ def workflow():
         ("recipient-match", RECIPIENT),
         ("date-match", r"(?i)(?<![\p{L}\p{N}])" + DATE),
         ("operation-match", OPERATION),
+        ("note-match", NOTE),
     )
     return {
         "WFWorkflowName": "Guardar en Cuenta",
@@ -126,8 +140,8 @@ def workflow():
         }],
         "WFWorkflowActions": [
             action("comment", WFCommentActionText=(
-                "Desde la constancia de un yapeo enviado de menos de S/ 10, toca Compartir → Guardar en Cuenta. "
-                "El iPhone lee la constancia. Si un dato no se distingue, te pedirá solo ese dato antes de guardarlo."
+                "Desde una constancia de Yape, toca Compartir → Guardar en Cuenta. "
+                "La nota se usa como descripción. Si falta un dato necesario, el atajo te lo pide antes de guardar."
             )),
             action("gettext", "key", WFTextActionText=KEY_PLACEHOLDER),
             action("detect.images", "images", WFInput=attachment({"Type": "ExtensionInput"})),
@@ -143,16 +157,18 @@ def workflow():
             *value_or_ask("recipient", "¿A quién le yapeaste? Escribe el nombre que aparece en la constancia."),
             *value_or_ask("date", "Escribe la fecha que aparece en la constancia (día/mes/año)."),
             *value_or_ask("operation", "Escribe el Nro. de operación tal como aparece, incluidos los ceros iniciales.", capture_group=True),
+            *value_or_ask("note", capture_group=True),
             action(
                 "downloadurl", "response", WFURL=ENDPOINT, WFHTTPMethod="POST", WFHTTPBodyType="JSON",
                 WFHTTPHeaders=dictionary(Authorization=text("Bearer ", output("key", "Text"))),
                 WFJSONValues=dictionary(
-                    version=text("3"),
+                    version=text("4"),
                     direction=text("", direction),
                     amount=text("", output("amount", "If Result")),
                     recipient=text("", output("recipient", "If Result")),
                     date=text("", output("date", "If Result")),
                     operation=text("", output("operation", "If Result")),
+                    note=text("", output("note", "If Result")),
                 ),
             ),
             action("getvalueforkey", "message", WFGetDictionaryValueType="Value", WFDictionaryKey="message",

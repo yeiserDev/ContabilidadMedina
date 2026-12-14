@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
   const { payment } = receipt;
-  if (payment.amount >= 10) return yapeShortcutReply("Este atajo guarda yapeos menores a S/ 10.", 422);
+  if (payment.amount >= 10 && !payment.note) return yapeShortcutReply("Los yapeos desde S/ 10 se guardan por correo. Comparte la constancia con una nota para añadirla en Cuenta.", 422);
 
   try {
     const activeKey = await ledgerDatabase(`/yapeShortcutKeys/${key.account}`);
@@ -58,7 +58,9 @@ export async function POST(request: Request) {
         method: "PUT", headers: { "If-Match": etag }, body: JSON.stringify(result.data),
       });
       await write.body?.cancel();
-      if (write.ok) return yapeShortcutReply("Yapeo guardado en Cuenta.", 201);
+      if (write.ok) return result.updated
+        ? yapeShortcutReply("Nota añadida al yapeo de Cuenta.")
+        : yapeShortcutReply("Yapeo guardado en Cuenta.", 201);
       if (write.status !== 412) throw new Error("Unable to save Yape shortcut expense");
     }
   } catch {

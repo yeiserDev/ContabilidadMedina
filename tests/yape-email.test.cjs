@@ -12,9 +12,10 @@ function load(file, dependencies = {}) {
     return exports;
 }
 
-const { appendYapeExpenses } = load('lib/yapeExpenses.ts', {
+const yapeExpenses = load('lib/yapeExpenses.ts', {
     './cardEmails': load('lib/cardEmails.ts'),
 });
+const { appendYapeExpenses } = yapeExpenses;
 const incoming = { emailId: 'gmail-simulated', operationId: 'test-operation', date: '2026-12-13', amount: 22.5, recipient: 'Café Sol' };
 
 test('saving a verified yapeo preserves the rest of the ledger and reuses a known Yape category', () => {
@@ -40,7 +41,7 @@ test('retries and copies of an email do not restore an explicitly deleted yapeo'
     assert.equal(result.imported, 1);
     assert.equal(result.data.expenses[0].category, 'Por clasificar');
     const afterDeletion = { ...result.data, expenses: [] };
-    assert.deepEqual(appendYapeExpenses(afterDeletion, [incoming, { ...incoming, emailId: 'another-email' }]), { imported: 0, data: null });
+    assert.deepEqual(appendYapeExpenses(afterDeletion, [incoming, { ...incoming, emailId: 'another-email' }]), { imported: 0, updated: 0, data: null });
     assert.equal(appendYapeExpenses(afterDeletion, [{ ...incoming, emailId: 'new-message', operationId: 'another-payment' }]).imported, 1);
 });
 
@@ -51,7 +52,47 @@ test('invalid amounts, malformed dates and blank recipient data never reach the 
         { ...incoming, date: '2026-02-30' },
         { ...incoming, recipient: '' },
     ];
-    assert.deepEqual(appendYapeExpenses({}, invalid), { imported: 0, data: null });
+    assert.deepEqual(appendYapeExpenses({}, invalid), { imported: 0, updated: 0, data: null });
+});
+
+test('a Yape note becomes the description and suggests a category from Account history', () => {
+    const history = { id: 'previous-expense', date: '2026-12-10', description: 'Almuerzo de trabajo', category: 'Comida' };
+    const previous = { id: 'yape-to-same-contact', date: '2026-12-11', description: 'Café Sol', wallet: 'yape', category: 'Paseos' };
+    const categories = ['Comida', 'Paseos', 'Transporte'];
+    const result = appendYapeExpenses({ expenses: [history, previous], categories }, [
+        { ...incoming, note: 'Almuerzo' },
+        { ...incoming, emailId: 'second', operationId: 'another-operation', note: 'Transpórte del lunes' },
+    ]);
+    const [first, second] = result.data.expenses.slice(-2);
+    assert.equal(first.description, 'Almuerzo');
+    assert.equal(first.category, 'Comida');
+    assert.equal(first.yapeRecipient, 'café sol');
+    assert.equal(second.description, 'Transpórte del lunes');
+    assert.equal(second.category, 'Transporte');
+});
+
+test('sharing a note enriches the existing Yape import across padded IDs and preserves manual edits and deletions', () => {
+    const gmail = { ...incoming, operationId: '1234567', amount: 18 };
+    const receipt = { ...gmail, emailId: undefined, operationId: '01234567', amount: 18, note: 'Transporte' };
+    delete receipt.emailId;
+    const initial = appendYapeExpenses({ categories: ['Transporte', 'Comida'], cardTxns: [{ id: 'card-txn' }] }, [gmail]).data;
+    const existing = initial.expenses[0];
+    const enriched = appendYapeExpenses(initial, [receipt, receipt]);
+    assert.equal(enriched.imported, 0);
+    assert.equal(enriched.updated, 1);
+    assert.equal(enriched.data.expenses.length, 1);
+    assert.equal(enriched.data.expenses[0].id, existing.id);
+    assert.equal(enriched.data.expenses[0].description, 'Transporte');
+    assert.equal(enriched.data.expenses[0].category, 'Transporte');
+    assert.deepEqual(enriched.data.cardTxns, [{ id: 'card-txn' }]);
+    assert.equal(appendYapeExpenses({ ...initial, expenses: [] }, [receipt]).data, null);
+    assert.equal(appendYapeExpenses({ ...initial, expenses: [{ ...existing, description: 'Mi nota manual', category: 'Comida' }] }, [receipt]).data, null);
+    assert.equal(appendYapeExpenses(initial, [{ ...receipt, amount: 19 }]).data, null);
+    const manualRubric = appendYapeExpenses({ ...initial, expenses: [{ ...existing, category: 'Comida' }] }, [receipt]);
+    assert.equal(manualRubric.data.expenses[0].category, 'Comida');
+    assert.equal(appendYapeExpenses(enriched.data, [gmail]).data, null);
+    const sharedFirst = appendYapeExpenses({}, [receipt]).data;
+    assert.equal(appendYapeExpenses(sharedFirst, [gmail]).data, null);
 });
 const { htmlToText } = load('lib/cardEmails.ts');
 const { parseSentYapeEmail } = load('lib/yapeEmailParser.ts', {'./cardEmails': load('lib/cardEmails.ts')});
@@ -81,6 +122,17 @@ test('parses the observed sent-payment template and uses its operation date in L
         operationId: '0000123', date: '2026-12-13',
     });
     assert.equal(parseSentYapeEmail({ ...confirmedEmail, subject: '¡Acabas de yapear exitosamente!' }, sender).amount, 15.5);
+});
+
+test('uses an explicit transaction note in email and ignores the footer text', () => {
+    const note = 'Movilidad al trabajo';
+    const operation = 'Nº de operación | 0000123';
+    const text = confirmedEmail.text.replace(operation, `Mensaje | ${note}\n${operation}`);
+    const payment = parseSentYapeEmail({ ...confirmedEmail, text }, sender);
+    assert.equal(payment.note, note);
+    assert.equal(payment.recipient, 'Tienda de prueba');
+    const footer = confirmedEmail.text + '\nNota: Si no reconoces el yapeo, revisa tus movimientos.';
+    assert.equal(parseSentYapeEmail({ ...confirmedEmail, text: footer }, sender).note, undefined);
 });
 
 test('incoming, forwarded, unauthenticated, and incomplete messages are rejected', () => {
@@ -185,7 +237,9 @@ test('the shared Gmail OAuth client keeps independent refresh tokens for Tarjeta
 });
 
 const applePay = load('lib/applePay.ts');
-const yapeShortcut = load('lib/yapeShortcut.ts', { './applePay': applePay, './cardEmails': load('lib/cardEmails.ts') });
+const yapeShortcut = load('lib/yapeShortcut.ts', {
+    './applePay': applePay, './cardEmails': load('lib/cardEmails.ts'), './yapeExpenses': yapeExpenses,
+});
 const receipt = {
     header: '¡Yapeaste! Compartir\nS/ 2,50\nCafé Sol*\n14 dic. 2026',
     operation: 'Nro. de operación\n0000123',
@@ -232,6 +286,8 @@ test('a separated amount can be entered without changing the date, recipient or 
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, date: '31/11/2026' }).error, /fecha/);
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, operation: '123' }).error, /operación/);
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, direction: 'Te yapearon' }).error, /enviado/);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', note: 'Almuerzo' }).payment.note, 'Almuerzo');
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, version: '4', note: '—' }).payment.note, undefined);
 });
 
 test('the Yape shortcut uses its own key and shares duplicate detection with Gmail', async () => {
@@ -273,6 +329,18 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     assert.equal(writes, 1);
     const equivalentEmail = { ...yapeShortcut.parseYapeShortcutReceipt(receipt).payment, emailId: 'same-operation-from-gmail' };
     assert.equal(appendYapeExpenses(ledger, [equivalentEmail]).imported, 0);
+    const addNote = await share({
+        version: '4', direction: '¡Yapeaste', amount: '2,50', recipient: 'Café Sol*',
+        date: '14 dic. 2026', operation: '0000123', note: 'Almuerzo',
+    });
+    assert.equal(addNote.status, 200);
+    assert.match((await addNote.json()).message, /Nota añadida/);
+    assert.equal(ledger.expenses.length, 1);
+    assert.equal(ledger.expenses[0].description, 'Almuerzo');
+    assert.equal((await share({
+        version: '4', direction: '¡Yapeaste', amount: '12.00', recipient: 'Café Sol*',
+        date: '14 dic. 2026', operation: '0000456', note: 'Transporte',
+    })).status, 201);
     delete ledger.yapeShortcutKeys[account];
     assert.equal((await share()).status, 401);
 });

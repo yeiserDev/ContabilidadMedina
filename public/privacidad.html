@@ -36,11 +36,11 @@
   <ul>
     <li>Del correo se guarda únicamente el movimiento (fecha, comercio, monto, moneda,
         tipo de cambio, cuotas y últimos 4 dígitos de la tarjeta si aparecen) y el
-        identificador del correo, para no procesarlo dos veces. En el caso de Yape se guarda el importe, la fecha, el beneficiario y huellas de los identificadores para evitar duplicados. El correo completo no se guarda.</li>
+        identificador del correo, para no procesarlo dos veces. Para Yape se guarda el importe, la fecha, el beneficiario, la nota del pago cuando viene en el aviso y huellas de los identificadores para evitar duplicados. El correo completo no se guarda.</li>
     <li>Los movimientos y las cuentas de la aplicación se guardan en una base de datos
         Firebase (Google) del dueño.</li>
     <li>El texto del correo se lee en el servidor de la aplicación para extraer esos datos; no se envía a servicios de inteligencia artificial.</li>
-    <li>El atajo Guardar en Cuenta lee la constancia de Yape en el iPhone. Conta Medina recibe el importe, la fecha, el destinatario y el número de operación. Guarda una huella del número para evitar duplicados, junto con los datos del gasto.</li>
+    <li>El atajo Guardar en Cuenta lee la constancia de Yape en el iPhone. Conta Medina recibe el importe, la fecha, el destinatario, el número de operación y la nota del pago si aparece. Guarda una huella del número para evitar duplicados, junto con los datos del gasto.</li>
     <li>Los comprobantes que sube el dueño se guardan en su propio Google Drive.</li>
   </ul>
 

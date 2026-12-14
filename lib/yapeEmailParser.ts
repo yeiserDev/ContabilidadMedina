@@ -34,13 +34,17 @@ export function parseSentYapeEmail(email: YapeEmail, sender: string): SentYapePa
   if (!YAPE_SENT_SUBJECTS.some(value => value.toLowerCase() === subject) || !authenticatedSender(email, sender)) return null;
   const text = email.text;
   if (!/\bacabas\s+de\s+yapear\s+exitosamente\b/i.test(text)) return null;
-  const amountText = /\bmonto\s+de\s+yapeo\s*\*?[\s|:]*S\s*\/\s*(\d[\d.,]*)/i.exec(text)?.[1];
-  const operationId = /\bN[º°o.]\s+de\s+operaci[oó]n[\s|:]*(\d{5,30})\b/i.exec(text)?.[1];
-  const recipient = /\bnombre\s+del\s+beneficiario[\s|:]*([^\n|]{1,160}?)[\s|]*\bN[º°o.]\s+de\s+operaci[oó]n\b/i.exec(text)?.[1]?.trim();
+  const amountField = /\bmonto\s+de\s+yapeo\s*\*?[\s|:]*S\s*\/\s*(\d[\d.,]*)/i.exec(text);
+  const operation = /\bN[º°o.]\s+de\s+operaci[oó]n[\s|:]*(\d{5,30})\b/i.exec(text);
+  const recipient = /\bnombre\s+del\s+beneficiario[\s|:]*([^\n|]{1,160})(?=[\n|]|$)/i.exec(text)?.[1]?.trim();
   const dateField = /\bfecha\s+y\s+hora\s+de\s+la\s+operaci[oó]n[\s|:]*(\d{1,2})\s+(?:de\s+)?([a-z]+)\s+(?:de\s+)?(\d{4})\b/i.exec(text);
   const month = dateField && MONTHS[dateField[2].toLowerCase()];
   const date = dateField && month ? `${dateField[3]}-${month}-${dateField[1].padStart(2, "0")}` : "";
-  const amount = amountText ? amountInSoles(amountText) : NaN;
-  if (!recipient || !operationId || !Number.isFinite(amount) || amount <= 0 || !isValidDate(date) || date > email.receivedDate) return null;
-  return { emailId: email.id, date, amount, recipient, operationId };
+  if (!amountField || !operation || !recipient || !isValidDate(date) || date > email.receivedDate) return null;
+  const amount = amountInSoles(amountField[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const transactionFields = text.slice(amountField.index, operation.index);
+  const note = /^[ \t]*(?:mensaje|nota|comentario)(?:[ \t]+(?:del|de tu)[ \t]+yapeo)?[ \t]*[|:][ \t]*([^|\n]{1,160})(?=[|\n]|$)/im.exec(transactionFields)?.[1]?.trim()
+    ?? /^[ \t]*(?:mensaje|nota|comentario)[ \t]+(?:del|de tu)[ \t]+yapeo[ \t]*[|:][ \t]*([^|\n]{1,160})(?=[|\n]|$)/im.exec(text)?.[1]?.trim();
+  return { emailId: email.id, date, amount, recipient, operationId: operation[1], ...(note ? { note } : {}) };
 }
