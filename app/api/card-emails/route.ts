@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     const ids = (await listMessageIds(query, 1000)).filter((id) => !skip.has(id));
     hasMore = ids.length > BATCH;
     remaining = Math.max(0, ids.length - BATCH);
-    emails = await Promise.all(ids.slice(0, BATCH).map(getEmail));
+    emails = await Promise.all(ids.slice(0, BATCH).map(id => getEmail(id)));
   } catch (error) {
     const code = error instanceof GmailConfigError ? "GMAIL_CONFIG" : gmailErrorCode(error);
     console.warn("card_emails_gmail", { requestId, code, oauth: oauthError(error) });

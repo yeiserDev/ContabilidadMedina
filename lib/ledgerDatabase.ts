@@ -15,7 +15,7 @@ function serviceAccount() {
   }
 }
 
-export function applePayDatabaseConfigured() {
+export function ledgerDatabaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL && serviceAccount());
 }
 
@@ -33,7 +33,7 @@ async function getServiceToken() {
   return token;
 }
 
-export async function applePayDatabase(path: string, options: RequestInit = {}, userToken?: string) {
+export async function ledgerDatabase(path: string, options: RequestInit = {}, userToken?: string) {
   const baseUrl = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL;
   if (!baseUrl) throw new Error("Firebase database URL unavailable");
   const url = new URL(`/contacontrol${path}.json`, baseUrl);

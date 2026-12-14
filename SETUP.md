@@ -99,3 +99,27 @@ clave desde Conta Medina, la clave anterior deja de aceptar pagos.
 [Activador de Wallet en Atajos](https://support.apple.com/es-us/guide/shortcuts/apd65c67538a/ios) · [Solicitudes HTTP desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios)
 
 El registro directo de esta sección aparece en **Cuenta**. El atajo por correo de la sección anterior sigue importando consumos a **Tarjeta**.
+
+## 6. Importar yapeos enviados desde Gmail
+
+Puedes usar la conexión de Gmail de Tarjeta si el buzón coincide. Si los avisos
+llegan a otro Gmail, genera un refresh token con el mismo cliente OAuth de Gmail,
+el permiso `gmail.readonly` y la cuenta donde llegan los yapeos. Guarda ese token
+como `YAPE_GMAIL_REFRESH_TOKEN` en Vercel. Conserva `GMAIL_REFRESH_TOKEN` para
+Tarjeta.
+
+En Vercel,
+configura `YAPE_EMAIL_SENDER` con el remitente de Yape, `YAPE_EMAIL_MAILBOX`
+con la dirección del buzón conectado y `YAPE_EMAIL_START_AT` con la fecha y hora
+ISO 8601 desde la que quieres importar. Configura `CRON_SECRET` como secreto de
+producción. Para pausar el importador se puede quitar `YAPE_EMAIL_START_AT` y
+desplegar de nuevo.
+
+Vercel lo revisa una vez al día entre las 9 y las 10 p. m. de Lima. También
+busca avisos al abrir Conta Medina con una sesión autorizada para Gmail, con
+cinco minutos entre revisiones. Solo se guardan avisos autenticados de yapeos
+enviados. El destinatario queda como descripción en **Cuenta**, con el método
+**Yape**. Los importes se extraen directamente del correo. Los movimientos
+guardados anteriormente y los correos de abonos quedan fuera de la importación.
+
+[Notificaciones de yapeos enviados](https://www.yape.com.pe/preguntas-frecuentes/sobre-tu-cuenta-yape/como-recibo-un-correo-de-aviso-cada-vez-que-envie-un-yapeo)

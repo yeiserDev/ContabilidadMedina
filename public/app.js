@@ -56,21 +56,25 @@ let currentUser = null;
 let dbListenerActive = false;
 let pendingLedgerWrites = 0;
 let pendingLedgerSnapshot = null;
-let knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+let knownImportedExpenses = importedExpenseVersions(stripBase64(expenses));
 
-function applePayExpenseVersions(rows) {
-    return new Map(rows.filter(row => row.source === 'apple-pay').map(row => [row.id, JSON.stringify(row)]));
+function isImportedExpense(row) {
+    return row.source === 'apple-pay' || row.source === 'yape-email';
 }
 
-function mergeApplePayExpenses(local, remote, known) {
-    const remoteApplePay = new Map((Array.isArray(remote) ? remote : [])
-        .filter(row => row.source === 'apple-pay').map(row => [row.id, row]));
+function importedExpenseVersions(rows) {
+    return new Map(rows.filter(isImportedExpense).map(row => [row.id, JSON.stringify(row)]));
+}
+
+function mergeImportedExpenses(local, remote, known) {
+    const remoteImports = new Map((Array.isArray(remote) ? remote : [])
+        .filter(isImportedExpense).map(row => [row.id, row]));
     const localIds = new Set(local.map(row => row.id));
     const merged = local.flatMap(row => {
         if (!known.has(row.id) || known.get(row.id) !== JSON.stringify(row)) return [row];
-        return remoteApplePay.has(row.id) ? [remoteApplePay.get(row.id)] : [];
+        return remoteImports.has(row.id) ? [remoteImports.get(row.id)] : [];
     });
-    const newImports = [...remoteApplePay.values()].filter(row => !known.has(row.id) && !localIds.has(row.id));
+    const newImports = [...remoteImports.values()].filter(row => !known.has(row.id) && !localIds.has(row.id));
     return { expenses: [...merged, ...newImports], newImports };
 }
 
@@ -83,7 +87,7 @@ function applyLedgerSnapshot(data) {
     budgets    = data.budgets     || {};
     loans      = data.loans      || [];
     lenders    = data.lenders    || DEF_LENDERS;
-    knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+    knownImportedExpenses = importedExpenseVersions(stripBase64(expenses));
     card       = data.card       || {};
     cardTxns   = data.cardTxns   || [];
     cardSync   = data.cardSync   || {};
@@ -126,6 +130,18 @@ function updateAuthUI(user) {
     }
 }
 
+let lastYapeEmailCheck = 0;
+
+function syncYapeEmailsWhenVisible() {
+    if (!currentUser || document.visibilityState !== 'visible' || Date.now() - lastYapeEmailCheck < 300000) return;
+    lastYapeEmailCheck = Date.now();
+    currentUser.getIdToken().then(token => fetch('/api/yape-emails', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    })).catch(() => {});
+}
+
+document.addEventListener('visibilitychange', syncYapeEmailsWhenVisible);
+
 function initFirebase() {
     if (typeof firebaseConfig === 'undefined' || firebaseConfig.apiKey === 'TU_API_KEY_AQUI') {
         console.log('⚠️ Firebase no configurado. Usando solo localStorage.');
@@ -148,6 +164,7 @@ function initFirebase() {
             currentUser = user.isAnonymous ? null : user; // solo email = acceso de escritura
             updateAuthUI(user);
             startDbListener();
+            syncYapeEmailsWhenVisible();
             if (!user.isAnonymous && window.cardAutoSync) window.cardAutoSync();
             console.log(user.isAnonymous ? '👁 Modo lectura (anónimo)' : `🔐 Sesión activa: ${user.email}`);
         });
@@ -219,7 +236,7 @@ function persist() {
         console.error('Error guardando en localStorage:', e);
     }
     if (firebaseReady && db) {
-        const known = knownApplePayExpenses;
+        const known = knownImportedExpenses;
         const local = JSON.parse(JSON.stringify({
             deposits,
             expenses: expensesSafe,
@@ -237,7 +254,7 @@ function persist() {
         // Reconcile new imports against Firebase on every transaction attempt,
         // including a wallet payment that arrives while a form is being saved.
         db.ref('contacontrol').transaction(remote => {
-            const merged = mergeApplePayExpenses(local.expenses, remote?.expenses, known);
+            const merged = mergeImportedExpenses(local.expenses, remote?.expenses, known);
             const nextCategories = [...local.categories];
             merged.newImports.forEach(row => {
                 if (remote?.categories?.includes(row.category) && !nextCategories.includes(row.category)) nextCategories.push(row.category);

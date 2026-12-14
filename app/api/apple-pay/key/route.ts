@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { applePayReply, digest } from "@/lib/applePay";
-import { applePayDatabase, applePayDatabaseConfigured } from "@/lib/applePayDatabase";
+import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { verifyEmailUser } from "@/lib/verifyToken";
 
 export const runtime = "nodejs";
@@ -9,14 +9,14 @@ async function manageKey(request: Request) {
   const authorization = request.headers.get("authorization");
   const user = await verifyEmailUser(authorization);
   if (!user?.sub || !user.email || !authorization) return applePayReply({ error: "Inicia sesión para configurar Apple Pay." }, 401);
-  if (!applePayDatabaseConfigured()) return applePayReply({ error: "Falta configurar la cuenta de servicio de Firebase en el servidor." }, 503);
+  if (!ledgerDatabaseConfigured()) return applePayReply({ error: "Falta configurar la cuenta de servicio de Firebase en el servidor." }, 503);
 
   const account = digest(user.sub);
   const path = `/applePayKeys/${account}`;
   const userToken = authorization.slice(7);
   const key = request.method === "POST" ? `cm_ap1.${account}.${randomBytes(32).toString("base64url")}` : null;
   try {
-    const response = await applePayDatabase(path, key
+    const response = await ledgerDatabase(path, key
       ? { method: "PUT", body: JSON.stringify(digest(key)) }
       : { method: request.method }, userToken);
     if (response.status === 401 || response.status === 403) {

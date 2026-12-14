@@ -1,0 +1,185 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const test = require('node:test');
+const ts = require('typescript');
+
+function load(file, dependencies = {}) {
+    const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    const exports = {};
+    new Function('require', 'exports', outputText)(name => dependencies[name] ?? require(name), exports);
+    return exports;
+}
+
+const { appendYapeExpenses } = load('lib/yapeExpenses.ts', {
+    './cardEmails': load('lib/cardEmails.ts'),
+});
+const incoming = { emailId: 'gmail-simulated', operationId: 'test-operation', date: '2026-12-13', amount: 22.5, recipient: 'Café Sol' };
+
+test('saving a verified yapeo preserves the rest of the ledger and reuses a known Yape category', () => {
+    const previousExpense = { id: 'manual', date: '2026-12-11', category: 'Comida', description: 'CAFÉ SOL', wallet: 'yape' };
+    const applePayExpense = { id: 'ap_previous', date: '2026-12-12', category: 'Paseos', description: 'Café Sol', wallet: 'applepay' };
+    const card = { limit: 500 };
+    const result = appendYapeExpenses({ expenses: [previousExpense, applePayExpense], categories: ['Comida', 'Paseos'], card }, [incoming]);
+    assert.equal(result.imported, 1);
+    assert.deepEqual(result.data.expenses.slice(0, 2), [previousExpense, applePayExpense]);
+    assert.equal(result.data.card, card);
+    const last = result.data.expenses.at(-1);
+    assert.equal(last.wallet, 'yape');
+    assert.equal(last.source, 'yape-email');
+    assert.equal(last.category, 'Comida');
+    assert.equal(last.amount, 22.5);
+    assert.equal(last.date, incoming.date);
+    assert.ok(!JSON.stringify(result.data).includes(incoming.emailId));
+    assert.ok(!JSON.stringify(result.data).includes(incoming.operationId));
+});
+
+test('retries and copies of an email do not restore an explicitly deleted yapeo', () => {
+    const result = appendYapeExpenses({}, [incoming, incoming, { ...incoming, emailId: 'another-email' }]);
+    assert.equal(result.imported, 1);
+    assert.equal(result.data.expenses[0].category, 'Por clasificar');
+    const afterDeletion = { ...result.data, expenses: [] };
+    assert.deepEqual(appendYapeExpenses(afterDeletion, [incoming, { ...incoming, emailId: 'another-email' }]), { imported: 0, data: null });
+    assert.equal(appendYapeExpenses(afterDeletion, [{ ...incoming, emailId: 'new-message', operationId: 'another-payment' }]).imported, 1);
+});
+
+test('invalid amounts, malformed dates and blank recipient data never reach the history', () => {
+    const invalid = [
+        { ...incoming, amount: 0 },
+        { ...incoming, amount: 1.001 },
+        { ...incoming, date: '2026-02-30' },
+        { ...incoming, recipient: '' },
+    ];
+    assert.deepEqual(appendYapeExpenses({}, invalid), { imported: 0, data: null });
+});
+const { htmlToText } = load('lib/cardEmails.ts');
+const { parseSentYapeEmail } = load('lib/yapeEmailParser.ts', {'./cardEmails': load('lib/cardEmails.ts')});
+const sender = 'notificaciones@yape.pe';
+const confirmedEmail = {
+    from: `YAPE Notificaciones <${sender}>`,
+    subject: 'Por tu seguridad, te notificaremos por cada yapeo que realices',
+    id: 'test-gmail-msg',
+    receivedDate: '2026-12-14',
+    receivedAt: 1797226020000,
+    authenticationResults: 'mx.google.com; dkim=pass header.i=@yape.pe;\n dmarc=pass (p=reject) header.from=yape.pe',
+    text: htmlToText(`<h1>¡Acabas de yapear exitosamente!</h1>
+        <p>Monto de yapeo* <span>S/</span><span>15.50</span></p>
+        <table>
+        <tr><td>Yapero</td><td>Cliente de prueba</td></tr>
+        <tr><td>Tu número de celular</td><td>XXXXXXXXX123</td></tr>
+        <tr><td>Fecha y Hora de la operación</td><td>13 diciembre 2026 - 11:49 p. m.</td></tr>
+        <tr><td>Celular del Beneficiario</td><td>XXXXXXXXX456</td></tr>
+        <tr><td>Nombre del Beneficiario</td><td>Tienda de prueba</td></tr>
+        <tr><td>N&ordm; de operación</td><td>0000123</td></tr>
+        </table>`),
+};
+
+test('parses the observed sent-payment template and uses its operation date in Lima', () => {
+    assert.deepEqual(parseSentYapeEmail(confirmedEmail, sender), {
+        emailId: confirmedEmail.id, amount: 15.5, recipient: 'Tienda de prueba',
+        operationId: '0000123', date: '2026-12-13',
+    });
+    assert.equal(parseSentYapeEmail({ ...confirmedEmail, subject: '¡Acabas de yapear exitosamente!' }, sender).amount, 15.5);
+});
+
+test('incoming, forwarded, unauthenticated, and incomplete messages are rejected', () => {
+    for (const changes of [
+        { subject: 'Acabas de recibir un yapeo' },
+        { subject: 'Fwd: Acabas de yapear exitosamente' },
+        { from: 'Yape <fake@yape.pe>' },
+        { authenticationResults: 'mx.google.com; dmarc=fail header.from=yape.pe' },
+        { authenticationResults: 'mx.google.com; dmarc=pass header.from=fake.test' },
+        { text: confirmedEmail.text.replace('Acabas de yapear exitosamente', 'Acabas de recibir un yapeo') },
+        { text: confirmedEmail.text.replace('13 diciembre', '31 noviembre') },
+        { text: confirmedEmail.text.replace('S/ 15.50', 'US$ 15.50') },
+        { text: confirmedEmail.text.replace('0000123', '') },
+    ]) assert.equal(parseSentYapeEmail({ ...confirmedEmail, ...changes }, sender), null);
+});
+
+test('Gmail and Firebase synchronization is safe to retry after a concurrent ledger write', async () => {
+    const at = Date.now() - 60000;
+    const message = { ...confirmedEmail, receivedAt: at };
+    const requestQueries = [];
+    const manualDeposit = { id: 'depo', amount: 50 };
+    let ledger = { expenses: [], cardTxns: [{ id: 'existing-card' }] };
+    let firstWrite = true;
+    const { syncYapeEmails } = load('lib/syncYapeEmails.ts', {
+        './gmail': {
+            gmailAddress: async () => 'account@example.test',
+            listMessageIds: async q => { requestQueries.push(q); return [message.id]; },
+            getEmail: async () => message,
+        },
+        './yapeEmailParser': load('lib/yapeEmailParser.ts', { './cardEmails': load('lib/cardEmails.ts') }),
+        './yapeExpenses': { appendYapeExpenses },
+        './ledgerDatabase': {
+            async ledgerDatabase(path, options) {
+                if (path) return Response.json(ledger.yapeEmailReadUntil ?? null);
+                if (options.method === 'PUT') {
+                    if (firstWrite) {
+                        firstWrite = false;
+                        ledger.deposits = [manualDeposit];
+                        return Response.json(null, { status: 412 });
+                    }
+                    ledger = JSON.parse(options.body);
+                }
+                return Response.json(ledger, { headers: { etag: '"ledger"' } });
+            },
+        },
+    });
+    const result = await syncYapeEmails(sender, 'account@example.test', at - 60000, true);
+    assert.equal(result.imported, 1);
+    assert.match(requestQueries[0], /from:notificaciones@yape\.pe \{subject:"Acabas de yapear exitosamente"/);
+    assert.deepEqual(ledger.deposits, [manualDeposit]);
+    assert.deepEqual(ledger.cardTxns, [{ id: 'existing-card' }]);
+    assert.equal((await syncYapeEmails(sender, 'account@example.test', at - 60000, false)).checked, false);
+    assert.equal((await syncYapeEmails(sender, 'account@example.test', at - 60000, true)).imported, 0);
+});
+
+test('a Gmail authorization for another account cannot read messages or write expenses', async () => {
+    const module = load('lib/syncYapeEmails.ts', {
+        './gmail': {
+            gmailAddress: async () => 'different@example.test',
+            listMessageIds: async () => { throw new Error('Mailbox must be checked before reading mail'); },
+        },
+        './yapeEmailParser': {},
+        './yapeExpenses': { appendYapeExpenses },
+        './ledgerDatabase': {
+            async ledgerDatabase(path) {
+                assert.equal(path, '/yapeEmailReadUntil');
+                return Response.json(null);
+            },
+        },
+    });
+    await assert.rejects(module.syncYapeEmails(sender, 'account@example.test', Date.now() - 60000, true), module.YapeMailboxMismatch);
+});
+
+test('the shared Gmail OAuth client keeps independent refresh tokens for Tarjeta and Yape', async () => {
+    const previous = { ...process.env };
+    try {
+        process.env.GMAIL_CLIENT_ID = 'gmail-client';
+        process.env.GMAIL_CLIENT_SECRET = 'gmail-secret';
+        process.env.GMAIL_REFRESH_TOKEN = 'card-test-token';
+        process.env.YAPE_GMAIL_REFRESH_TOKEN = 'yape-test-token';
+        class OAuth2 {
+            setCredentials(credentials) { this.credentials = credentials; }
+        }
+        const gmail = load('lib/gmail.ts', {
+            './cardEmails': load('lib/cardEmails.ts'),
+            googleapis: { google: {
+                auth: { OAuth2 },
+                gmail: ({ auth }) => ({
+                    users: { getProfile: async () => ({ data: { emailAddress: auth.credentials.refresh_token + '@example.test' } }) },
+                }),
+            }},
+        });
+        assert.equal(await gmail.gmailAddress(), 'card-test-token@example.test');
+        assert.equal(await gmail.gmailAddress('yape'), 'yape-test-token@example.test');
+        assert.equal(await gmail.gmailAddress('card'), 'card-test-token@example.test');
+    } finally {
+        for (const name of ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'YAPE_GMAIL_REFRESH_TOKEN']) {
+            if (previous[name] === undefined) delete process.env[name];
+            else process.env[name] = previous[name];
+        }
+    }
+});

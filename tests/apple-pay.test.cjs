@@ -26,9 +26,9 @@ function createEndpoint() {
     let writes = 0;
     const route = loadModule('app/api/apple-pay/route.ts', {
         '@/lib/applePay': helpers,
-        '@/lib/applePayDatabase': {
-            applePayDatabaseConfigured: () => true,
-            async applePayDatabase(path, options) {
+        '@/lib/ledgerDatabase': {
+            ledgerDatabaseConfigured: () => true,
+            async ledgerDatabase(path, options) {
                 if (path) return Response.json(state.applePayKeys[account] ?? null);
                 if (options.method === 'PUT') {
                     assert.ok(options.headers['If-Match']);
@@ -107,9 +107,9 @@ test('only a signed-in user can generate a key and Firebase receives only its ha
     const route = loadModule('app/api/apple-pay/key/route.ts', {
         '@/lib/applePay': helpers,
         '@/lib/verifyToken': { verifyEmailUser: async header => header ? { sub: 'test-user', email: 'test@example.test' } : null },
-        '@/lib/applePayDatabase': {
-            applePayDatabaseConfigured: () => true,
-            applePayDatabase: async (...args) => { calls.push(args); return Response.json(null); },
+        '@/lib/ledgerDatabase': {
+            ledgerDatabaseConfigured: () => true,
+            ledgerDatabase: async (...args) => { calls.push(args); return Response.json(null); },
         },
     });
     const url = 'http://localhost/api/apple-pay/key';
@@ -126,13 +126,13 @@ test('only a signed-in user can generate a key and Firebase receives only its ha
 test('a browser save retains a concurrent import and can still edit or delete a known import', () => {
     const source = fs.readFileSync('public/app.js', 'utf8');
     const context = vm.createContext({});
-    vm.runInContext(source.slice(source.indexOf('function applePayExpenseVersions('), source.indexOf('function applyLedgerSnapshot(')), context);
+    vm.runInContext(source.slice(source.indexOf('function isImportedExpense('), source.indexOf('function applyLedgerSnapshot(')), context);
     const first = { id: 'ap_old', source: 'apple-pay', category: 'Por clasificar' };
-    const added = { id: 'ap_new', source: 'apple-pay', category: 'Comida' };
+    const added = { id: 'yp_new', source: 'yape-email', category: 'Comida' };
     const edited = { ...first, category: 'Comida' };
-    const known = context.applePayExpenseVersions([first]);
+    const known = context.importedExpenseVersions([first]);
     const manual = { id: 'manual' };
-    const merge = (local, remote) => Array.from(context.mergeApplePayExpenses(local, remote, known).expenses);
+    const merge = (local, remote) => Array.from(context.mergeImportedExpenses(local, remote, known).expenses);
     assert.deepEqual(merge([manual, edited], [first, added]), [manual, edited, added]);
     assert.deepEqual(merge([manual], [first, added]), [manual, added]);
     assert.deepEqual(merge([manual, first], [edited, added]), [manual, edited, added]);

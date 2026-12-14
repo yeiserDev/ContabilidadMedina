@@ -1,5 +1,5 @@
 import { applePayReply, applyApplePayPayment, matchesApplePayKey, parseApplePayPayment, readApplePayKey } from "@/lib/applePay";
-import { applePayDatabase, applePayDatabaseConfigured } from "@/lib/applePayDatabase";
+import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -9,7 +9,7 @@ const unauthorized = () => applePayReply({ error: "Clave de Apple Pay inválida 
 export async function POST(request: Request) {
   const key = readApplePayKey(request.headers.get("authorization"));
   if (!key) return unauthorized();
-  if (!applePayDatabaseConfigured()) return applePayReply({ error: "Apple Pay no está configurado en el servidor." }, 503);
+  if (!ledgerDatabaseConfigured()) return applePayReply({ error: "Apple Pay no está configurado en el servidor." }, 503);
 
   const reader = request.body?.getReader();
   let payment;
@@ -33,18 +33,18 @@ export async function POST(request: Request) {
   if (!payment) return applePayReply({ error: "Revisa el importe en soles y la fecha ISO 8601." }, 400);
 
   try {
-    const keyResponse = await applePayDatabase(`/applePayKeys/${key.account}`);
+    const keyResponse = await ledgerDatabase(`/applePayKeys/${key.account}`);
     if (!keyResponse.ok) throw new Error("Unable to read Apple Pay key");
     if (!matchesApplePayKey(await keyResponse.json(), key.hash)) return unauthorized();
 
     for (let attempt = 0; attempt < 4; attempt++) {
-      const state = await applePayDatabase("", { headers: { "X-Firebase-ETag": "true" } });
+      const state = await ledgerDatabase("", { headers: { "X-Firebase-ETag": "true" } });
       const etag = state.headers.get("etag");
       if (!state.ok || !etag) throw new Error("Unable to read ledger version");
       const result = applyApplePayPayment(await state.json() ?? {}, key, payment);
       if (!result) return unauthorized();
       if (!result.data) return applePayReply({ saved: true, duplicate: true, id: result.id });
-      const write = await applePayDatabase("", {
+      const write = await ledgerDatabase("", {
         method: "PUT", headers: { "If-Match": etag }, body: JSON.stringify(result.data),
       });
       await write.body?.cancel();
