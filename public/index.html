@@ -25,7 +25,6 @@
         rel="stylesheet">
     <link rel="stylesheet" href="styles.css?v=92">
     <link rel="stylesheet" href="receipt-scan.css?v=3">
-    <link rel="stylesheet" href="mobile-calendar.css?v=98">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
     <link rel="stylesheet" href="record-detail.css?v=1">
@@ -422,25 +421,6 @@
                         <option value="all">Todos los ciclos</option>
                     </select>
                 </div>
-            </section>
-
-            <section id="activityCalendar" class="activity-calendar" aria-labelledby="activityCalendarTitle">
-                <div class="ac-header-art" aria-hidden="true"><span class="ac-art-orbit"></span><span class="ac-art-disc"></span><span class="ac-art-dot"></span><span class="ac-art-square"></span><span class="ac-art-specks"></span></div>
-                <div class="ac-heading">
-                    <div><h2 id="activityCalendarTitle">Tu calendario</h2><p>Tu dinero, día a día</p></div>
-                    <button type="button" id="acToday" class="ac-today">Hoy</button>
-                </div>
-                <div class="ac-month-nav">
-                    <button type="button" id="acPrev" aria-label="Mes anterior"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
-                    <h3 id="acMonth" aria-live="polite"></h3>
-                    <button type="button" id="acNext" aria-label="Mes siguiente"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
-                </div>
-                <p id="acScope" class="ac-scope" aria-live="polite"></p>
-                <div class="ac-week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-                <div id="acDays" class="ac-days" role="group" aria-label="Días del mes"></div>
-                <div class="ac-legend"><span><svg class="ac-banknote" viewBox="0 0 20 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="18" height="12" rx="2"/><path d="M4 4h1M15 10h1"/><circle cx="10" cy="7" r="2.5"/></svg>Depósito</span><span class="ac-heat-key"><i></i><i></i><i></i>Más gasto</span><span>Importes en S/</span></div>
-                <div id="acMonthInsight" class="ac-month-insight"></div>
-                <div class="ac-month-totals" aria-label="Totales del periodo visible"><div><span>Depósitos del periodo</span><strong id="acIncome"></strong></div><div><span>Gastos del periodo</span><strong id="acExpense"></strong></div></div>
             </section>
 
             <!-- Puerta al historial. En móvil el feed vive en el panel
@@ -1116,7 +1096,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=109"></script>
+    <script src="app.js?v=110"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>
@@ -1125,7 +1105,6 @@
     <script src="receipt-scan.js?v=7"></script>
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=86"></script>
-    <script src="mobile-calendar.js?v=98"></script>
     <script src="card.js?v=13"></script>
     <script>
         if ('serviceWorker' in navigator) {
