@@ -25,7 +25,8 @@ function getDrive() {
 export async function uploadImage(
   buffer: Buffer,
   mimeType: string,
-  name: string
+  name: string,
+  appProperties?: Record<string, string>,
 ): Promise<string> {
   const drive = getDrive();
   const folderId = process.env.DRIVE_FOLDER_ID;
@@ -33,12 +34,28 @@ export async function uploadImage(
     requestBody: {
       name,
       ...(folderId ? { parents: [folderId] } : {}),
+      ...(appProperties ? { appProperties } : {}),
     },
     media: { mimeType, body: Readable.from(buffer) },
     fields: "id",
   });
   if (!res.data.id) throw new Error("Drive no devolvió un id");
   return res.data.id;
+}
+
+/** Find a private receipt by the opaque prefix used in its Drive filename. */
+export async function findYapeReceipt(prefix: string) {
+  if (!/^yape_receipt_[a-f0-9]{64}_$/.test(prefix)) return null;
+  const folder = process.env.DRIVE_FOLDER_ID;
+  if (folder && !/^[\w-]+$/.test(folder)) throw new Error("Invalid Drive folder");
+  const response = await getDrive().files.list({
+    q: `trashed=false and mimeType='image/jpeg' and name contains '${prefix}'${folder ? ` and '${folder}' in parents` : ""}`,
+    fields: "nextPageToken,files(id,name,appProperties)",
+    pageSize: 10,
+  });
+  const files = response.data.files?.filter(file => file.id && file.name?.startsWith(prefix)) ?? [];
+  if (response.data.nextPageToken || files.length !== 1) return null;
+  return { id: files[0].id!, owner: files[0].appProperties?.yapeOwner };
 }
 
 // In-memory cache for ultra-fast serving (0ms)

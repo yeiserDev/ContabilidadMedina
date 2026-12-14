@@ -2,32 +2,26 @@
 // Hace que <img src> funcione de forma fiable, sin los problemas de los
 // enlaces directos de Drive. Las fileId de Drive son largas e inadivinables.
 import { NextResponse, type NextRequest } from "next/server";
-import { fetchImage, deleteImage } from "@/lib/drive";
+import { fetchImage, deleteImage, findYapeReceipt } from "@/lib/drive";
 import { verifyEmailUser, type FirebaseToken } from "@/lib/verifyToken";
 import { digest } from "@/lib/applePay";
-import { ledgerDatabase } from "@/lib/ledgerDatabase";
-import { openYapeEvidence, YAPE_EVIDENCE_PREFIX } from "@/lib/yapeEvidence";
+import { isYapeEvidenceId, openLegacyYapeEvidence, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { isAllowedYapeAccount } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
-async function resolveYapeFile(id: string, user: FirebaseToken) {
+async function resolveYapeFile(id: string, user: FirebaseToken, intent: "view" | "delete") {
   if (!user.sub) return null;
   const owner = digest(user.sub);
-  const ownFile = openYapeEvidence(id, owner);
-  if (ownFile || !isAllowedYapeAccount(user.email)) return ownFile;
-
-  // The ledger is shared by the accounts authorized to configure its Yape shortcut.
-  const keys = await ledgerDatabase("/yapeShortcutKeys");
-  if (!keys.ok) throw new Error("Yape accounts unavailable");
-  for (const account of Object.keys(await keys.json() ?? {})) {
-    if (account === owner || !/^[a-f0-9]{64}$/.test(account)) continue;
-    const file = openYapeEvidence(id, account);
-    if (file) return file;
-  }
-  return null;
+  const legacy = openLegacyYapeEvidence(id, owner);
+  if (legacy) return legacy;
+  if (!/^yape~(?:1~[\w-]{40,300}|2~[\w-]{32})$/.test(id)) return null;
+  const file = await findYapeReceipt(yapeEvidenceFilePrefix(id));
+  if (!file) return null;
+  const authorizedMember = isAllowedYapeAccount(user.email);
+  return file.owner === owner || (authorizedMember && (intent === "view" || !file.owner)) ? file.id : null;
 }
 
 export async function GET(
@@ -36,13 +30,13 @@ export async function GET(
 ) {
   const { id } = await params;
   if (!id) return new NextResponse("No encontrado", { status: 404 });
-  const privateYape = id.startsWith(YAPE_EVIDENCE_PREFIX);
+  const privateYape = isYapeEvidenceId(id);
   try {
     let fileId = id;
     if (privateYape) {
       const user = await verifyEmailUser(_req.headers.get("authorization"));
       if (!user?.sub) return new NextResponse("Inicia sesión para ver el comprobante.", { status: 401, headers: privateHeaders });
-      const opened = await resolveYapeFile(id, user);
+      const opened = await resolveYapeFile(id, user, "view");
       if (!opened) return new NextResponse("No puedes abrir este comprobante con esta cuenta.", { status: 403, headers: privateHeaders });
       fileId = opened;
     }
@@ -88,7 +82,7 @@ export async function DELETE(
   const { id } = await params;
   if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
   try {
-    const fileId = id.startsWith(YAPE_EVIDENCE_PREFIX) ? openYapeEvidence(id, digest(user.sub)) : id;
+    const fileId = isYapeEvidenceId(id) ? await resolveYapeFile(id, user, "delete") : id;
     if (!fileId) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
     await deleteImage(fileId);
     return NextResponse.json({ ok: true });

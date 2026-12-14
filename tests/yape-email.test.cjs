@@ -390,13 +390,9 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
 });
 
 test('a Yape image attaches once and only authorized accounts can view it', async t => {
-    const originalSecret = process.env.GOOGLE_CLIENT_SECRET;
     const originalAllowlist = process.env.CARD_ALLOWED_EMAILS;
-    process.env.GOOGLE_CLIENT_SECRET = 'drive-secret-for-yape-receipt-test';
     process.env.CARD_ALLOWED_EMAILS = 'owner@example.test, alternate@example.test';
     t.after(() => {
-        if (originalSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
-        else process.env.GOOGLE_CLIENT_SECRET = originalSecret;
         if (originalAllowlist === undefined) delete process.env.CARD_ALLOWED_EMAILS;
         else process.env.CARD_ALLOWED_EMAILS = originalAllowlist;
     });
@@ -411,13 +407,18 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     let uploadCount = 0;
     let fetchCount = 0;
     const deleted = [];
+    const files = [];
     const drive = {
-        async uploadImage(image, mime) {
+        async uploadImage(image, mime, name, properties) {
             assert.deepEqual(image, jpeg);
             assert.equal(mime, 'image/jpeg');
             uploadCount++;
             if (failUpload) throw new Error('Drive unavailable');
+            files.push({ id: storedId, name, owner: properties.yapeOwner });
             return storedId;
+        },
+        async findYapeReceipt(prefix) {
+            return files.find(file => file.name.startsWith(prefix)) ?? null;
         },
         async fetchImage(fileId) {
             assert.equal(fileId, storedId);
@@ -479,10 +480,6 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         '@/lib/applePay': applePay,
         '@/lib/drive': drive,
-        '@/lib/ledgerDatabase': { ledgerDatabase: async path => {
-            assert.equal(path, '/yapeShortcutKeys');
-            return Response.json(ledger.yapeShortcutKeys);
-        } },
         '@/lib/yapeEvidence': yapeEvidence,
         '@/lib/yapeShortcut': yapeShortcut,
         '@/lib/verifyToken': { verifyEmailUser: async authorization => authorization
@@ -500,6 +497,9 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal(alternate.status, 200);
     assert.deepEqual(Buffer.from(await alternate.arrayBuffer()), jpeg);
     assert.equal((await proxy.DELETE(request('alternate'), params)).status, 404);
+    const historic = 'yape~1~' + 'a'.repeat(82);
+    files.push({ id: storedId, name: yapeEvidence.yapeEvidenceFilePrefix(historic) + 'original.jpg' });
+    assert.equal((await proxy.GET(request('alternate'), { params: Promise.resolve({ id: historic }) })).status, 200);
     assert.equal((await proxy.DELETE(request(owner), params)).status, 200);
     assert.deepEqual(deleted, [storedId]);
 });
@@ -540,6 +540,7 @@ test('the service worker leaves private Yape receipts and authenticated GETs out
     });
     for (const request of [
         new Request(`${origin}/api/comprobantes/yape~1~private-photo`),
+        new Request(`${origin}/api/comprobantes/yape~2~private-photo`),
         new Request(`${origin}/api/comprobantes/any-photo`, { headers: { Authorization: 'Bearer session' } }),
     ]) {
         events.fetch({ request, respondWith: () => assert.fail('Private requests should go directly to the network') });

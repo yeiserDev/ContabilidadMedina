@@ -63,7 +63,7 @@ function isImportedExpense(row) {
 }
 
 function isPrivateYapeReceipt(url) {
-    return typeof url === 'string' && /^\/api\/comprobantes\/yape~1~[\w-]+$/.test(url);
+    return typeof url === 'string' && /^\/api\/comprobantes\/yape~[12]~[\w-]+$/.test(url);
 }
 
 function importedExpenseVersions(rows) {

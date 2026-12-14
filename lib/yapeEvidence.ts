@@ -1,8 +1,15 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
+import { createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 
 export const MAX_YAPE_IMAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_YAPE_REQUEST_BYTES = Math.ceil(MAX_YAPE_IMAGE_BYTES / 3) * 4 + 4096;
-export const YAPE_EVIDENCE_PREFIX = "yape~1~";
+const LEGACY_PREFIX = "yape~1~";
+
+export const isYapeEvidenceId = (id: string) => id.startsWith(LEGACY_PREFIX) || id.startsWith("yape~2~");
+export const newYapeEvidenceId = () => "yape~2~" + randomBytes(24).toString("base64url");
+
+export function yapeEvidenceFilePrefix(id: string) {
+  return "yape_receipt_" + createHash("sha256").update(id).digest("hex") + "_";
+}
 
 export function decodeYapeImage(value: unknown) {
   if (typeof value !== "string" || value.length > Math.ceil(MAX_YAPE_IMAGE_BYTES / 3) * 4
@@ -20,17 +27,9 @@ function evidenceKey() {
   return createHmac("sha256", secret).update("conta-medina-yape-evidence-v1").digest();
 }
 
-export function sealYapeEvidence(fileId: string, owner: string) {
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", evidenceKey(), nonce);
-  cipher.setAAD(Buffer.from(owner));
-  const data = Buffer.concat([cipher.update(fileId, "utf8"), cipher.final()]);
-  return YAPE_EVIDENCE_PREFIX + Buffer.concat([nonce, cipher.getAuthTag(), data]).toString("base64url");
-}
-
-export function openYapeEvidence(id: string, owner: string) {
-  if (!id.startsWith(YAPE_EVIDENCE_PREFIX)) return null;
-  const token = id.slice(YAPE_EVIDENCE_PREFIX.length);
+export function openLegacyYapeEvidence(id: string, owner: string) {
+  if (!id.startsWith(LEGACY_PREFIX)) return null;
+  const token = id.slice(LEGACY_PREFIX.length);
   if (!/^[\w-]{40,300}$/.test(token)) return null;
   const bytes = Buffer.from(token, "base64url");
   try {

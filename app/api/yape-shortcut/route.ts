@@ -1,7 +1,7 @@
 import { matchesApplePayKey as matchesStoredKeyHash } from "@/lib/applePay";
 import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
-import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, sealYapeEvidence } from "@/lib/yapeEvidence";
+import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { appendYapeExpenses, selectableYapeCategories } from "@/lib/yapeExpenses";
 import { parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
@@ -92,9 +92,11 @@ export async function POST(request: Request) {
       }
       let result = appendYapeExpenses(ledger, [image ? { ...payment, evidence: { url: imageUrl } } : payment]);
       if (image && result.evidence === "needed") {
-        uploadedId = await uploadImage(image, "image/jpeg", `yape_${payment.date}_${Date.now()}.jpg`);
+        const evidenceId = newYapeEvidenceId();
+        const name = `${yapeEvidenceFilePrefix(evidenceId)}${payment.date}_${Date.now()}.jpg`;
+        uploadedId = await uploadImage(image, "image/jpeg", name, { yapeOwner: key.account });
         discardUpload = true;
-        imageUrl = "/api/comprobantes/" + sealYapeEvidence(uploadedId, key.account);
+        imageUrl = "/api/comprobantes/" + evidenceId;
         result = appendYapeExpenses(ledger, [{ ...payment, evidence: { url: imageUrl } }]);
       }
       if (!result.data) return yapeShortcutReply(result.evidence === "present"
