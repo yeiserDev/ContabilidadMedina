@@ -13,11 +13,13 @@ OUTGOING = (
 )
 TITLE_LINE = r"^\h*[¡!¿?]*\h*(?:[il|]\h*(?=yapeaste|listo))?" + OUTGOING
 DIRECTION = r"(?im)" + TITLE_LINE
-CURRENCY = r"[s5]\h*[/／|\\]\.?"
+CURRENCY = r"(?:[s5]\h*(?:[/／|\\]|[il1](?=\h|\R))\.?|s\.)"
+AMOUNT_VALUE = r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)"
 AMOUNT = (
-    r"(?im)(?:^\h*" + CURRENCY + r"\s*|"
-    + TITLE_LINE + r"[!.\h]*(?:compartir\h*)?\R\s*(?:compartir\h*\R\s*)?)"
-    + r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)(?=\h*(?:\R|$))"
+    r"(?im)(?:^\h*" + CURRENCY + r"\s*|" + TITLE_LINE
+    + r"[!.\h]*(?:compartir\h*)?(?:\R\h*){0,3}(?:compartir\h*(?:\R\h*){1,3})?(?:" + CURRENCY + r"\s*)?)"
+    + AMOUNT_VALUE
+    + r"(?=\h*(?:\R|$)|\h+(?!de\b|(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)\.?\b)\p{L})"
 )
 DATE = (
     r"[0-9]{1,2}(?:\s+(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*"
