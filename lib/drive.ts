@@ -17,8 +17,10 @@ function getOAuthClient() {
   return client;
 }
 
+let driveClient: ReturnType<typeof google.drive> | undefined;
+
 function getDrive() {
-  return google.drive({ version: "v3", auth: getOAuthClient() });
+  return (driveClient ??= google.drive({ version: "v3", auth: getOAuthClient() }));
 }
 
 /** Sube un buffer de imagen a la carpeta configurada y devuelve el fileId. */

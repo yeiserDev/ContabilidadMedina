@@ -167,6 +167,7 @@ function initFirebase() {
         auth.onAuthStateChanged(user => {
             if (currentUser && currentUser.uid !== user?.uid) {
                 currentUser = null;
+                privateReceiptPreviews.clear();
                 document.querySelectorAll('img[data-private-receipt]').forEach(img => img.removeAttribute('src'));
             }
             if (!user) {
@@ -911,6 +912,7 @@ function renderMonthFilter(){
 
 // ====== PRECARGA INTELIGENTE DE COMPROBANTES (0ms de espera) ======
 const preloadedReceiptUrls = new Set();
+const privateReceiptPreviews = new Map();
 
 async function fetchPrivateYapeReceipt(url, user) {
     const load = async refresh => {
@@ -933,7 +935,21 @@ async function fetchPrivateYapeReceipt(url, user) {
     });
 }
 
-function setReceiptImage(img, url) {
+function fetchReceiptPreview(url, user) {
+    const key = user.uid + ':' + url;
+    const cached = privateReceiptPreviews.get(key);
+    if (cached && cached.expires > Date.now()) return cached.request;
+    privateReceiptPreviews.delete(key);
+    const request = fetchPrivateYapeReceipt(url + '?preview=1', user).catch(error => {
+        if (privateReceiptPreviews.get(key)?.request === request) privateReceiptPreviews.delete(key);
+        throw error;
+    });
+    privateReceiptPreviews.set(key, { request, expires: Date.now() + 120000 });
+    if (privateReceiptPreviews.size > 12) privateReceiptPreviews.delete(privateReceiptPreviews.keys().next().value);
+    return request;
+}
+
+function setReceiptImage(img, url, preview = false) {
     delete img.dataset.privateReceipt;
     if (!isPrivateYapeReceipt(url)) {
         img.src = url;
@@ -945,7 +961,8 @@ function setReceiptImage(img, url) {
     const user = currentUser;
     if (!user) return;
     const isCurrent = () => user.uid === currentUser?.uid && img.dataset.privateReceipt === url;
-    fetchPrivateYapeReceipt(url, user).then(src => {
+    const image = preview ? fetchReceiptPreview(url, user) : fetchPrivateYapeReceipt(url, user);
+    image.then(src => {
         if (isCurrent()) img.src = src;
     }).catch(error => {
         if (isCurrent()) {
@@ -1270,7 +1287,7 @@ window.viewRecord = function(type, id) {
                 };
                 imgEl.onclick = () => window.openLightbox(url);
                 multiWrap.appendChild(imgEl);
-                setReceiptImage(imgEl, url);
+                setReceiptImage(imgEl, url, true);
             });
             if (!currentUser && imgs.some(isPrivateYapeReceipt)) {
                 const prompt = document.createElement('p');
@@ -2018,7 +2035,7 @@ function renderPendingImages() {
 
         const img = document.createElement('img');
         img.className = 'evd-img';
-        setReceiptImage(img, data);
+        setReceiptImage(img, data, true);
         img.alt = '';
         wrap.appendChild(img);
 

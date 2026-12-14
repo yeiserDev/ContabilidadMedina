@@ -437,6 +437,7 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const key = `cm_yp1.${account}.${'a'.repeat(43)}`;
     const storedId = 'private-drive-file-id';
     const jpeg = Buffer.from('ffd8ffe000044a46ffd9', 'hex');
+    let driveImage = jpeg;
     let ledger = { yapeShortcutKeys: { [account]: applePay.digest(key) }, categories: ['Comida', 'Otros'] };
     let retryWrite = false;
     let failUpload = false;
@@ -459,7 +460,7 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
         async fetchImage(fileId) {
             assert.equal(fileId, storedId);
             fetchCount++;
-            return { data: jpeg, mimeType: 'image/jpeg' };
+            return { data: driveImage, mimeType: 'image/jpeg' };
         },
         async deleteImage(fileId) { deleted.push(fileId); },
     };
@@ -525,6 +526,7 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal(ledger.expenses.length, 3);
 
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
+        sharp: { default: require('sharp') },
         '@/lib/applePay': applePay,
         '@/lib/drive': drive,
         '@/lib/yapeEvidence': yapeEvidence,
@@ -551,6 +553,19 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal((await proxy.GET(request('reader'), { params: Promise.resolve({ id: historic }) })).status, 200);
     assert.equal((await proxy.DELETE(request('reader'), params)).status, 404);
     assert.equal(yapeShortcut.isAllowedYapeAccount('reader@example.test'), false);
+    const sharp = require('sharp');
+    driveImage = await sharp({ create: { width: 1200, height: 2400, channels: 3, background: '#fff' } }).jpeg().toBuffer();
+    const previewRequest = sub => new Request(`http://localhost${url}?preview=1`, sub ? { headers: { authorization: sub } } : {});
+    assert.equal((await proxy.GET(previewRequest(), params)).status, 401);
+    const preview = await proxy.GET(previewRequest(owner), params);
+    assert.equal(preview.headers.get('Content-Type'), 'image/webp');
+    assert.match(preview.headers.get('Cache-Control'), /private, no-store/);
+    const previewBytes = Buffer.from(await preview.arrayBuffer());
+    assert.ok(previewBytes.length < driveImage.length);
+    const dimensions = await sharp(previewBytes).metadata();
+    assert.deepEqual([dimensions.width, dimensions.height], [480, 960]);
+    const originalPhoto = await proxy.GET(request(owner), params);
+    assert.deepEqual(Buffer.from(await originalPhoto.arrayBuffer()), driveImage);
     assert.equal((await proxy.DELETE(request(owner), params)).status, 200);
     assert.deepEqual(deleted, [storedId]);
 });

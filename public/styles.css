@@ -8057,7 +8057,7 @@ body.modal-open { overflow: hidden; }
 
 
 /* ============================================================
-   FICHA DEL DETALLE — comprobante a todo el ancho (móvil)
+   FICHA DEL DETALLE — datos y comprobante en dos columnas (móvil)
 
    El bloque del método va envuelto en el color de su marca: de un
    vistazo se sabe con qué se pagó sin leer el nombre. La clase la
@@ -8082,6 +8082,12 @@ body.modal-open { overflow: hidden; }
         box-shadow:
             0 4px 14px rgba(20, 20, 19, 0.07),
             inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    #viewRecordModal .vr-has-photos .vr-card {
+        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+        column-gap: 12px;
+        overflow-wrap: anywhere;
     }
 
     [data-theme="dark"] #viewRecordModal .vr-card {
@@ -8149,9 +8155,10 @@ body.modal-open { overflow: hidden; }
     [data-theme="dark"] .vr-pago--efectivo { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); }
 
     #viewRecordModal .vr-card .vr-side {
-        grid-column: 1;
+        grid-column: 2;
+        grid-row: 1 / span 2;
         min-width: 0;
-        margin: 16px 0 0;
+        margin: 0;
         padding: 0;
         border: none;
     }

@@ -2,6 +2,7 @@
 // Hace que <img src> funcione de forma fiable, sin los problemas de los
 // enlaces directos de Drive. Las fileId de Drive son largas e inadivinables.
 import { NextResponse, type NextRequest } from "next/server";
+import sharp from "sharp";
 import { fetchImage, deleteImage, findYapeReceipt } from "@/lib/drive";
 import { verifyEmailUser, type FirebaseToken } from "@/lib/verifyToken";
 import { digest } from "@/lib/applePay";
@@ -11,6 +12,20 @@ import { isAllowedYapeAccount, isAllowedYapeEvidenceAccount } from "@/lib/yapeSh
 export const runtime = "nodejs";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
+
+async function receiptPreview(original: { data: Buffer; mimeType: string }) {
+  try {
+    const data = await sharp(original.data, { limitInputPixels: 30_000_000 })
+      .autoOrient()
+      .resize({ width: 480, height: 1200, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 78, effort: 2 })
+      .toBuffer();
+    if (data.length < original.data.length) return { data, mimeType: "image/webp" };
+  } catch {
+    // Keep image formats that cannot be converted readable in the details view.
+  }
+  return original;
+}
 
 async function resolveYapeFile(id: string, user: FirebaseToken, intent: "view" | "delete") {
   if (!user.sub) return null;
@@ -41,10 +56,15 @@ export async function GET(
       if (!opened) return new NextResponse("No puedes abrir este comprobante con esta cuenta.", { status: 403, headers: privateHeaders });
       fileId = opened;
     }
-    const { data, mimeType } = await fetchImage(fileId);
-    if (privateYape) return new NextResponse(new Uint8Array(data), {
-      headers: { ...privateHeaders, "Content-Type": mimeType, "X-Content-Type-Options": "nosniff" },
-    });
+    const original = await fetchImage(fileId);
+    if (privateYape) {
+      const { data, mimeType } = new URL(_req.url).searchParams.get("preview") === "1"
+        ? await receiptPreview(original) : original;
+      return new NextResponse(new Uint8Array(data), {
+        headers: { ...privateHeaders, "Content-Type": mimeType, "X-Content-Type-Options": "nosniff" },
+      });
+    }
+    const { data, mimeType } = original;
     const etag = `"${id}-${data.length}"`;
     const ifNoneMatch = _req.headers.get("if-none-match");
     if (ifNoneMatch === etag) {
