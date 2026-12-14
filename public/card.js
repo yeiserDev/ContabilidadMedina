@@ -182,8 +182,8 @@
         if ($('mshellHi')) $('mshellHi').textContent = isCard ? 'Tarjeta' : 'Bienvenido';
         if ($('mshellName')) $('mshellName').textContent = isCard ? settings().name : 'Conta Medina';
         try { localStorage.setItem(MODE_KEY, mode); } catch { /* modo privado */ }
+        renderCard();
         if (isCard) {
-            renderCard();
             window.scrollTo({ top: 0 });
             const last = Date.parse(cardSync && cardSync.lastSync) || 0;
             if (currentUser && Date.now() - last > SYNC_EVERY_MS) syncEmails({ silent: true });
@@ -354,8 +354,10 @@
 
     function renderCard() {
         const view = $('cardView');
-        if (!view || !document.body.classList.contains('card-mode')) return;
         const s = settings();
+        const mobileName = $('mobileCreditName');
+        if (mobileName && mobileName.textContent !== s.name) mobileName.textContent = s.name;
+        if (!view || !document.body.classList.contains('card-mode')) return;
         const txns = Array.isArray(cardTxns) ? cardTxns : [];
         const now = today();
         const st = statement(txns, s, now);
@@ -604,6 +606,11 @@
 
     /* ---------- Eventos ---------- */
     document.querySelectorAll(SWITCHES).forEach(b => b.addEventListener('click', () => { cycleOffset = 0; setMode(b.dataset.mode); }));
+    $('mobileCreditCard')?.addEventListener('click', () => {
+        const tab = document.querySelector('.acct-mini [data-mode="tarjeta"]');
+        tab?.click();
+        tab?.focus({ preventScroll: true });
+    });
     $('cardView').addEventListener('click', e => {
         const b = e.target.closest('[data-cc]');
         if (!b || b.disabled) return;

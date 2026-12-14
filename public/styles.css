@@ -9265,26 +9265,62 @@ body.modal-open { overflow: hidden; }
     }
 }
 
-/* Saldo principal de la portada móvil. */
+/* Tarjetas superpuestas de la portada móvil. */
 @media (max-width: 768px) {
+    .mwallet {
+        display: grid;
+        isolation: isolate;
+        margin-bottom: 14px;
+    }
+
+    .mwallet-credit {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        min-height: 90px;
+        margin: 0 6px -38px;
+        padding: 8px 15px 43px;
+        border: 1px solid rgba(255,255,255,.17);
+        border-radius: 22px 22px 14px 14px;
+        background: linear-gradient(112deg, #7d1425, #a31d2c 78%, #741124);
+        box-shadow: 0 4px 12px rgba(95,18,33,.18);
+        color: #fff8f4;
+        font: 650 15px/1.2 var(--font-family);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .mwallet-credit-name {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .mwallet-credit .material-symbols-outlined { width: 22px; font-size: 21px; }
+    .mwallet-credit .mwallet-credit-icon { color: #ffc9c8; }
+    .mwallet-credit:active { background: #841725; }
+    .mwallet-credit:focus-visible { outline: 2px solid #fff7ea; outline-offset: -4px; }
+
     #mcard {
         position: relative;
+        z-index: 1;
         isolation: isolate;
         display: grid;
-        justify-items: center;
-        align-content: center;
-        gap: 16px;
-        min-height: 210px;
-        margin-bottom: 12px;
-        padding: 26px 18px 17px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 15px 8px;
+        min-height: 192px;
+        padding: 12px 17px 13px;
         overflow: hidden;
-        border-radius: 28px;
-        color: #fffaf5;
+        border: 1px solid rgba(245,217,191,.23);
+        border-radius: 22px;
+        color: #fff9f2;
         background:
-            radial-gradient(ellipse at 86% 116%, #147b70 0%, transparent 65%),
-            radial-gradient(ellipse at 4% 110%, #346356 0%, transparent 52%),
-            linear-gradient(150deg, #182421 12%, #15332e 67%, #0e443c);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 12px 22px -15px rgba(15,59,49,.65);
+            radial-gradient(ellipse at 108% 110%, #784527, transparent 67%),
+            linear-gradient(140deg, #252321 10%, #33302c 100%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 11px 19px -12px rgba(32,21,13,.66);
         font-family: var(--font-family);
     }
 
@@ -9292,18 +9328,24 @@ body.modal-open { overflow: hidden; }
         content: '';
         position: absolute;
         z-index: -1;
-        width: 310px;
-        height: 220px;
-        right: -114px;
-        bottom: -177px;
-        transform: rotate(-23deg);
-        border: 1px solid rgba(248,236,213,.24);
-        border-radius: 54px;
-        box-shadow: 0 0 0 13px rgba(245,227,198,.07), 0 0 0 26px rgba(245,227,198,.045);
+        right: -87px;
+        bottom: -89px;
+        width: 224px;
+        aspect-ratio: 1;
+        border: 1px solid rgba(246,184,134,.32);
+        border-radius: 50%;
+        box-shadow: 0 0 0 13px rgba(246,184,134,.10), 0 0 0 26px rgba(246,184,134,.05);
         pointer-events: none;
     }
 
+    #mcard .mcard-brand {
+        color: #f2e5da;
+        font-size: 15px;
+        letter-spacing: -.015em;
+    }
+
     #mcard .mcard-bal {
+        grid-column: 1 / -1;
         position: relative;
         min-width: 0;
         max-width: 100%;
@@ -9312,8 +9354,8 @@ body.modal-open { overflow: hidden; }
     #mcard .bal-pill {
         display: flex !important;
         flex-direction: column;
-        align-items: center;
-        gap: 8px;
+        align-items: flex-start;
+        gap: 4px;
         min-width: 0 !important;
         width: auto !important;
         padding: 0 !important;
@@ -9324,21 +9366,21 @@ body.modal-open { overflow: hidden; }
 
     #mcard .bal-label {
         display: block !important;
-        font-size: 15px;
+        font-size: 13px;
         font-weight: 600;
         letter-spacing: 0;
         text-transform: none;
-        color: #d7ece4;
+        color: #e6cdc0;
     }
 
     #mcard .bal-val {
         display: block;
-        font-size: clamp(34px, 12vw, 68px);
+        font-size: clamp(34px, 11vw, 58px);
         font-weight: 600;
         line-height: 1.05;
         letter-spacing: -.055em;
         font-variant-numeric: tabular-nums;
-        text-align: center;
+        text-align: left;
         text-shadow: none;
         color: #fffaf5;
         overflow-wrap: anywhere;
@@ -9359,10 +9401,10 @@ body.modal-open { overflow: hidden; }
         content: '••••';
         position: absolute;
         inset: auto 0 0;
-        font-size: clamp(34px, 12vw, 68px);
+        font-size: clamp(34px, 11vw, 58px);
         line-height: 1.05;
         letter-spacing: .1em;
-        text-align: center;
+        text-align: left;
         pointer-events: none;
     }
 
@@ -9371,17 +9413,19 @@ body.modal-open { overflow: hidden; }
         align-items: center;
         justify-content: center;
         min-height: 44px;
-        border: 1px solid rgba(243,255,247,.24);
+        border: 1px solid rgba(255,237,221,.24);
         border-radius: 999px;
-        background: rgba(9,37,32,.54);
+        background: rgba(32,23,18,.42);
         color: #fff6eb;
         cursor: pointer;
         transition: background-color .18s ease;
     }
 
-    #mcard .mcard-ic { position: absolute; top: 13px; right: 13px; width: 44px; }
+    #mcard .mcard-ic { grid-column: 2; grid-row: 1; width: 44px; }
     #mcard .mcard-ic .material-symbols-outlined { font-size: 20px; }
     #mcard .mcard-cycle {
+        grid-column: 1 / -1;
+        justify-self: start;
         max-width: 100%;
         gap: 8px;
         padding: 7px 12px;
@@ -9389,7 +9433,7 @@ body.modal-open { overflow: hidden; }
         text-align: left;
     }
     #mcard .mcard-cycle .material-symbols-outlined { flex: none; font-size: 17px; color: #f8cbab; }
-    #mcard :is(.mcard-ic, .mcard-cycle):active { background: #234b42; }
+    #mcard :is(.mcard-ic, .mcard-cycle):active { background: #664632; }
     #mcard :is(.mcard-ic, .mcard-cycle):focus-visible { outline: 2px solid #ffd0ad; outline-offset: 2px; }
     [data-theme="dark"] #mcard { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 22px -15px #000; }
 
