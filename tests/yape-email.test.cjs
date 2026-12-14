@@ -616,6 +616,29 @@ test('the service worker leaves private Yape receipts and authenticated GETs out
     assert.ok(fs.readFileSync('public/sw.js', 'utf8').includes(appScript));
 });
 
+test('recent visible private receipts are prefetched once and reused when the detail opens', async () => {
+    const source = fs.readFileSync('public/app.js', 'utf8');
+    const calls = [];
+    const user = { uid: 'signed-in-user' };
+    const url = i => `/api/comprobantes/yape~2~receipt-${i}`;
+    const expenses = [{ imageUrls: [url(1), url(2), url(3), url(4)] }];
+    const context = vm.createContext({
+        window: {}, currentUser: user, expenses,
+        document: { visibilityState: 'visible' },
+        dayExps: () => expenses,
+        isPrivateYapeReceipt: value => value?.startsWith('/api/comprobantes/yape~'),
+        requestIdleCallback: callback => callback(),
+    });
+    vm.runInContext(source.slice(source.indexOf('const preloadedReceiptUrls'), source.indexOf('// ====== DAILY VIEW ======')), context);
+    context.fetchPrivateYapeReceipt = async (preview, account) => { calls.push([preview, account.uid]); return 'preview'; };
+    context.window.preloadRecentReceipts(['2026-12-14']);
+    assert.equal(await context.fetchReceiptPreview(url(1), user), 'preview');
+    assert.deepEqual(calls, [1, 2, 3].map(i => [url(i) + '?preview=1', user.uid]));
+    context.currentUser = null;
+    context.window.preloadRecentReceipts(['2026-12-14']);
+    assert.equal(calls.length, 3);
+});
+
 test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {
     const variables = {
         YAPE_EMAIL_SYNC_ENABLED: 'false',

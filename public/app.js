@@ -910,7 +910,7 @@ function renderMonthFilter(){
     if(mobSel) mobSel.value = newVal;
 }
 
-// ====== PRECARGA INTELIGENTE DE COMPROBANTES (0ms de espera) ======
+// ====== PRECARGA DE COMPROBANTES ======
 const preloadedReceiptUrls = new Set();
 const privateReceiptPreviews = new Map();
 
@@ -985,10 +985,14 @@ window.preloadExpenseReceipts = function(expId) {
     const exp = expenses.find(e => e.id === expId);
     if (!exp) return;
     const imgs = exp.imageUrls || (exp.imageUrl ? [exp.imageUrl] : []);
-    imgs.forEach(u => window.preloadSingleUrl(u));
+    const user = currentUser;
+    imgs.forEach(url => {
+        if (user && isPrivateYapeReceipt(url)) fetchReceiptPreview(url, user).catch(() => {});
+        else window.preloadSingleUrl(url);
+    });
 };
 
-window.preloadRecentReceipts = function() {
+window.preloadRecentReceipts = function(visibleDates) {
     if (!expenses || !expenses.length) return;
     const urls = [];
     for (let i = 0; i < expenses.length && urls.length < 25; i++) {
@@ -1002,8 +1006,15 @@ window.preloadRecentReceipts = function() {
         ? (cb) => requestIdleCallback(cb, { timeout: 1500 })
         : (cb) => setTimeout(cb, 400);
 
+    const user = currentUser;
+    const recentPreviews = user ? [...new Set(visibleDates.slice(0, 3).flatMap(date =>
+        dayExps(date).flatMap(exp => exp.imageUrls || (exp.imageUrl ? [exp.imageUrl] : []))
+    ).filter(isPrivateYapeReceipt))].slice(0, 3) : [];
     schedule(() => {
         urls.forEach(u => window.preloadSingleUrl(u));
+        if (user && currentUser?.uid === user.uid && document.visibilityState === 'visible') {
+            recentPreviews.forEach(url => fetchReceiptPreview(url, user).catch(() => {}));
+        }
     });
 };
 
@@ -1062,7 +1073,7 @@ function renderDaily(){
         }
         h+='</div>';card.innerHTML=h;container.insertBefore(card,empty);
     });
-    window.preloadRecentReceipts();
+    window.preloadRecentReceipts(dates);
 }
 // ====== MENÚ DE FILA ======
 // Antes cada fila llevaba tres botones diminutos: en escritorio aparecían al

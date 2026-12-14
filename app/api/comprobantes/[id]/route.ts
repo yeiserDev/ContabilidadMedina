@@ -12,6 +12,7 @@ import { isAllowedYapeAccount, isAllowedYapeEvidenceAccount } from "@/lib/yapeSh
 export const runtime = "nodejs";
 
 const privateHeaders = { "Cache-Control": "private, no-store" };
+const receiptPreviews = new WeakMap<Buffer, ReturnType<typeof receiptPreview>>();
 
 async function receiptPreview(original: { data: Buffer; mimeType: string }) {
   try {
@@ -25,6 +26,14 @@ async function receiptPreview(original: { data: Buffer; mimeType: string }) {
     // Keep image formats that cannot be converted readable in the details view.
   }
   return original;
+}
+
+function getReceiptPreview(original: Parameters<typeof receiptPreview>[0]) {
+  const cached = receiptPreviews.get(original.data);
+  if (cached) return cached;
+  const preview = receiptPreview(original);
+  receiptPreviews.set(original.data, preview);
+  return preview;
 }
 
 async function resolveYapeFile(id: string, user: FirebaseToken, intent: "view" | "delete") {
@@ -59,7 +68,7 @@ export async function GET(
     const original = await fetchImage(fileId);
     if (privateYape) {
       const { data, mimeType } = new URL(_req.url).searchParams.get("preview") === "1"
-        ? await receiptPreview(original) : original;
+        ? await getReceiptPreview(original) : original;
       return new NextResponse(new Uint8Array(data), {
         headers: { ...privateHeaders, "Content-Type": mimeType, "X-Content-Type-Options": "nosniff" },
       });
