@@ -29,12 +29,16 @@ RECIPIENT = (
 )
 END_OF_NOTE = r"(?:c[oóö0]dig[oóö0]\h+de\h+seguridad|datos\h+de\h+la\h+transacci[oó0]n)\b"
 SHARE_LABEL = r"[^\p{L}\p{N}\r\n]*compart[ií][rø]\b"
+NOTE_TAIL = (
+    r"(?:\h*\R\h*(?!(?:" + END_OF_NOTE + r"|" + SHARE_LABEL + r"))"
+    + r"(?=[^\r\n]*[\p{L}\p{So}])[^\r\n]{1,100}?){0,2}"
+)
 NOTE = (
     r"(?im)(?<![\p{L}\p{N}])" + DATE + r"[^\r\n]{0,45}\R(?:\h*\R)*"
     + r"(?:\h*(?:[^\p{L}\p{N}\r\n]*|[oO]\h+)[0-9]{1,2}:[0-9]{2}\h*(?:[ap]\.?\h*m\.?)?\h*\R(?:\h*\R)*)?"
     + r"\h*(?!(?:" + END_OF_NOTE + r"|" + SHARE_LABEL + r"))"
     + r"(?!(?:[^\p{L}\p{N}\r\n]*|[oO]\h+)[0-9]{1,2}:[0-9]{2})"
-    + r"(?:[▤☰■●]\h*|(?:mensaje|nota)\h*:\h*)?([^\r\n]{1,160}?)\h*\R(?:\h*\R)*"
+    + r"(?:[▤☰■●]\h*|(?:mensaje|nota)\h*:\h*)?([^\r\n]{1,160}?" + NOTE_TAIL + r")\h*\R(?:\h*\R)*"
     + r"(?=(?:\h*" + SHARE_LABEL + r"\h*\R(?:\h*\R)*)?\h*" + END_OF_NOTE + ")"
 )
 OPERATION_LABEL = r"\boperaci[oó06]n\b"
