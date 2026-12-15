@@ -7912,10 +7912,10 @@ body.modal-open { overflow: hidden; }
     }
 
     #viewRecordModal .vr-has-photos .vr-card {
-        grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+        /* Los datos fijan el alto. La foto se adapta a la columna completa. */
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-rows: auto auto auto;
-        column-gap: 12px;
-        padding: 14px 10px 14px 14px;
+        column-gap: 14px;
         overflow-wrap: anywhere;
     }
     #viewRecordModal .vr-has-photos .vr-card .vr-side { display: contents; }
@@ -7923,10 +7923,13 @@ body.modal-open { overflow: hidden; }
         grid-area: 1 / 1;
         min-width: 0;
     }
-    #viewRecordModal .vr-has-photos .vr-card .vr-row { align-self: stretch; }
-    #viewRecordModal .vr-has-photos .vr-row .vr-field { flex: none; }
-    #viewRecordModal .vr-has-photos .vr-card .vr-sep { align-self: end; }
-    #viewRecordModal .vr-has-photos .vr-card #viewRecordImgLabel,
+    #viewRecordModal .vr-has-photos .vr-card #viewRecordImgLabel {
+        grid-area: 1 / 2;
+        align-self: center;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
     #viewRecordModal .vr-has-photos .vr-photo-hint { display: none; }
 
     [data-theme="dark"] #viewRecordModal .vr-card {
@@ -8016,31 +8019,32 @@ body.modal-open { overflow: hidden; }
     }
     #viewRecordModal .vr-has-photos .vr-pago .vr-label { color: var(--slate-gray); }
 
-    /* La imagen ocupa las tres filas. Su proporción determina el alto
-       hasta el límite de la pantalla, sin recortar ni generar scroll. */
+    #viewRecordModal .vr-card #viewRecordImgLabel {
+        margin-bottom: 8px !important;
+        font-size: 9px !important;
+        letter-spacing: 0.07em !important;
+        white-space: nowrap;
+    }
+
     #viewRecordModal .vr-card .vr-photos {
-        grid-area: 1 / 2 / 4 / 3;
+        grid-area: 2 / 2 / 4 / 3;
         align-self: stretch;
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
         grid-auto-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         gap: 6px;
+        contain: size;
         min-height: 0;
+        max-height: 320px;
         padding: 0;
         overflow: visible;
         scroll-snap-type: none;
     }
-    #viewRecordModal .vr-card .vr-photos:has(.vr-photo + .vr-photo) {
-        contain: size;
-        min-height: min(44dvh, 360px);
-    }
+    #viewRecordModal .vr-card .vr-photos:has(p) { contain: none; }
     #viewRecordModal .vr-card .vr-photo {
         display: block;
         width: 100%;
-        height: auto;
-        max-height: min(44vh, 360px);
-        max-height: min(44dvh, 360px);
-        align-self: center;
+        height: 100%;
         min-width: 0;
         min-height: 0;
         object-fit: contain;
@@ -8051,10 +8055,6 @@ body.modal-open { overflow: hidden; }
         filter: drop-shadow(0 2px 4px rgba(20, 20, 19, .12));
     }
 
-
-    #viewRecordModal .vr-card .vr-photos:has(.vr-photo + .vr-photo) .vr-photo {
-        height: 100%;
-    }
 
     #lightboxModal.active {
         align-items: stretch;
