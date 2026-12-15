@@ -7231,6 +7231,8 @@ body.modal-open { overflow: hidden; }
         bottom: 0;
         z-index: 1200;
         width: min(93vw, 440px);
+        border-radius: 26px 0 0 26px;
+        overflow: hidden;
         background: var(--canvas-cream);
         box-shadow: -18px 0 44px rgba(20, 20, 19, 0.20);
         transform: translateX(100%);
@@ -9259,7 +9261,26 @@ body.modal-open { overflow: hidden; }
             }
             34% { clip-path: inset(64% 0 2% 37% round 48% 48% 9% 48%); }
             78% { clip-path: inset(2% 0 0 0 round 52px 20px 0 28px); }
-            to { clip-path: inset(0 round 0); }
+            to { clip-path: inset(0 round 26px 0 0 26px); }
+        }
+        /* Mantener el panel en su sitio sólo mientras se recoge la gota. */
+        @keyframes history-hold {
+            from, to { transform: none; }
+        }
+        body.history-return .mhist {
+            transition: none;
+            pointer-events: none;
+            animation: history-unfold 390ms cubic-bezier(.22,.7,.25,1) reverse both,
+                       history-hold 390ms both;
+        }
+        body.history-return .mhist-ov { transition: opacity 360ms ease-in; }
+        body.history-return #bottomNav {
+            z-index: 1201;
+            transition: none;
+            animation: var(--nav-entry, none), history-merge 170ms ease-out 220ms reverse both;
+        }
+        body.history-return #bottomNav .bnav-history {
+            animation: history-bead 170ms ease-in 220ms reverse both;
         }
         body.history-rain #bottomNav {
             z-index: 1201;

@@ -206,15 +206,20 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
-        function abrir(si, desde) {
+        function abrir(si, desde, gesto) {
             if (si && !MQ.matches) return;
-            if (si && flecha && desde === flecha) {
+            var volver = !si && !gesto && flecha && MQ.matches && panel.classList.contains('is-open')
+                && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+            // Reiniciar los mismos fotogramas antes de medir el destino.
+            document.body.classList.remove('history-return', 'history-rain');
+            if (volver || (si && flecha && desde === flecha)) {
                 // Medir antes de abrir, incluso con la barra centrada y el área segura de iOS.
                 var boton = flecha.getBoundingClientRect();
                 panel.style.setProperty('--drop-right', (window.innerWidth - boton.right) + 'px');
                 panel.style.setProperty('--drop-bottom', (window.innerHeight - boton.bottom) + 'px');
                 panel.style.setProperty('--drop-size', boton.width + 'px');
             }
+            if (volver) document.body.classList.add('history-return');
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);
@@ -236,6 +241,12 @@
 
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
             if (!e.matches && panel.classList.contains('is-open')) abrir(false);
+        });
+
+        panel.addEventListener('animationend', function (e) {
+            if (e.target === panel && e.animationName === 'history-unfold' && !panel.classList.contains('is-open')) {
+                document.body.classList.remove('history-return');
+            }
         });
 
         /* ---- El buscador de la cabecera ----
@@ -380,7 +391,7 @@
             velo.classList.remove('is-drag');
             panel.style.transform = '';
             velo.style.opacity = '';
-            abrir(quedaAbierto);
+            abrir(quedaAbierto, null, true);
         }
 
         document.addEventListener('touchend', soltar, { passive: true });
