@@ -297,6 +297,26 @@ const bcpTransfer = 'BCP\n¡Operación exitosa!\nS/ 50.00\nSábado 12 Diciembre 
 const bcpOwn = 'Detalle de movimiento\nTransferencia entre mis\ncuentas BCP\nMonto recibido\nS/ 1,200.00\nDomingo, 13 diciembre 2026\nCanal Banca Móvil BCP\nNúmero de operación\n00234567';
 const bcpCharge = 'APPLE.COM/BILL\nMonto enviado\nS/ 12.20\nDomingo, 13 diciembre 2026\nNémero de operaciön\n00012345';
 
+test('BCP recognizes the transfer confirmation screen without a readable logo or commission', () => {
+    const screen = [
+        '¡Transferencia exitosa!', 'S/ 1,200.00', 'Martes, 15 Diciembre 2026 - 04:46 p.m.',
+        'Descargar Compartir', 'Desde', 'Cuenta origen', '**** 1111',
+        'Enviado a', 'Cuenta de viaje', '**** 2222', 'Número de operación', '00123456',
+        'Realizar otra transferencia', 'Ir al inicio',
+    ].join('\n');
+    const parse = bcpText => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category: 'Viajes' });
+    assert.deepEqual(parse(screen).payment, {
+        amount: 1200, date: '2026-12-15', operationId: '00123456', recipient: 'Cuenta de viaje',
+        category: 'Viajes', bank: 'bcp',
+    });
+    assert.equal(parse(screen.replace('Enviado a\n', 'Enviado a ')).payment.recipient, 'Cuenta de viaje');
+    for (const field of ['exitosa', 'Desde', 'Enviado a', '00123456']) {
+        assert.ok(parse(screen.replace(field, '')).error);
+    }
+    assert.ok(parse(screen.replace('S/', 'US$')).error);
+    assert.ok(parse(screen.replace('S/', 'Monto recibido\nS/')).error);
+});
+
 test('BCP accepts completed outgoing transfers and intentional expenses from transfers between own accounts', () => {
     const parse = (bcpText, category = 'Petróleo') => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category });
     assert.deepEqual(parse(bcpTransfer).payment, {

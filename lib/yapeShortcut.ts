@@ -107,7 +107,9 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const own = /transferencia\s+entre\s+mis\s+cuentas\s+bcp\b/i.exec(text);
   const success = /operaci[oóöå06]n\s+exitosa\b/i.exec(text);
   const bankFound = /\bbcp\b/i.test(text) || (/^\s*desde\b/im.test(text) && /\bcomisi[oóöå0]n\b/i.test(text));
-  const sent = bankFound && /\benviado\s+a\b/i.test(text) ? success : null;
+  // The BCP confirmation screen can omit both the bank logo and the commission.
+  const transfer = /\bdesde\b/i.test(text) ? /transferencia\s+exitosa\b/i.exec(text) : null;
+  const sent = /\benviado\s+a\b/i.test(text) ? transfer ?? (bankFound ? success : null) : null;
   const charged = /\bmonto\s+enviado\b/i.exec(text);
   // The logo can be invisible to OCR. The charge format has a merchant immediately above this label.
   const merchant = charged && text.slice(0, charged.index).trimEnd().split(/\r?\n/).at(-1)
@@ -133,9 +135,11 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const candidates = operationLines.map(line => line.replace(/[ \t]/g, "")).filter(line => /^\d{5,30}$/.test(line));
   const first = operationLines[0]?.replace(/[ \t]/g, "");
   const operation = first && /^\d{5,30}$/.test(first) ? first : candidates.length === 1 ? candidates[0] : "";
-  const beneficiary = /\benviado[ \t]+a[ \t]+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
+  const beneficiary = /\benviado\s+a\s+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
+  const name = beneficiary?.trim();
+  const destination = name && !/^(?:n[uúüé]mero de operaci[oóöå06]n|desde|comisi[oóöå0]n)$/i.test(name) ? name : "Transferencia BCP";
   const recipient = own ? "Transferencia entre mis cuentas BCP"
-    : sent ? beneficiary?.trim() || "Transferencia BCP" : merchant || "Cargo BCP";
+    : sent ? destination : merchant || "Cargo BCP";
   const receipt = validReceipt(amount, recipient, date.date, operation);
   return "error" in receipt ? receipt : { payment: { ...receipt.payment, bank: "bcp", category: fields.category } };
 }
