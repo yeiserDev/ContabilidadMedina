@@ -92,3 +92,8 @@ misma hora, importe y comercio de la misma cuenta. Si cambias o desactivas la
 clave desde Conta Medina, la clave anterior deja de aceptar pagos.
 
 [Activador de Wallet en Atajos](https://support.apple.com/es-us/guide/shortcuts/apd65c67538a/ios) · [Solicitudes HTTP desde Atajos](https://support.apple.com/en-lamr/guide/shortcuts/apd58d46713f/ios)
+
+## 5. Tarjeta de crédito (lectura de correos de Scotiabank)
+
+Ver [`docs/tarjeta-correos.md`](docs/tarjeta-correos.md): activar la API de Gmail, generar
+`GMAIL_REFRESH_TOKEN` con el scope `gmail.readonly` y definir `CARD_ALLOWED_EMAILS`.
