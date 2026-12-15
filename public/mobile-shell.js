@@ -208,6 +208,13 @@
 
         function abrir(si, desde) {
             if (si && !MQ.matches) return;
+            if (si && flecha && desde === flecha) {
+                // Medir antes de abrir, incluso con la barra centrada y el área segura de iOS.
+                var boton = flecha.getBoundingClientRect();
+                panel.style.setProperty('--drop-right', (window.innerWidth - boton.right) + 'px');
+                panel.style.setProperty('--drop-bottom', (window.innerHeight - boton.bottom) + 'px');
+                panel.style.setProperty('--drop-size', boton.width + 'px');
+            }
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);

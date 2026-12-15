@@ -4250,9 +4250,10 @@ select:focus-visible {
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
     .bottom-nav {
-        animation: bnavSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        --nav-entry: bnavSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: var(--nav-entry);
     }
 }
 
@@ -7294,7 +7295,7 @@ body.modal-open { overflow: hidden; }
 
     /* Con el panel abierto la barra inferior estorba: sus botones abren
        modales sobre un panel que ya ocupa la pantalla. */
-    body.is-mhist-open .bottom-nav { opacity: 0; pointer-events: none; }
+    body.is-mhist-open #bottomNav { opacity: 0; pointer-events: none; }
     .bottom-nav { transition: opacity 150ms ease-out; }
 }
 
@@ -9245,49 +9246,37 @@ body.modal-open { overflow: hidden; }
     #bottomNav .bnav-history .bnav-icon svg { width: 27px; height: 27px; stroke-width: 2.25; }
     #bottomNav .bnav-history:active { transform: scale(.92); }
     @media (prefers-reduced-motion: no-preference) {
-        /* La gota acompaña la entrada del panel sin retrasar el historial. */
+        /* La flecha se funde con la gota. El contenido conserva su escala. */
+        body.history-rain .mhist.is-open {
+            transition: none;
+            animation: history-unfold 390ms cubic-bezier(.22,.7,.25,1);
+        }
+        @keyframes history-unfold {
+            from {
+                clip-path: inset(calc(100% - var(--drop-bottom) - var(--drop-size))
+                    var(--drop-right) var(--drop-bottom)
+                    calc(100% - var(--drop-right) - var(--drop-size)) round 50%);
+            }
+            34% { clip-path: inset(64% 0 2% 37% round 48% 48% 9% 48%); }
+            78% { clip-path: inset(2% 0 0 0 round 52px 20px 0 28px); }
+            to { clip-path: inset(0 round 0); }
+        }
         body.history-rain #bottomNav {
             z-index: 1201;
-            opacity: 1;
             transition: none;
+            animation: var(--nav-entry, none), history-merge 170ms ease-out both;
         }
         body.history-rain .bnav-actions { visibility: hidden; }
         body.history-rain #bottomNav .bnav-history {
-            position: relative;
-            background: none;
-            border-color: transparent;
-            box-shadow: none;
+            animation: history-bead 170ms ease-in;
         }
-        body.history-rain .bnav-history::before,
-        body.history-rain .bnav-history::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
+        @keyframes history-merge {
+            0%, 30% { opacity: 1; }
+            to { opacity: 0; }
         }
-        body.history-rain .bnav-history::before {
-            background: var(--signal-orange);
-            animation: history-drop 235ms ease-in both;
-        }
-        body.history-rain .bnav-history::after {
-            border: 2px solid var(--signal-orange);
-            animation: history-ripple 260ms 190ms ease-out both;
-        }
-        body.history-rain .bnav-history .bnav-icon {
-            animation: history-arrow 145ms ease-out both;
-        }
-        @keyframes history-arrow {
-            to { transform: translateX(7px) scale(.7); opacity: 0; }
-        }
-        @keyframes history-drop {
-            0% { transform: translateY(0) scale(1); }
-            58% { transform: translateY(-19px) rotate(45deg) scale(.4); border-radius: 8% 50% 50%; }
-            90% { transform: translateY(1px) scale(.21,.32); opacity: 1; }
-            100% { transform: translateY(6px) scale(.4,.08); opacity: 0; }
-        }
-        @keyframes history-ripple {
-            from { transform: translateY(6px) scale(.2,.08); opacity: .8; }
-            to { transform: translateY(6px) scale(1.5,.55); opacity: 0; }
+        @keyframes history-bead {
+            from { transform: scale(1); }
+            to { transform: translate(-22px,-34px) scale(.35); border-bottom-right-radius: 8%; }
         }
     }
     #bottomNav::before, #bottomNav::after { content: none; }
