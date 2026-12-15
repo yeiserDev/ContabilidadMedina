@@ -9769,7 +9769,7 @@ body.modal-open { overflow: hidden; }
         background: linear-gradient(112deg, #fffcf8, #ffe8d5);
         box-shadow: inset 0 0 0 1px #d5752514;
     }
-    .yei-day::before, .yei-avatar {
+    .yei-day::before, #yeiReact {
         content: '';
         position: absolute;
         z-index: -1;
@@ -9779,6 +9779,21 @@ body.modal-open { overflow: hidden; }
         max-width: 150px;
         height: 100%;
     }
+    #yeiReact {
+        z-index: 0;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        transform-origin: 50% 85%;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    #yeiReact:focus-visible { outline: 2px solid var(--signal-orange); outline-offset: -4px; border-radius: 22px; }
+    #yeiReact:active { filter: brightness(.95); }
+    .yei-avatar { position: absolute; inset: 0; }
+    /* Dejar el torso por debajo del borde al saltar o inclinarse. */
+    .yei-avatar:not(.yei-rest) { bottom: -10%; }
     .yei-day::before {
         width: 34%;
         max-width: 130px;
@@ -9792,7 +9807,7 @@ body.modal-open { overflow: hidden; }
     }
     .yei-rest { background: url('yei-descanso.webp') center / contain no-repeat; }
     .yei-happy, .yei-worried {
-        background: url('yei-activo.webp') center top / auto 132% no-repeat;
+        background: url('yei-activo.webp') center top / auto 120% no-repeat;
     }
     .yei-day.is-worried { --yei-halo: rgba(226, 69, 44, .16); }
     .yei-worried { background-image: url('yei-preocupado.webp'); }
@@ -9828,7 +9843,7 @@ body.modal-open { overflow: hidden; }
             top: 0;
             left: 50%;
             transform: translateX(-50%);
-            height: 132%;
+            height: 120%;
             width: auto;
             max-width: none;
         }
@@ -9847,6 +9862,70 @@ body.modal-open { overflow: hidden; }
             22.65%, 22.95%, 61.65%, 61.95%, 90.65%, 90.95% { clip-path: inset(0) fill-box; opacity: 1; }
         }
         .yei-day::before { transition: background-color 350ms ease, box-shadow 350ms ease; }
+        #yeiReact.reacting { animation: yei-rock 1100ms ease-in-out; }
+        .has-expenses #yeiReact.reacting { animation: yei-cheer 820ms ease-in-out; }
+        .is-worried #yeiReact.reacting { animation: yei-shake 780ms ease-in-out; }
+        #yeiReact.reacting::before, #yeiReact.reacting::after {
+            content: 'z';
+            position: absolute;
+            z-index: 1;
+            top: 24%;
+            left: 17%;
+            color: #426283;
+            font: 800 16px/1 system-ui, sans-serif;
+            text-shadow: 0 1px 2px #fff9;
+            opacity: 0;
+            animation: yei-doze 800ms ease-out;
+        }
+        #yeiReact.reacting::after { left: 23%; animation-delay: 220ms; }
+        .has-expenses #yeiReact.reacting::before, .has-expenses #yeiReact.reacting::after {
+            content: '✦';
+            color: #ec7807;
+            font-size: 21px;
+            animation: yei-spark 590ms 80ms ease-out;
+        }
+        .has-expenses #yeiReact.reacting::after { left: 73%; top: 14%; animation-delay: 180ms; }
+        .is-worried #yeiReact.reacting::before { content: none; }
+        .is-worried #yeiReact.reacting::after {
+            content: '';
+            left: 68%;
+            top: 21%;
+            width: 9px;
+            height: 9px;
+            border-radius: 2px 60% 60%;
+            background: #48a4d7;
+            box-shadow: inset 2px 1px 2px #a1e5fb;
+            animation: yei-sweat 630ms 80ms ease-in;
+        }
+        @keyframes yei-rock {
+            30% { transform: rotate(-5deg) translateY(2px); }
+            68% { transform: rotate(3deg); }
+        }
+        @keyframes yei-cheer {
+            16% { transform: scale(1.03,.92); }
+            38% { transform: rotate(-6deg) translateY(-2px); }
+            56% { transform: scale(1.01,.96); }
+            76% { transform: rotate(3deg) translateY(-1px); }
+        }
+        @keyframes yei-shake {
+            14%, 42% { transform: rotate(-4deg); }
+            28%, 56% { transform: rotate(4deg); }
+            76% { transform: rotate(-1deg); }
+        }
+        @keyframes yei-doze {
+            25%, 70% { opacity: 1; }
+            to { transform: translate(-12px,-23px) scale(1.3); }
+        }
+        @keyframes yei-spark {
+            from { transform: scale(.2); }
+            38% { opacity: 1; transform: translateY(-5px) scale(1.2); }
+            to { transform: translateY(-14px) rotate(40deg) scale(.6); }
+        }
+        @keyframes yei-sweat {
+            from { transform: rotate(45deg) scale(.2); }
+            32%, 72% { opacity: 1; }
+            to { transform: translateY(24px) rotate(45deg); }
+        }
     }
     #yeiLimit {
         font: inherit;

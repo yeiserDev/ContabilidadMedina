@@ -456,6 +456,18 @@ function renderAnnualSummary() {
 document.getElementById('summaryYear').addEventListener('change', renderAnnualSummary);
 
 let yeiMidnight;
+const yeiReact = document.getElementById('yeiReact');
+yeiReact.addEventListener('click', () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (yeiReact.classList.contains('reacting')) {
+        yeiReact.classList.remove('reacting');
+        void yeiReact.offsetWidth;
+    }
+    yeiReact.classList.add('reacting');
+});
+yeiReact.addEventListener('animationend', event => {
+    if (event.target === yeiReact && !event.pseudoElement) yeiReact.classList.remove('reacting');
+});
 const yeiLimitButton = document.getElementById('yeiLimit');
 const yeiLimitKey = 'ct_yei_daily_limit_cents';
 let yeiLimit = 3000;
@@ -489,6 +501,10 @@ function renderPersonalDay() {
         : items.length === 1 ? '1 gasto' : items.length + ' gastos';
     yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
     yeiLimitButton.setAttribute('aria-label', 'Cambiar límite diario de ' + money(yeiLimit / 100));
+    if (card.classList.contains('has-expenses') !== (cents > 0) ||
+        card.classList.contains('is-worried') !== (cents >= yeiLimit)) {
+        yeiReact.classList.remove('reacting');
+    }
     card.classList.toggle('has-expenses', cents > 0);
     card.classList.toggle('is-worried', cents >= yeiLimit);
     card.setAttribute('aria-label', cents >= yeiLimit ? 'Gastos personales de hoy, límite alcanzado' : 'Gastos personales de hoy');

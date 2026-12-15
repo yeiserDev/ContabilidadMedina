@@ -23,7 +23,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=112">
+    <link rel="stylesheet" href="styles.css?v=113">
     <link rel="stylesheet" href="receipt-scan.css?v=3">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -401,28 +401,30 @@
             </section>
 
             <section class="yei-day" id="yeiDay" aria-label="Gastos personales de hoy" hidden>
-                <span class="yei-avatar yei-rest" aria-hidden="true"></span>
-                <span class="yei-avatar yei-happy" aria-hidden="true">
-                    <svg viewBox="0 0 420 420" focusable="false">
-                        <defs>
-                            <linearGradient id="yeiLid" x2="0" y2="1">
-                                <stop stop-color="#dd9062"/><stop offset=".65" stop-color="#ffbd89"/><stop offset="1" stop-color="#ee9b71"/>
-                            </linearGradient>
-                        </defs>
-                        <g transform="rotate(-8 216 99)">
-                            <path fill="url(#yeiLid)" d="M180 107Q178 86 194 86Q209 86 209 107Q196 112 180 107M226 107Q224 86 238 86Q252 86 252 107Q240 111 226 107"/>
-                            <path d="M184 100Q194 107 205 100M230 100Q238 106 248 100"/>
-                        </g>
-                    </svg>
-                </span>
-                <span class="yei-avatar yei-worried" aria-hidden="true">
-                    <svg viewBox="0 0 420 420" focusable="false">
-                        <g transform="rotate(-10 215 107)">
-                            <path fill="url(#yeiLid)" d="M176 115Q176 94 191 94Q206 94 206 115Q192 122 176 115M225 115Q223 94 238 94Q253 94 253 115Q240 122 225 115"/>
-                            <path d="M181 109Q191 115 202 109M229 109Q238 115 248 109"/>
-                        </g>
-                    </svg>
-                </span>
+                <button type="button" id="yeiReact" aria-label="Hacer reaccionar a Yei">
+                    <span class="yei-avatar yei-rest" aria-hidden="true"></span>
+                    <span class="yei-avatar yei-happy" aria-hidden="true">
+                        <svg viewBox="0 0 420 420" focusable="false">
+                            <defs>
+                                <linearGradient id="yeiLid" x2="0" y2="1">
+                                    <stop stop-color="#dd9062"/><stop offset=".65" stop-color="#ffbd89"/><stop offset="1" stop-color="#ee9b71"/>
+                                </linearGradient>
+                            </defs>
+                            <g transform="rotate(-8 216 99)">
+                                <path fill="url(#yeiLid)" d="M180 107Q178 86 194 86Q209 86 209 107Q196 112 180 107M226 107Q224 86 238 86Q252 86 252 107Q240 111 226 107"/>
+                                <path d="M184 100Q194 107 205 100M230 100Q238 106 248 100"/>
+                            </g>
+                        </svg>
+                    </span>
+                    <span class="yei-avatar yei-worried" aria-hidden="true">
+                        <svg viewBox="0 0 420 420" focusable="false">
+                            <g transform="rotate(-10 215 107)">
+                                <path fill="url(#yeiLid)" d="M176 115Q176 94 191 94Q206 94 206 115Q192 122 176 115M225 115Q223 94 238 94Q253 94 253 115Q240 122 225 115"/>
+                                <path d="M181 109Q191 115 202 109M229 109Q238 115 248 109"/>
+                            </g>
+                        </svg>
+                    </span>
+                </button>
                 <div class="yei-copy">
                     <h2>Personal Yei <span>Hoy</span></h2>
                     <strong><span id="yeiAmount"></span></strong>
@@ -1121,7 +1123,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=119"></script>
+    <script src="app.js?v=120"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>
