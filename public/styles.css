@@ -9678,7 +9678,14 @@ body.modal-open { overflow: hidden; }
         column-gap: 12px;
         overflow-wrap: anywhere;
     }
-    #viewRecordModal .vr-has-scene .vr-card .vr-side { align-self: center; }
+    /* La columna derecha se llena: precio arriba y la escena ocupa el resto. */
+    #viewRecordModal .vr-has-scene .vr-card .vr-side { align-self: stretch; display: flex; flex-direction: column; }
+    #viewRecordModal .vr-has-scene .vr-side-escena { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+    #viewRecordModal .vr-has-scene .vr-escena { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-bottom: 0; }
+    #viewRecordModal .vr-has-scene .vr-escena .vr-precio { position: relative; right: auto; bottom: auto; order: -1; align-self: flex-start; }
+    /* Un poco más alta que la escena original: llena la columna recortando solo las orillas. */
+    #viewRecordModal .vr-has-scene .vr-escena .vr-scene { flex: 0 0 auto; aspect-ratio: 1.15; display: flex; }
+    #viewRecordModal .vr-has-scene .vr-escena .vr-scene .es { width: 100%; height: 100%; }
     #viewRecordModal .vr-side-escena .vr-scene { border-width: 2px; border-radius: 16px; }
     #viewRecordModal .vr-card .vr-precio { right: 6px; bottom: -14px; gap: 6px; padding: 4px 11px 4px 4px; max-width: none; }
     #viewRecordModal .vr-card .vr-precio-coin { width: 26px; height: 26px; }

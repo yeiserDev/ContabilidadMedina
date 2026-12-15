@@ -1396,6 +1396,9 @@ window.viewRecord = function(type, id) {
         if (escenaWrap.parentElement !== sceneSide) sceneSide.appendChild(escenaWrap);
         sceneSide.style.display = '';
         imgWrap.style.display = '';
+        // La escena puede estirarse para llenar la columna: recorta en vez de deformar.
+        const svg = sceneEl && sceneEl.querySelector('svg');
+        if (svg) svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
         // Reiniciar la entrada de la escena en cada apertura.
         if (sceneEl) { sceneEl.classList.remove('is-in'); void sceneEl.offsetWidth; sceneEl.classList.add('is-in'); }
     }
