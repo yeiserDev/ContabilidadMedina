@@ -1387,10 +1387,17 @@ window.viewRecord = function(type, id) {
     const sceneEl = document.getElementById('viewRecordScene');
     const sceneSide = document.getElementById('viewRecordSceneSide');
     const hasPhotos = recImgs.length > 0;
-    if (sceneEl && sceneSide) {
-        if (sceneEl.parentElement !== sceneSide) sceneSide.appendChild(sceneEl);
-        sceneSide.style.display = hasPhotos ? 'none' : '';
-        if (!hasPhotos) imgWrap.style.display = '';
+    // La escena y el precio van juntos en la columna del comprobante: con
+    // comprobante solo se ve el precio arriba de él; sin comprobante, la escena
+    // con el precio colgado de su esquina.
+    const escenaWrap = document.querySelector('#viewRecordModal .vr-escena');
+    if (escenaWrap && sceneSide) {
+        if (sceneEl && sceneEl.parentElement !== escenaWrap) escenaWrap.prepend(sceneEl);
+        if (escenaWrap.parentElement !== sceneSide) sceneSide.appendChild(escenaWrap);
+        sceneSide.style.display = '';
+        imgWrap.style.display = '';
+        // Reiniciar la entrada de la escena en cada apertura.
+        if (sceneEl) { sceneEl.classList.remove('is-in'); void sceneEl.offsetWidth; sceneEl.classList.add('is-in'); }
     }
 
     // Ancho del modal: dos paneles con comprobantes o con la escena al lado
