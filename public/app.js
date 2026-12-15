@@ -1104,7 +1104,7 @@ function renderDaily(){
                 h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${key}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
                     <span class="exp-badge">${personal.length} gastos</span>
                     <span class="wallet-icon grp-count">${personal.length}</span>
-                    <div class="exp-desc"><span>Personal</span></div>
+                    <div class="exp-desc"><span>Personal Yei</span></div>
                     <span class="exp-amt">-${money(total)}</span>
                     <span class="grp-chev material-symbols-outlined" aria-hidden="true">expand_more</span>
                 </div><div class="exp-group-items${open?' is-open':''}" aria-hidden="${!open}">${personal.map(e=>expRow(e,' row-sub')).join('')}</div>`;
