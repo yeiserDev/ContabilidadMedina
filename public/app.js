@@ -907,7 +907,7 @@ function renderDaily(){
         deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit','${dep.id}')" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${dep.type}</div>${dep.description?`<div class="dep-desc">${dep.description}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
-            const expRow=(exp,cls='')=>{
+            exps.forEach(exp=>{
                 const ci=categories.indexOf(exp.category),col=COLORS[(ci>=0?ci:0)%COLORS.length];
                 const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);
                 const imgBtn=`<button class="exp-img-btn" onclick="event.stopPropagation(); viewRecord('expense','${exp.id}')">
@@ -916,30 +916,7 @@ function renderDaily(){
                 </button>`;
                 let styledDesc = (exp.description||'—').replace(/(#[a-zA-Z0-9_]+)/g, '<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">$1</span>');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
-                return `<div class="row-expense${cls}" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
-            };
-            // Varios gastos del mismo rubro en el día se resumen en una fila que
-            // se despliega al tocarla. Al buscar se muestran todos sueltos.
-            const byCat={};
-            exps.forEach(e=>{(byCat[e.category]=byCat[e.category]||[]).push(e);});
-            const done=new Set();
-            exps.forEach(exp=>{
-                const group=byCat[exp.category];
-                if(searchQuery||group.length<2){h+=expRow(exp);return;}
-                if(done.has(exp.category))return;
-                done.add(exp.category);
-                const key=`${dt}|${exp.category}`;
-                const open=(window.__openExpGroups||=new Set()).has(key);
-                const ci=categories.indexOf(exp.category),col=COLORS[(ci>=0?ci:0)%COLORS.length];
-                const total=group.reduce((a,e)=>a+(+e.amount||0),0);
-                const safeKey=key.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-                h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${safeKey}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
-                    <span class="exp-badge">${group.length} gastos</span>
-                    <span class="wallet-icon grp-count" style="background:${col}1f;color:${col}">${group.length}</span>
-                    <div class="exp-desc"><span>${exp.category}</span></div>
-                    <span class="exp-amt">-${money(total)}</span>
-                    <span class="grp-chev material-symbols-outlined" aria-hidden="true">expand_more</span>
-                </div><div class="exp-group-items"${open?'':' hidden'}>${group.map(e=>expRow(e,' row-sub')).join('')}</div>`;
+                h+=`<div class="row-expense" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
             });
             h+='</div>';
         }
@@ -1014,16 +991,6 @@ window.addEventListener('scroll', e => {
 }, true);
 window.addEventListener('resize', closeRowMenu);
 
-// Grupos de gastos (mismo rubro y día) abiertos: se mantienen al redibujar.
-window.toggleExpGroup = function(row) {
-    const key = row.dataset.group, items = row.nextElementSibling;
-    const groups = (window.__openExpGroups ||= new Set());
-    const open = !groups.has(key);
-    if (open) groups.add(key); else groups.delete(key);
-    row.classList.toggle('is-open', open);
-    row.setAttribute('aria-expanded', String(open));
-    if (items) items.hidden = !open;
-};
 window.toggleDay = function(dt) {
     const card = document.querySelector(`.day-card[data-date="${dt}"]`);
     if (!card) return;
