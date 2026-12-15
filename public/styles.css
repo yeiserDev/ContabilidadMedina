@@ -9794,6 +9794,20 @@ body.modal-open { overflow: hidden; }
     .yei-day.has-expenses::after {
         background: url('yei-activo.webp') center top / auto 132% no-repeat;
     }
+    .yei-day.is-worried { --yei-halo: rgba(226, 69, 44, .16); }
+    .yei-day.is-worried::after { background-image: url('yei-preocupado.webp'); }
+    #yeiLimit {
+        font: inherit;
+        font-weight: 600;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+        padding: 8px 0;
+        margin: -8px 0;
+        cursor: pointer;
+    }
     .yei-copy { width: 60%; min-width: 0; overflow-wrap: anywhere; }
     .yei-day h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
     .yei-day h2 span { border-radius: 12px; padding: 2px 7px; background: #ffe3cc; color: #a73800; font-size: 11px; }
