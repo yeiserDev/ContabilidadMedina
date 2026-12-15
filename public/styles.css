@@ -7912,12 +7912,25 @@ body.modal-open { overflow: hidden; }
     }
 
     #viewRecordModal .vr-has-photos .vr-card {
-        /* La altura del comprobante no reparte espacio entre los datos. */
-        grid-template-rows: max-content 1fr;
-        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-        column-gap: 12px;
+        /* Los datos fijan el alto. La foto se adapta a la columna completa. */
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        column-gap: 14px;
         overflow-wrap: anywhere;
     }
+    #viewRecordModal .vr-has-photos .vr-card .vr-side { display: contents; }
+    #viewRecordModal .vr-has-photos .vr-side-escena {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+    #viewRecordModal .vr-has-photos .vr-card #viewRecordImgLabel {
+        grid-area: 1 / 2;
+        align-self: center;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #viewRecordModal .vr-has-photos .vr-photo-hint { display: none; }
 
     [data-theme="dark"] #viewRecordModal .vr-card {
         background:
@@ -8014,34 +8027,34 @@ body.modal-open { overflow: hidden; }
     }
 
     #viewRecordModal .vr-card .vr-photos {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        max-height: min(32vh, 195px);
-        max-height: min(32dvh, 195px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        overscroll-behavior-y: contain;
-        padding-bottom: 0;
-        border-radius: var(--radius-lg);
-        scrollbar-width: thin;
+        grid-area: 2 / 2 / 4 / 3;
+        align-self: stretch;
+        display: grid;
+        grid-auto-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+        contain: size;
+        min-height: 0;
+        max-height: 320px;
+        padding: 0;
+        overflow: visible;
+        scroll-snap-type: none;
     }
-
+    #viewRecordModal .vr-card .vr-photos:has(p) { contain: none; }
     #viewRecordModal .vr-card .vr-photo {
         display: block;
         width: 100%;
+        height: 100%;
         min-width: 0;
-        height: auto;
-        max-height: none;
-        aspect-ratio: auto;
-        flex: 0 0 auto;
+        min-height: 0;
         object-fit: contain;
-        border-radius: var(--radius-lg);
-        border: 1px solid rgba(255, 255, 255, 0.85);
-        box-shadow: 0 4px 12px rgba(20, 20, 19, 0.12);
-        scroll-snap-align: none;
+        object-position: center;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        filter: drop-shadow(0 2px 4px rgba(20, 20, 19, .12));
     }
-    [data-theme="dark"] #viewRecordModal .vr-card .vr-photo { border-color: rgba(255, 255, 255, 0.14); }
+
 
     #lightboxModal.active {
         align-items: stretch;
@@ -9718,5 +9731,10 @@ body.modal-open { overflow: hidden; }
     #viewRecordModal .vr-card .vr-precio-coin svg { width: 16px; height: 16px; }
     #viewRecordModal .vr-card .vr-precio .vr-amount { font-size: 17px; }
     #viewRecordModal .vr-card .vr-has-photos .vr-precio,
-    #viewRecordModal .vr-has-photos .vr-card .vr-precio { right: auto; bottom: auto; }
+    #viewRecordModal .vr-has-photos .vr-card .vr-precio {
+        right: auto;
+        bottom: auto;
+        max-width: 100%;
+    }
+    #viewRecordModal .vr-has-photos .vr-card .vr-amount { white-space: normal; }
 }

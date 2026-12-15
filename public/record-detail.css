@@ -1,7 +1,7 @@
 /* Record detail polish: the receipt fits the height of the details column
    (no empty gap under the buttons), long receipts can be scanned on hover,
    receipts "print" in when loaded, and the scene follows the pointer. */
-@media (min-width: 768px) {
+@media (min-width: 769px) {
     /* contain: size takes the receipt column out of the row's height, so the
        row is as tall as the details column and the receipt fills exactly that. */
     #viewRecordModal .modal--detail.vr-has-photos .vr-side { contain: size; min-height: 380px; }
