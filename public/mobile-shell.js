@@ -206,9 +206,9 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
-        function abrir(si, desde, gesto) {
+        function abrir(si, desde, posicionAlSoltar) {
             if (si && !MQ.matches) return;
-            var volver = !si && !gesto && flecha && MQ.matches && panel.classList.contains('is-open')
+            var volver = !si && flecha && MQ.matches && panel.classList.contains('is-open')
                 && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
             // Reiniciar los mismos fotogramas antes de medir el destino.
             document.body.classList.remove('history-return', 'history-rain');
@@ -219,7 +219,10 @@
                 panel.style.setProperty('--drop-bottom', (window.innerHeight - boton.bottom) + 'px');
                 panel.style.setProperty('--drop-size', boton.width + 'px');
             }
-            if (volver) document.body.classList.add('history-return');
+            if (volver) {
+                panel.style.setProperty('--drop-start', posicionAlSoltar || 'translateX(0%)');
+                document.body.classList.add('history-return');
+            }
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);
@@ -365,7 +368,9 @@
             var p = (partiaAbierto ? 1 : 0) - dx / ancho();
             /* Banda elástica en los topes, para que no se sienta un muro */
             if (p > 1) p = 1 + (p - 1) * 0.18;
-            if (p < 0) p = p * 0.18;
+            // Reservar un borde visible para que la gota no reaparezca desde fuera.
+            if (partiaAbierto && p < 0.3) p = Math.max(0.16, 0.3 + (p - 0.3) * 0.35);
+            else if (p < 0) p = p * 0.18;
             arrastrar(Math.max(-0.08, Math.min(1.08, p)));
         }, { passive: false });
 
@@ -387,11 +392,12 @@
             /* Primero se devuelve la transición y luego se sueltan los
                estilos en línea: así el panel viaja desde donde lo dejó el
                dedo hasta su sitio, en vez de saltar. */
+            var posicionAlSoltar = panel.style.transform;
             panel.classList.remove('is-drag');
             velo.classList.remove('is-drag');
             panel.style.transform = '';
             velo.style.opacity = '';
-            abrir(quedaAbierto, null, true);
+            abrir(quedaAbierto, null, posicionAlSoltar);
         }
 
         document.addEventListener('touchend', soltar, { passive: true });
