@@ -9531,3 +9531,50 @@ body.modal-open { overflow: hidden; }
     #chartsSection + .mdots .mdot::before { content: ''; width: 6px; height: 6px; border-radius: 6px; background: var(--line-strong); }
     #chartsSection + .mdots .mdot.is-on::before { width: 18px; background: var(--signal-orange); }
 }
+
+/* ---- Historial: gastos personales del día resumidos en una fila "Personal" ---- */
+.row-group .grp-count {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(13, 148, 136, .14);
+    color: #0f766e;
+    font: 700 12.5px var(--font-family);
+    font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .row-group .grp-count { background: rgba(45, 212, 191, .16); color: #5eead4; }
+.row-group .exp-desc span { font-weight: 700; }
+.row-group .exp-badge {
+    background: transparent !important;
+    border: none !important;
+    color: var(--slate-gray) !important;
+}
+.row-group .grp-chev {
+    grid-area: menu;
+    justify-self: end;
+    font-size: 20px;
+    color: var(--slate-gray);
+    transition: transform .2s ease;
+}
+.row-group.is-open .grp-chev { transform: rotate(180deg); }
+.exp-group-items { margin: 0 0 4px 18px; padding-left: 8px; border-left: 2px solid var(--line); }
+.exp-group-items:not(.is-open) {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    margin: 0;
+    border-left-color: transparent;
+}
+/* Filas compactas: el rubro ya está en "Personal", cada gasto en una línea. */
+.exp-group-items .row-expense .exp-badge { display: none !important; }
+.exp-group-items .row-expense { padding-top: 3px !important; padding-bottom: 3px !important; }
+.mhist .exp-group-items .row-expense > *,
+#dailyView .exp-group-items .row-expense > * { grid-row: 1 !important; }
+.mhist .exp-group-items .row-expense .wallet-icon,
+#dailyView .exp-group-items .row-expense .wallet-icon { width: 24px !important; height: 24px !important; }
+.mhist .exp-group-items .row-expense,
+#dailyView .exp-group-items .row-expense { padding-top: 2px !important; padding-bottom: 2px !important; }
+@media (prefers-reduced-motion: reduce) { .row-group .grp-chev { transition: none; } }

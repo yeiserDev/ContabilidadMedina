@@ -3,6 +3,8 @@
 // DATA KEYS (localStorage fallback)
 const KEYS = { d:'ct_deposits', e:'ct_expenses', c:'ct_categories', r:'ct_reminders', b:'ct_budgets', l:'ct_loans', p:'ct_lenders', cc:'ct_card', ct:'ct_card_txns', cs:'ct_card_sync' };
 const DEF_CATS    = ['Devolución Dinero Prestado','Gastos Diarios','Petróleo Eduardo','Viático Eduardo'];
+// Rubros que se resumen como "Personal" en el historial de cada día.
+const PERSONAL_CATS = ['Gastos yeiser Uni'];
 const DEF_LENDERS = ['Mirtha', 'Yeiser'];
 const COLORS = ['#2563eb','#16a34a','#dc2626','#0d9488','#ea580c','#7c3aed','#c026d3','#059669','#d97706','#4f46e5'];
 const DEF_REMINDERS = [
@@ -1076,7 +1078,7 @@ function renderDaily(){
         deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit','${dep.id}')" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${dep.type}</div>${dep.description?`<div class="dep-desc">${dep.description}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
-            exps.forEach(exp=>{
+            const expRow=(exp,cls='')=>{
                 const ci=categories.indexOf(exp.category),col=COLORS[(ci>=0?ci:0)%COLORS.length];
                 const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);
                 const imgBtn=`<button class="exp-img-btn" onclick="event.stopPropagation(); viewRecord('expense','${exp.id}')">
@@ -1085,7 +1087,27 @@ function renderDaily(){
                 </button>`;
                 let styledDesc = (exp.description||'—').replace(/(#[a-zA-Z0-9_]+)/g, '<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">$1</span>');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
-                h+=`<div class="row-expense" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
+                return `<div class="row-expense${cls}" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
+            };
+            // Los gastos personales del día (PERSONAL_CATS) se resumen en una fila
+            // "Personal" que se despliega con cada gasto en una línea. Al buscar,
+            // o si solo hay uno, se muestran sueltos.
+            const personal=searchQuery?[]:exps.filter(e=>PERSONAL_CATS.includes(e.category));
+            let personalShown=false;
+            exps.forEach(exp=>{
+                if(personal.length<2||!PERSONAL_CATS.includes(exp.category)){h+=expRow(exp);return;}
+                if(personalShown)return;
+                personalShown=true;
+                const key=`${dt}|personal`;
+                const open=(window.__openExpGroups||=new Set()).has(key);
+                const total=personal.reduce((a,e)=>a+(+e.amount||0),0);
+                h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${key}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
+                    <span class="exp-badge">${personal.length} gastos</span>
+                    <span class="wallet-icon grp-count">${personal.length}</span>
+                    <div class="exp-desc"><span>Personal</span></div>
+                    <span class="exp-amt">-${money(total)}</span>
+                    <span class="grp-chev material-symbols-outlined" aria-hidden="true">expand_more</span>
+                </div><div class="exp-group-items${open?' is-open':''}" aria-hidden="${!open}">${personal.map(e=>expRow(e,' row-sub')).join('')}</div>`;
             });
             h+='</div>';
         }
@@ -1160,6 +1182,18 @@ window.addEventListener('scroll', e => {
 }, true);
 window.addEventListener('resize', closeRowMenu);
 
+// Abre o cierra el resumen "Personal" de un día; se mantiene al redibujar.
+window.toggleExpGroup = function(row) {
+    const key = row.dataset.group, items = row.nextElementSibling;
+    const groups = (window.__openExpGroups ||= new Set());
+    const open = !groups.has(key);
+    if (open) groups.add(key); else groups.delete(key);
+    row.classList.toggle('is-open', open);
+    row.setAttribute('aria-expanded', String(open));
+    // Se cierra con altura cero y no con display:none: los íconos SVG (Yape)
+    // comparten degradados por id y uno oculto rompe el dibujo de todos.
+    if (items) { items.classList.toggle('is-open', open); items.setAttribute('aria-hidden', String(!open)); }
+};
 window.toggleDay = function(dt) {
     const card = document.querySelector(`.day-card[data-date="${dt}"]`);
     if (!card) return;
