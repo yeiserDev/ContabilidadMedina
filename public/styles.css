@@ -9797,6 +9797,7 @@ body.modal-open { overflow: hidden; }
     .yei-day.is-worried { --yei-halo: rgba(226, 69, 44, .16); }
     .yei-worried { background-image: url('yei-preocupado.webp'); }
     .yei-avatar { opacity: 0; pointer-events: none; transition: none; }
+    .yei-avatar svg { display: none; }
     .yei-day:not(.has-expenses) .yei-rest,
     .yei-day.has-expenses:not(.is-worried) .yei-happy,
     .yei-day.is-worried .yei-worried {
@@ -9804,13 +9805,46 @@ body.modal-open { overflow: hidden; }
         transform: none;
         --yei-fade: 320ms;
         --yei-move: 420ms;
+        --yei-play: running;
     }
     @media (prefers-reduced-motion: no-preference) {
         .yei-avatar {
             transform-origin: center bottom;
             transform: translateY(6px) scale(.96);
+            animation: yei-breathe 5s ease-in-out infinite;
+            animation-play-state: var(--yei-play, paused);
             transition: opacity var(--yei-fade, 230ms) ease-in-out,
                         transform var(--yei-move, 280ms) cubic-bezier(.22,.7,.25,1);
+        }
+        .yei-rest { --yei-inhale: 1.004 1.011; animation-duration: 6s; }
+        @keyframes yei-breathe {
+            0%, 95%, 100% { scale: 1; }
+            42% { scale: var(--yei-inhale, 1.009 1.018); }
+        }
+        /* Mismo encuadre que el WebP para alinear los párpados en cada tamaño. */
+        .yei-avatar svg {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 132%;
+            width: auto;
+            max-width: none;
+        }
+        .yei-avatar g {
+            animation: yei-blink 12s ease-in-out infinite;
+            animation-play-state: var(--yei-play, paused);
+        }
+        .yei-avatar g path:last-child {
+            fill: none;
+            stroke: #533125;
+            stroke-width: 3.2;
+            stroke-linecap: round;
+        }
+        @keyframes yei-blink {
+            0%, 22%, 23.7%, 61%, 62.7%, 90%, 91.7%, 100% { clip-path: inset(0 0 100%) fill-box; opacity: 0; }
+            22.65%, 22.95%, 61.65%, 61.95%, 90.65%, 90.95% { clip-path: inset(0) fill-box; opacity: 1; }
         }
         .yei-day::before { transition: background-color 350ms ease, box-shadow 350ms ease; }
     }
