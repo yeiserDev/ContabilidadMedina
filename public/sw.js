@@ -21,6 +21,17 @@ const SHELL = [
     './record-detail.js?v=3',
     './record-detail.css?v=5',
     './firebase-config.js',
+    './escenas.js?v=73',
+    './app.js?v=94',
+    './payments.js?v=1',
+    './distribution.js?v=5',
+    './balance-gauge.js?v=6',
+    './record-detail.js?v=1',
+    './receipt-scan.js?v=7',
+    './ui-controls.js?v=1',
+    './mobile-shell.js?v=85',
+    './mobile-calendar.js?v=98',
+    './card.js?v=12',
     './icon.svg',
     './icon.png',
     './icon-192.png',
@@ -123,6 +134,25 @@ self.addEventListener('fetch', (e) => {
                 }
                 return res;
             }).catch(() => caches.match(request))
+        );
+        return;
+    }
+
+    // 2.8 Páginas (index.html) — Network-First: con internet siempre llega la
+    // versión publicada; sin internet (o si la red tarda más de 4 s) se usa la
+    // copia guardada. Los JS/CSS llevan ?v= y pueden seguir en Cache-First.
+    if (request.mode === 'navigate') {
+        e.respondWith(
+            caches.open(CACHE_NAME).then(async (cache) => {
+                try {
+                    const res = await fetch(request, { signal: AbortSignal.timeout(4000) });
+                    if (res && res.ok) cache.put('./index.html', res.clone());
+                    return res;
+                } catch (err) {
+                    return (await cache.match(request)) || (await cache.match('./index.html'))
+                        || new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+                }
+            })
         );
         return;
     }

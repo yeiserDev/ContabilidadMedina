@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="record-detail.css?v=5">
     <link rel="stylesheet" href="payments.css?v=2">
     <link rel="stylesheet" href="sidebar.css?v=4">
+    <link rel="stylesheet" href="card.css?v=12">
     <style>
         /* ===== SPLASH SCREEN (rápido y profesional, ~0.6s total) ===== */
         #splash {
@@ -276,6 +277,16 @@
 
         <!-- CENTER CONTENT -->
         <main class="center">
+            <!-- Switch Cuenta / Tarjeta (card.js). En modo tarjeta se ocultan
+                 las secciones de la cuenta y se muestra #cardView. -->
+            <div class="acct-switch" id="acctSwitch" role="tablist" aria-label="Qué quieres ver">
+                <button type="button" role="tab" data-mode="cuenta" class="on" aria-selected="true">
+                    <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span> Mi cuenta
+                </button>
+                <button type="button" role="tab" data-mode="tarjeta" aria-selected="false">
+                    <span class="material-symbols-outlined" aria-hidden="true">credit_card</span> Tarjeta
+                </button>
+            </div>
             <!-- ===== SHELL MÓVIL (<=768px) =====
                  Portada tipo app de banca: barra propia, tarjeta de saldo,
                  dos accesos rápidos y el resumen del ciclo como lista.
@@ -288,10 +299,18 @@
             <section class="mshell" id="mshell" aria-label="Inicio">
                 <div class="mshell-top">
                     <div class="mshell-id">
-                        <span class="mshell-avatar"><img src="icon.svg" alt="" width="26" height="26"></span>
+                        <!-- Switch compacto en el lugar del logo (móvil). -->
+                        <span class="acct-mini" role="tablist" aria-label="Qué quieres ver">
+                            <button type="button" role="tab" data-mode="cuenta" class="on" aria-selected="true" aria-label="Mi cuenta">
+                                <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+                            </button>
+                            <button type="button" role="tab" data-mode="tarjeta" aria-selected="false" aria-label="Tarjeta">
+                                <span class="material-symbols-outlined" aria-hidden="true">credit_card</span>
+                            </button>
+                        </span>
                         <span class="mshell-who">
-                            <span class="mshell-hi">Bienvenido</span>
-                            <span class="mshell-name">Conta Medina</span>
+                            <span class="mshell-hi" id="mshellHi">Bienvenido</span>
+                            <span class="mshell-name" id="mshellName">Conta Medina</span>
                         </span>
                     </div>
                     <div class="mshell-actions" id="mshellActions"></div>
@@ -322,6 +341,9 @@
             </section>
 
 
+
+            <!-- Vista de tarjeta: va después del shell móvil para quedar bajo su barra. -->
+            <section class="card-view" id="cardView" aria-label="Tarjeta de crédito" aria-live="polite"></section>
 
             <!-- CHARTS -->
             <section class="charts-section" id="chartsSection">
@@ -550,6 +572,116 @@
             <span class="bnav-label">Filtrar</span>
         </button>
     </nav>
+
+    <!-- MODAL: MOVIMIENTO DE TARJETA (card.js) -->
+    <div class="modal-bg" id="cardTxnModal">
+        <div class="modal">
+            <div class="modal-hd">
+                <h2><span class="material-symbols-outlined" style="color:#EC111A">credit_card</span> <span
+                        id="cardTxnTitle">Nuevo consumo</span></h2><button class="modal-x"
+                    data-close="cardTxnModal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <label>Tipo<select id="ctxKind" class="mi msel">
+                        <option value="consumo">Consumo</option>
+                        <option value="pago">Pago a la tarjeta</option>
+                        <option value="abono">Devolución / abono</option>
+                    </select></label>
+                <label>Fecha<input type="date" id="ctxDate" class="mi"></label>
+                <label>Comercio o concepto<input type="text" id="ctxMerchant" class="mi" maxlength="120" placeholder="Ej: Plaza Vea"></label>
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:1;">Monto<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-money id="ctxAmount" class="mi" placeholder="0.00"></label>
+                    <label style="flex:1;">Moneda<select id="ctxCurrency" class="mi msel">
+                            <option value="PEN">Soles (S/)</option>
+                            <option value="USD">Dólares (US$)</option>
+                        </select></label>
+                </div>
+                <label id="ctxRateWrap">Tipo de cambio del banco <small>(S/ por US$)</small><input type="number" id="ctxRate" class="mi" min="0.01" step="0.001" inputmode="decimal"></label>
+                <label id="ctxInstallmentsWrap">Cuotas <small>(opcional)</small><input type="number" id="ctxInstallments" class="mi" min="2" max="60" inputmode="numeric" placeholder="Sin cuotas"></label>
+            </div>
+            <div class="modal-ft">
+                <button class="mb mb--ghost cc-del" id="ctxDelete" style="display:none">Eliminar</button>
+                <button class="mb mb--ghost" data-close="cardTxnModal">Cancelar</button>
+                <button class="mb mb--blue" id="ctxSave">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETALLE DE LA LECTURA DE CORREOS (card.js) -->
+    <div class="modal-bg" id="cardDetailsModal">
+        <div class="modal">
+            <div class="modal-hd">
+                <h2><span class="material-symbols-outlined" style="color:#EC111A">mark_email_read</span> Correos revisados</h2><button class="modal-x"
+                    data-close="cardDetailsModal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <p class="cc-hint">Qué hizo la última lectura con cada correo del banco. Solo se muestran el asunto y el resultado.</p>
+                <ul class="cc-det" id="cardDetailsList"></ul>
+            </div>
+            <div class="modal-ft"><button class="mb mb--blue" data-close="cardDetailsModal">Listo</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL: CUADRAR CON EL BANCO (card.js) -->
+    <div class="modal-bg" id="cardReconcileModal">
+        <div class="modal">
+            <div class="modal-hd">
+                <h2><span class="material-symbols-outlined" style="color:#EC111A">balance</span> Cuadrar con el banco</h2><button class="modal-x"
+                    data-close="cardReconcileModal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <p class="cc-hint">Copia los montos de la App Scotiabank. Desde hoy la deuda parte de ese saldo y solo suman los movimientos nuevos.</p>
+                <p class="cc-step"><b>1.</b> En la App, toca <b>Pagar tarjeta → Total y Otros</b>: ahí sale <b>“Deuda total”</b>.</p>
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:1;">Deuda total S/<input type="text" inputmode="decimal" autocomplete="off" data-money id="ccrPen" class="mi" placeholder="0.00"></label>
+                    <label style="flex:1;">Deuda total US$<input type="text" inputmode="decimal" autocomplete="off" data-money id="ccrUsd" class="mi" placeholder="0.00"></label>
+                </div>
+                <p class="cc-step"><b>2.</b> En la pantalla de tu tarjeta: <b>“Pago total del mes”</b>.</p>
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:1;">Pago del mes S/<input type="text" inputmode="decimal" autocomplete="off" data-money id="ccrDuePen" class="mi" placeholder="0.00"></label>
+                    <label style="flex:1;">Pago del mes US$<input type="text" inputmode="decimal" autocomplete="off" data-money id="ccrDueUsd" class="mi" placeholder="0.00"></label>
+                </div>
+                <label>Fecha de esos montos<input type="date" id="ccrDate" class="mi"></label>
+            </div>
+            <div class="modal-ft">
+                <button class="mb mb--ghost cc-del" id="ccrClear" style="display:none">Quitar cuadre</button>
+                <button class="mb mb--ghost" data-close="cardReconcileModal">Cancelar</button>
+                <button class="mb mb--blue" id="ccrSave">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: AJUSTES DE TARJETA (card.js) -->
+    <div class="modal-bg" id="cardSettingsModal">
+        <div class="modal">
+            <div class="modal-hd">
+                <h2><span class="material-symbols-outlined" style="color:#EC111A">tune</span> Mi tarjeta</h2><button class="modal-x"
+                    data-close="cardSettingsModal"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:2;">Nombre<input type="text" id="ccsName" class="mi" maxlength="40" placeholder="Scotiabank"></label>
+                    <label style="flex:1;">Últimos 4<input type="text" id="ccsLast4" class="mi" maxlength="4" inputmode="numeric" placeholder="1234"></label>
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:2;">Línea de crédito<input type="text" inputmode="decimal" autocomplete="off" data-money id="ccsLimit" class="mi" placeholder="0.00"></label>
+                    <label style="flex:1;">Moneda<select id="ccsLineCur" class="mi msel">
+                            <option value="USD">US$</option>
+                            <option value="PEN">S/</option>
+                        </select></label>
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <label style="flex:1;">Día de corte<input type="number" id="ccsClosing" class="mi" min="1" max="31" inputmode="numeric"></label>
+                    <label style="flex:1;">Día de pago<input type="number" id="ccsDue" class="mi" min="1" max="31" inputmode="numeric"></label>
+                </div>
+                <label>Fecha de apertura <small>(se leen los correos desde ese día)</small><input type="date" id="ccsOpened" class="mi"></label>
+                <label>Tipo de cambio Scotiabank <small>(S/ por US$, se usa para los nuevos consumos)</small><input type="number" id="ccsRate" class="mi" min="0.01" step="0.001" inputmode="decimal"></label>
+                <p class="cc-hint">Están en tu carta de bienvenida o estado de cuenta: “Ciclo de facturación” es el día de corte y “Último día de pago”, el de pago.</p>
+            </div>
+            <div class="modal-ft"><button class="mb mb--ghost" data-close="cardSettingsModal">Cancelar</button><button
+                    class="mb mb--blue" id="ccsSave">Guardar</button></div>
+        </div>
+    </div>
 
     <!-- MODAL: DEPÓSITO -->
     <div class="modal-bg" id="depositModal">
@@ -967,6 +1099,7 @@
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=85"></script>
     <script src="mobile-calendar.js?v=98"></script>
+    <script src="card.js?v=12"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -983,7 +1116,17 @@
                         .catch(err => console.warn('No se pudo desactivar el SW local:', err));
                     return;
                 }
-                navigator.serviceWorker.register('./sw.js')
+                // Cuando se instala una versión nueva, recargar una vez para mostrarla
+                // (solo si ya había una versión anterior controlando la página).
+                if (navigator.serviceWorker.controller) {
+                    let reloaded = false;
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        if (reloaded) return;
+                        reloaded = true;
+                        location.reload();
+                    });
+                }
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                     .then(() => console.log('✅ Service Worker registrado'))
                     .catch((err) => console.warn('SW no disponible:', err));
             });
