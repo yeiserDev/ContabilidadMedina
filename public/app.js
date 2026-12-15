@@ -1340,6 +1340,7 @@ window.viewRecord = function(type, id) {
     
     let imgWrap = document.getElementById('viewRecordImageWrap');
     let multiWrap = document.getElementById('viewRecordMultiImages');
+    const recImgs = type === 'expense' ? (rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : [])) : [];
     
     if(type === 'expense') {
         const imgs = rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
@@ -1381,10 +1382,22 @@ window.viewRecord = function(type, id) {
         imgWrap.style.display = 'none';
     }
     
-    // Ancho del modal: dos paneles solo si hay comprobantes
+    // Con comprobante, la escena no se muestra (ocupaba mucho espacio).
+    // Sin comprobante, la escena va en la columna del comprobante.
+    const sceneEl = document.getElementById('viewRecordScene');
+    const sceneSide = document.getElementById('viewRecordSceneSide');
+    const hasPhotos = recImgs.length > 0;
+    if (sceneEl && sceneSide) {
+        if (sceneEl.parentElement !== sceneSide) sceneSide.appendChild(sceneEl);
+        sceneSide.style.display = hasPhotos ? 'none' : '';
+        if (!hasPhotos) imgWrap.style.display = '';
+    }
+
+    // Ancho del modal: dos paneles con comprobantes o con la escena al lado
     const vrModal = document.querySelector('#viewRecordModal .modal');
     if (vrModal) {
-        vrModal.classList.toggle('vr-has-photos', imgWrap.style.display !== 'none');
+        vrModal.classList.toggle('vr-has-photos', hasPhotos);
+        vrModal.classList.toggle('vr-has-scene', !hasPhotos);
         vrModal.querySelector('.vr-grid').scrollTop = 0;
     }
 

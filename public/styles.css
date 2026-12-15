@@ -9533,11 +9533,6 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---- Historial: gastos personales del día resumidos en una fila "Personal" ---- */
-.row-group {
-    background: linear-gradient(100deg, rgba(13, 148, 136, .10), rgba(13, 148, 136, .02) 70%) !important;
-    border-radius: 12px !important;
-}
-[data-theme="dark"] .row-group { background: linear-gradient(100deg, rgba(45, 212, 191, .13), rgba(45, 212, 191, .02) 70%) !important; }
 .row-group .grp-avatar {
     display: inline-grid !important;
     place-items: center;
@@ -9613,3 +9608,28 @@ body.modal-open { overflow: hidden; }
 .mhist .exp-group-items .row-expense,
 #dailyView .exp-group-items .row-expense { padding-top: 2px !important; padding-bottom: 2px !important; }
 @media (prefers-reduced-motion: reduce) { .row-group .grp-chev { transition: none; } }
+
+
+/* ---- Detalle: el precio ya no cuelga de la escena; va arriba como etiqueta ---- */
+#viewRecordModal .vr-escena { margin-bottom: 16px; }
+#viewRecordModal .vr-escena .vr-precio { position: relative; right: auto; bottom: auto; }
+/* Sin comprobante: la escena ocupa la columna del comprobante. */
+.modal--detail.vr-has-scene { max-width: 800px; }
+#viewRecordModal .vr-has-scene #viewRecordImgLabel,
+#viewRecordModal .vr-has-scene .vr-photos,
+#viewRecordModal .vr-has-scene .vr-photo-hint { display: none !important; }
+#viewRecordModal .vr-side-escena .vr-scene { margin-bottom: 0; }
+@media (min-width: 768px) {
+    #viewRecordModal .vr-has-scene .vr-side { justify-content: center; }
+}
+@media (max-width: 768px) {
+    /* En móvil el comprobante va como segunda columna dentro de la tarjeta
+       (mobile-shell.js mueve .vr-side ahí): la escena usa ese mismo lugar. */
+    #viewRecordModal .vr-has-scene .vr-card {
+        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+        column-gap: 12px;
+        overflow-wrap: anywhere;
+    }
+    #viewRecordModal .vr-has-scene .vr-card .vr-side { align-self: center; }
+    #viewRecordModal .vr-side-escena .vr-scene { border-width: 2px; border-radius: 16px; }
+}
