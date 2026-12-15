@@ -7211,51 +7211,15 @@ body.modal-open { overflow: hidden; }
    ------------------------------------------------------------
    La portada termina en los gráficos y el feed del día se muda a
    un panel que entra desde la derecha: se abre deslizando hacia
-   la izquierda sobre cualquier zona libre, o con el botón que
-   cierra la portada.
+   la izquierda sobre cualquier zona libre, o con la flecha inferior.
 
    El feed no se duplica; mobile-shell.js muda el #dailyView de
    siempre y lo devuelve al centro en escritorio.
    ============================================================ */
 .mhist,
-.mhist-ov,
-.mhist-open { display: none; }
+.mhist-ov { display: none; }
 
 @media (max-width: 768px) {
-
-    /* ---- La puerta visible ----
-       El gesto solo no basta: nadie descubre un deslizamiento que no se
-       anuncia, y el historial es lo que más se consulta. */
-    .mhist-open {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        margin: 4px 0 8px;
-        padding: 15px 16px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-xl);
-        background: var(--white);
-        box-shadow: var(--shadow-flat);
-        font-family: inherit;
-        font-size: var(--text-base);
-        font-weight: 700;
-        color: var(--ink-black);
-        text-align: left;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease;
-    }
-    .mhist-open:active { transform: scale(0.985); box-shadow: none; }
-    .mhist-open-t { flex: 1; }
-    .mhist-open .material-symbols-outlined { font-size: 22px; color: var(--signal-orange); }
-    .mhist-open-go { color: var(--slate-gray) !important; font-size: 20px !important; }
-
-    [data-theme="dark"] .mhist-open {
-        background: var(--white);
-        border-color: rgba(255, 255, 255, 0.08);
-    }
-
     /* ---- El panel ---- */
     .mhist {
         display: flex;
@@ -7948,6 +7912,8 @@ body.modal-open { overflow: hidden; }
     }
 
     #viewRecordModal .vr-has-photos .vr-card {
+        /* La altura del comprobante no reparte espacio entre los datos. */
+        grid-template-rows: max-content 1fr;
         grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
         column-gap: 12px;
         overflow-wrap: anywhere;
@@ -8026,6 +7992,20 @@ body.modal-open { overflow: hidden; }
         border: none;
     }
 
+    #viewRecordModal .vr-has-photos .vr-card .vr-pago {
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+    #viewRecordModal .vr-has-photos .vr-pay {
+        max-width: 100%;
+        padding: 6px 9px;
+        gap: 5px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #viewRecordModal .vr-has-photos .vr-pago .vr-label { color: var(--slate-gray); }
+
     #viewRecordModal .vr-card #viewRecordImgLabel {
         margin-bottom: 8px !important;
         font-size: 9px !important;
@@ -8037,8 +8017,8 @@ body.modal-open { overflow: hidden; }
         display: flex;
         flex-direction: column;
         gap: 8px;
-        max-height: min(40vh, 300px);
-        max-height: min(40dvh, 300px);
+        max-height: min(32vh, 195px);
+        max-height: min(32dvh, 195px);
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior-y: contain;
@@ -9251,6 +9231,52 @@ body.modal-open { overflow: hidden; }
 
     #bottomNav .bnav-history .bnav-icon svg { width: 27px; height: 27px; stroke-width: 2.25; }
     #bottomNav .bnav-history:active { transform: scale(.92); }
+    @media (prefers-reduced-motion: no-preference) {
+        /* La gota acompaña la entrada del panel sin retrasar el historial. */
+        body.history-rain #bottomNav {
+            z-index: 1201;
+            opacity: 1;
+            transition: none;
+        }
+        body.history-rain .bnav-actions { visibility: hidden; }
+        body.history-rain #bottomNav .bnav-history {
+            position: relative;
+            background: none;
+            border-color: transparent;
+            box-shadow: none;
+        }
+        body.history-rain .bnav-history::before,
+        body.history-rain .bnav-history::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+        }
+        body.history-rain .bnav-history::before {
+            background: var(--signal-orange);
+            animation: history-drop 235ms ease-in both;
+        }
+        body.history-rain .bnav-history::after {
+            border: 2px solid var(--signal-orange);
+            animation: history-ripple 260ms 190ms ease-out both;
+        }
+        body.history-rain .bnav-history .bnav-icon {
+            animation: history-arrow 145ms ease-out both;
+        }
+        @keyframes history-arrow {
+            to { transform: translateX(7px) scale(.7); opacity: 0; }
+        }
+        @keyframes history-drop {
+            0% { transform: translateY(0) scale(1); }
+            58% { transform: translateY(-19px) rotate(45deg) scale(.4); border-radius: 8% 50% 50%; }
+            90% { transform: translateY(1px) scale(.21,.32); opacity: 1; }
+            100% { transform: translateY(6px) scale(.4,.08); opacity: 0; }
+        }
+        @keyframes history-ripple {
+            from { transform: translateY(6px) scale(.2,.08); opacity: .8; }
+            to { transform: translateY(6px) scale(1.5,.55); opacity: 0; }
+        }
+    }
     #bottomNav::before, #bottomNav::after { content: none; }
     #bottomNav .bnav-btn {
         min-width: 0;

@@ -202,7 +202,6 @@
         var velo = document.getElementById('mhistOverlay');
         if (!panel || !velo) return;
 
-        var acceso = document.getElementById('mhistOpen');
         var flecha = document.getElementById('bnavHistory');
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
@@ -213,9 +212,10 @@
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);
             panel.setAttribute('aria-hidden', String(!si));
-            if (acceso) acceso.setAttribute('aria-expanded', String(si));
             if (flecha) flecha.setAttribute('aria-expanded', String(si));
             document.body.classList.toggle('is-mhist-open', si);
+            document.body.classList.toggle('history-rain', si && desde === flecha);
+            document.getElementById('bottomNav').toggleAttribute('inert', si);
             document.body.style.overflow = si ? 'hidden' : '';
 
             if (desde) {
@@ -268,7 +268,6 @@
         }
         if (busCiclo) busCiclo.addEventListener('click', function () { openM('filterModal'); });
 
-        if (acceso) acceso.addEventListener('click', function () { abrir(true, acceso); });
         if (flecha) flecha.addEventListener('click', function () { abrir(true, flecha); });
         if (new URLSearchParams(window.location.search).has('mhist') || window.location.hash === '#mhist') {
             setTimeout(function () { abrir(true); }, 400);
