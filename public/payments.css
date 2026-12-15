@@ -4,3 +4,29 @@
 .xsel-opt--icon { display: flex; align-items: center; gap: 4px; }
 .xsel-opt--icon .wallet-icon, .xsel-val .wallet-icon { margin-right: 8px !important; }
 .xsel-val:has(.wallet-icon) { display: inline-flex; align-items: center; min-width: 0; }
+
+/* Brand icons: the official app icon of each bank or wallet, as a rounded
+   tile. The hairline keeps light icons (Banco de la Nación) off the page. */
+.wallet-icon {
+    flex-shrink: 0;
+    margin-right: 6px;
+    border-radius: 26%;
+    object-fit: cover;
+    vertical-align: middle;
+    box-shadow: 0 0 0 0.5px rgba(20, 20, 19, 0.12), 0 1px 2px rgba(20, 20, 19, 0.14);
+}
+[data-theme="dark"] .wallet-icon { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16); }
+
+/* Phone history: the icon used to sit inside a white ring, which cropped the
+   corners of a real app icon. It is a plain tile now. */
+@media (max-width: 768px) {
+    .mhist .row-expense .wallet-icon,
+    #dailyView .row-expense .wallet-icon,
+    [data-theme="dark"] .mhist .row-expense .wallet-icon,
+    [data-theme="dark"] #dailyView .row-expense .wallet-icon {
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 8px !important;
+        background: none !important;
+    }
+}

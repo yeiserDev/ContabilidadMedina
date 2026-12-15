@@ -1,20 +1,25 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v113';
+const CACHE_NAME = 'contamedina-v118';
 
 // All app shell files to pre-cache on install
 const SHELL = [
     './',
     './index.html',
-    './styles.css?v=87',
+    './styles.css?v=88',
     './sidebar.css?v=2',
     './receipt-scan.css?v=3',
-    './app.js?v=88',
+    './app.js?v=97',
+    './apple-pay.js?v=1',
     './ui-controls.js',
     './receipt-scan.js?v=6',
     './mobile-shell.js?v=84',
     './mobile-calendar.js?v=97',
     './mobile-calendar.css?v=98',
-    './escenas.js',
+    './escenas.js?v=75',
+    './payments.js?v=4',
+    './payments.css?v=2',
+    './record-detail.js?v=3',
+    './record-detail.css?v=5',
     './firebase-config.js',
     './icon.svg',
     './icon.png',
@@ -62,6 +67,7 @@ self.addEventListener('fetch', (e) => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
+    if (url.origin === self.location.origin && url.pathname.startsWith('/api/apple-pay')) return;
 
     // 1. Firebase Realtime DB & Auth — Network only (real-time data must be fresh)
     if (url.hostname.includes('firebaseio.com') ||

@@ -50,32 +50,53 @@ let firebaseReady = false;
 let currentUser = null;
 
 let dbListenerActive = false;
-let _isSaving = false;
+let pendingLedgerWrites = 0;
+let pendingLedgerSnapshot = null;
+let knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+
+function applePayExpenseVersions(rows) {
+    return new Map(rows.filter(row => row.source === 'apple-pay').map(row => [row.id, JSON.stringify(row)]));
+}
+
+function mergeApplePayExpenses(local, remote, known) {
+    const remoteApplePay = new Map((Array.isArray(remote) ? remote : [])
+        .filter(row => row.source === 'apple-pay').map(row => [row.id, row]));
+    const localIds = new Set(local.map(row => row.id));
+    const merged = local.flatMap(row => {
+        if (!known.has(row.id) || known.get(row.id) !== JSON.stringify(row)) return [row];
+        return remoteApplePay.has(row.id) ? [remoteApplePay.get(row.id)] : [];
+    });
+    const newImports = [...remoteApplePay.values()].filter(row => !known.has(row.id) && !localIds.has(row.id));
+    return { expenses: [...merged, ...newImports], newImports };
+}
+
+function applyLedgerSnapshot(data) {
+    if (!data) return;
+    deposits   = data.deposits   || [];
+    expenses   = data.expenses   || [];
+    categories = data.categories || DEF_CATS;
+    reminders  = data.reminders  || DEF_REMINDERS;
+    budgets    = data.budgets     || {};
+    loans      = data.loans      || [];
+    lenders    = data.lenders    || DEF_LENDERS;
+    knownApplePayExpenses = applePayExpenseVersions(stripBase64(expenses));
+    saveLocal(KEYS.d, deposits);
+    saveLocal(KEYS.e, expenses);
+    saveLocal(KEYS.c, categories);
+    saveLocal(KEYS.r, reminders);
+    saveLocal(KEYS.b, budgets);
+    saveLocal(KEYS.l, loans);
+    saveLocal(KEYS.p, lenders);
+    renderAll();
+}
 
 function startDbListener() {
     if (dbListenerActive) return;
     dbListenerActive = true;
     db.ref('contacontrol').on('value', (snapshot) => {
-        if (_isSaving) return;
         const data = snapshot.val();
-        if (data) {
-            deposits   = data.deposits   || [];
-            expenses   = data.expenses   || [];
-            categories = data.categories || DEF_CATS;
-            reminders  = data.reminders  || DEF_REMINDERS;
-            budgets    = data.budgets     || {};
-            loans      = data.loans      || [];
-            lenders    = data.lenders    || DEF_LENDERS;
-            saveLocal(KEYS.d, deposits);
-            saveLocal(KEYS.e, expenses);
-            saveLocal(KEYS.c, categories);
-            saveLocal(KEYS.r, reminders);
-            saveLocal(KEYS.b, budgets);
-            saveLocal(KEYS.l, loans);
-            saveLocal(KEYS.p, lenders);
-            renderAll();
-            console.log('🔄 Datos sincronizados desde Firebase');
-        }
+        if (pendingLedgerWrites) pendingLedgerSnapshot = data;
+        else applyLedgerSnapshot(data);
     });
 }
 
@@ -184,8 +205,8 @@ function persist() {
         console.error('Error guardando en localStorage:', e);
     }
     if (firebaseReady && db) {
-        _isSaving = true;
-        db.ref('contacontrol').set({
+        const known = knownApplePayExpenses;
+        const local = JSON.parse(JSON.stringify({
             deposits,
             expenses: expensesSafe,
             categories,
@@ -194,11 +215,26 @@ function persist() {
             loans,
             lenders,
             lastUpdated: new Date().toISOString()
-        }).then(() => {
-            _isSaving = false;
-        }).catch(err => {
-            _isSaving = false;
+        }));
+        pendingLedgerWrites++;
+        // Reconcile new imports against Firebase on every transaction attempt,
+        // including a wallet payment that arrives while a form is being saved.
+        db.ref('contacontrol').transaction(remote => {
+            const merged = mergeApplePayExpenses(local.expenses, remote?.expenses, known);
+            const nextCategories = [...local.categories];
+            merged.newImports.forEach(row => {
+                if (remote?.categories?.includes(row.category) && !nextCategories.includes(row.category)) nextCategories.push(row.category);
+            });
+            return { ...remote, ...local, expenses: merged.expenses, categories: nextCategories };
+        }, undefined, false).catch(err => {
             console.error('Error guardando en Firebase:', err);
+        }).finally(() => {
+            pendingLedgerWrites--;
+            if (!pendingLedgerWrites && pendingLedgerSnapshot) {
+                const data = pendingLedgerSnapshot;
+                pendingLedgerSnapshot = null;
+                applyLedgerSnapshot(data);
+            }
         });
     }
 }
@@ -231,25 +267,7 @@ function animateCount(el, targetNum, duration = 550) {
     requestAnimationFrame(tick);
 }
 
-window.getWalletIcon = (w, size=22) => {
-    if(w==='yape') return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle; box-shadow: 0 1px 3px rgba(0,0,0,0.15); border-radius: 22%;" title="Yape"><defs><linearGradient id="yg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#91139e"/><stop offset="100%" stop-color="#55006b"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#yg)"/><path d="M50 14 C 64 14 74 22 74 33 C 74 44 64 52 50 52 C 47 52 44 51.5 41 50 L 32 58 L 35 46 C 29 42 26 38 26 33 C 26 22 36 14 50 14 Z" fill="#00E5C0"/><text x="51" y="41" font-family="Arial, sans-serif" font-weight="bold" font-size="22" fill="#55006b" text-anchor="middle">S/</text><text x="50" y="86" font-family="'Brush Script MT', 'Comic Sans MS', cursive, sans-serif" font-weight="bold" font-size="44" fill="#ffffff" text-anchor="middle" transform="rotate(-6 50 86)">yape</text></svg>`;
-    if(w==='bcp') return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle;" title="BCP"><path d="M12.5 3.5 C 19 3.5 22 9.5 19.5 16.5 C 17 21.5 10 22 7.5 19 C 12.5 19 14.5 14 14.5 10 C 14.5 7.5 11.5 5.5 8.5 5.5 C 10.5 4 11.5 3.5 12.5 3.5 Z" fill="#FF7A00"/><path d="M8.5 5.5 C 11.5 5.5 14.5 7.5 14.5 10 C 13.5 10 12 11 10.5 13 C 7 13 4 8 8.5 5.5 Z" fill="#002A8D"/></svg>`;
-    const efSize = size * 0.85;
-    return `<svg width="${efSize*1.8}" height="${efSize}" viewBox="0 0 90 50" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12));" title="Efectivo"><rect width="90" height="50" fill="#91BED4"/><rect x="5" y="5" width="80" height="40" fill="#E8ECEB"/><rect x="62" y="5" width="18" height="40" fill="#586E9A"/><path d="M45 45 L 72 45 L 68 32 C 68 24 62 20 57 20 C 51 20 48 24 50 32 C 50 37 45 40 45 45 Z" fill="#505469"/><path d="M48 45 L 70 45 L 65 33 C 65 26 60 23 57 23 C 53 23 51 26 53 33 C 53 38 48 41 48 45 Z" fill="#9DA2B1"/><circle cx="53" cy="27" r="2.5" fill="#9DA2B1"/><path d="M57 32 Q 60 30 63 32 Q 60 34 57 32 Z" fill="#505469"/><path d="M55 20 Q 57 15 62 17 Q 60 21 55 20 Z" fill="#505469"/><text x="8" y="40" font-family="'Arial Black', sans-serif" font-weight="900" font-size="18" fill="#3670A0">100</text><text x="64" y="20" font-family="'Arial Black', sans-serif" font-weight="900" font-size="12" fill="#E8ECEB">100</text><path d="M70 33 L 80 33 L 83 40 L 70 40 Z" fill="#9C4C82"/><rect x="8" y="7" width="2" height="4" fill="#505469"/><rect x="12" y="7" width="2" height="4" fill="#505469"/><rect x="16" y="7" width="2" height="4" fill="#505469"/><rect x="20" y="7" width="2" height="4" fill="#505469"/><rect x="24" y="7" width="2" height="4" fill="#505469"/></svg>`;
-};
-window.getWalletName = (w) => w==='yape'?'Yape':w==='bcp'?'BCP':'Efectivo';
-
-// Chip de método de pago para el modal de detalle. Los <span> de las ondas
-// sólo se usan en Yape; el CSS los anima desde el centro del icono.
-window.getPayChip = (w) => {
-    const key = (w === 'yape' || w === 'bcp') ? w : 'efectivo';
-    const ondas = key === 'yape'
-        ? '<span class="vr-pay-ring"></span><span class="vr-pay-ring"></span>'
-        : '';
-    return `<span class="vr-pay vr-pay--${key}">${ondas}`
-        + `<span class="vr-pay-ic">${window.getWalletIcon(key, 22)}</span>`
-        + `<span class="vr-pay-nm">${window.getWalletName(key)}</span></span>`;
-};
+// Los métodos de pago (logos, nombres) viven en payments.js.
 
 // BALANCE
 const allDates = () => [...new Set([...deposits.map(d=>d.date),...expenses.map(e=>e.date)])].sort();
@@ -287,6 +305,7 @@ const closeM = id => {
     document.getElementById(id).classList.remove('active');
     // Desbloquear el scroll solo si ya no queda ningún modal abierto
     if (!document.querySelector('.modal-bg.active')) document.body.classList.remove('modal-open');
+    if (id === 'applePayModal') document.getElementById('applePayKey').value = '';
     if (id === 'expenseModal' || id === 'depositModal') {
         const dl = document.getElementById('dailyView');
         if (dl) { dl.style.pointerEvents = 'none'; setTimeout(() => { dl.style.pointerEvents = ''; }, 300); }
@@ -367,11 +386,12 @@ function renderPayMethods(curExps){
     const box = document.getElementById('payMethods');
     if (!box) return;
     const orden = ['bcp','yape','efectivo'];
-    const acc = { bcp:{t:0,n:0}, yape:{t:0,n:0}, efectivo:{t:0,n:0} };
+    const acc = { bcp:{t:0,n:0}, yape:{t:0,n:0}, efectivo:{t:0,n:0}, applepay:{t:0,n:0} };
     (curExps||[]).forEach(e=>{
         const k = acc[e.wallet] ? e.wallet : 'efectivo';
         acc[k].t += +e.amount; acc[k].n++;
     });
+    if (acc.applepay.n) orden.push('applepay');
     const total = orden.reduce((s,k)=>s+acc[k].t,0);
 
     box.innerHTML = orden.map(k=>{
@@ -777,9 +797,12 @@ function renderCatList(){
         ul.appendChild(li);
     });
 }
-function populateCatSelect(){
-    const sel=document.getElementById('expenseCategory');sel.innerHTML='';
+function populateCatSelect(preserveSelection = false){
+    const sel=document.getElementById('expenseCategory');
+    const selected = sel.value;
+    sel.innerHTML='';
     categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+    if (preserveSelection && categories.includes(selected)) sel.value = selected;
 }
 // ====== CYCLES ======
 function getCycles() {
@@ -899,7 +922,7 @@ function renderDaily(){
                 </button>`;
                 let styledDesc = (exp.description||'—').replace(/(#[a-zA-Z0-9_]+)/g, '<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">$1</span>');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
-                h+=`<div class="row-expense" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
+                h+=`<div class="row-expense" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-cat"><span class="exp-badge" style="--rubro:${col}" title="${exp.category}">${exp.category}</span></span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
             });
             h+='</div>';
         }
@@ -1035,84 +1058,147 @@ window.viewRecord = function(type, id) {
     let rec = type === 'deposit' ? deposits.find(d => d.id === id) : expenses.find(e => e.id === id);
     if(!rec) return;
     
-    document.getElementById('viewRecordTitle').textContent = type === 'deposit' ? 'Detalle de Ingreso' : 'Detalle de Gasto';
-    const amtEl = document.getElementById('viewRecordAmount');
     const isDep = type === 'deposit';
-    // El color lo lleva la etiqueta entera, no sólo la cifra: va en una clase
-    // y no en un estilo en línea, porque de ella cuelgan el fondo, el filo y
-    // la sombra.
-    const precioEl = document.getElementById('viewRecordPrecio');
-    if (precioEl) {
-        amtEl.style.color = '';
-        precioEl.classList.toggle('vr-precio--in', isDep);
-        // Reinicio del vaivén de entrada: sin el reflow intermedio, una
-        // animación ya terminada no vuelve a empezar en el mismo elemento.
-        precioEl.classList.remove('is-in');
-        void precioEl.offsetWidth;
-        precioEl.classList.add('is-in');
+    document.getElementById('viewRecordTitle').textContent = isDep ? 'Detalle de Ingreso' : 'Detalle de Gasto';
+
+    // El color del rubro va en una variable sobre el modal: de ella cuelgan
+    // el resplandor de la cabecera, el icono y la barra de peso en el día.
+    const vrBox = document.querySelector('#viewRecordModal .modal');
+    const ci = categories.indexOf(rec.category);
+    const rubroCol = isDep ? '#16a34a' : COLORS[(ci>=0?ci:0)%COLORS.length];
+    if (vrBox) {
+        vrBox.style.setProperty('--rubro', rubroCol);
+        vrBox.classList.toggle('vd--in', isDep);
+        vrBox.classList.toggle('vd--pay', !isDep);
     }
-    
-    const targetAmt = Number(rec.amount);
-    const prefix = isDep ? '+' : '-';
-    let startTs = null;
-    const dur = 700; 
-    
-    const step = (ts) => {
-        if (!startTs) startTs = ts;
-        const progress = Math.min((ts - startTs) / dur, 1);
-        const easeOut = 1 - Math.pow(1 - progress, 4); 
-        amtEl.textContent = prefix + money(easeOut * targetAmt);
-        if (progress < 1) {
-            window.requestAnimationFrame(step);
-        } else {
-            amtEl.textContent = prefix + money(targetAmt);
-        }
+    document.getElementById('viewRecordBadge').textContent = isDep ? `Depósito ${rec.type || ''}`.trim() : (rec.category || 'Sin rubro');
+    document.getElementById('viewRecordIcon').textContent = window.iconoMovimiento
+        ? window.iconoMovimiento(type, rec.category || rec.type || '', rec.description || '')
+        : 'receipt_long';
+    const artEl = document.getElementById('viewRecordArt');
+    if (artEl && window.escenaMovimiento) artEl.innerHTML = window.escenaMovimiento(type, rec.category || rec.type || '', rec.description || '');
+    if (vrBox) vrBox.classList.toggle('vd--largo', (Number(rec.amount) || 0) >= 100000);
+    document.getElementById('viewRecordKind').innerHTML = isDep
+        ? '<span class="material-symbols-outlined">south_west</span>Ingreso'
+        : '<span class="material-symbols-outlined">north_east</span>Gasto';
+
+    // Importe: cuenta hasta la cifra. Signo, moneda, enteros y céntimos van
+    // en piezas separadas para que el CSS les dé pesos distintos.
+    const amtEl = document.getElementById('viewRecordAmount');
+    const targetAmt = Number(rec.amount) || 0;
+    const pintar = value => {
+        const [entero, centimos] = value.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
+        amtEl.innerHTML = `<span class="vd-sign">${isDep ? '+' : '−'}</span><span class="vd-cur">S/</span>`
+            + `<span class="vd-int">${entero}</span><span class="vd-dec">.${centimos}</span>`;
     };
-    window.requestAnimationFrame(step);
-    
-    // La chapa del rubro sólo recibe su color, en una variable. El material
-    // —cristal, filo, sombra— lo pone el CSS a partir de ella; pintarle aquí
-    // el fondo dejaba la lámina fuera de juego, porque un estilo en línea
-    // gana a cualquier regla.
-    let badge = document.getElementById('viewRecordBadge');
-    badge.style.background = '';
-    badge.style.color = '';
-    if(type === 'deposit') {
-        badge.textContent = `Depósito ${rec.type || ''}`;
-        badge.style.setProperty('--rubro', '#2563eb');
+    amtEl.setAttribute('aria-label', (isDep ? '+' : '-') + money(targetAmt));
+    const turno = (window._vrTurno = (window._vrTurno || 0) + 1);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pintar(targetAmt);
     } else {
-        badge.textContent = rec.category;
-        const ci = categories.indexOf(rec.category);
-        badge.style.setProperty('--rubro', COLORS[(ci>=0?ci:0)%COLORS.length]);
+        let startTs = null;
+        const dur = 900;
+        const step = (ts) => {
+            if (turno !== window._vrTurno) return;   // se abrió otro detalle
+            if (!startTs) startTs = ts;
+            const progress = Math.min((ts - startTs) / dur, 1);
+            pintar(progress < 1 ? (1 - Math.pow(1 - progress, 4)) * targetAmt : targetAmt);
+            if (progress < 1) window.requestAnimationFrame(step);
+        };
+        pintar(0);
+        window.requestAnimationFrame(step);
     }
-    
-    // Escena del movimiento: se elige por el rubro y, si el rubro no dice
-    // nada, por la descripción. Vive en escenas.js.
-    const escena = document.getElementById('viewRecordScene');
-    if (escena && window.escenaMovimiento) {
-        escena.innerHTML = window.escenaMovimiento(type, rec.category || rec.type || '', rec.description || '');
-    }
+
+    // Día de la semana y cuánto hace de esto
+    const hoy0 = new Date(); hoy0.setHours(12,0,0,0);
+    const dias = Math.round((hoy0 - d2(rec.date)) / 86400000);
+    const hace = dias === 0 ? 'Hoy' : dias === 1 ? 'Ayer' : dias === -1 ? 'Mañana'
+        : dias < 0 ? `En ${-dias} días`
+        : dias < 31 ? `Hace ${dias} días`
+        : dias < 365 ? `Hace ${Math.round(dias / 30.4)} ${Math.round(dias / 30.4) === 1 ? 'mes' : 'meses'}`
+        : `Hace ${Math.floor(dias / 365)} ${Math.floor(dias / 365) === 1 ? 'año' : 'años'}`;
+    document.getElementById('viewRecordWhen').textContent = `${weekday(rec.date)} · ${hace}`;
 
     document.getElementById('viewRecordDate').textContent = fmtDate(rec.date);
     document.getElementById('viewRecordDesc').textContent = rec.description || 'Sin descripción adicional.';
-    
+
     let walletWrap = document.getElementById('viewRecordWalletWrap');
     let walletDiv = document.getElementById('viewRecordWallet');
-    if (type === 'expense') {
+    if (!isDep) {
         const w = rec.wallet || 'efectivo';
-        walletDiv.innerHTML = window.getPayChip(w);
-        if (walletWrap) {
-            walletWrap.style.display = 'block';
-            walletWrap.className = 'vr-field vr-field--end vr-pago vr-pago--' + w;
-        }
-        // Relanzar la animación en cada apertura: sin el reflow intermedio el
-        // navegador no reinicia una animación que ya terminó en ese elemento.
-        const chip = walletDiv.querySelector('.vr-pay');
-        if (chip) { chip.classList.remove('is-in'); void chip.offsetWidth; chip.classList.add('is-in'); }
+        walletDiv.innerHTML = `<span class="vd-pay">${window.getWalletIcon(w, 26)}<span>${window.getWalletName(w)}</span></span>`;
+        // La ficha se ilumina con los dos colores de la marca con que se pagó.
+        const [pay, pay2] = window.getWalletTint(w);
+        vrBox.style.setProperty('--pay', pay);
+        vrBox.style.setProperty('--pay2', pay2);
+        if (walletWrap) walletWrap.style.display = 'block';
     } else {
         if (walletWrap) walletWrap.style.display = 'none';
     }
-    
+
+    // Peso del gasto dentro de su día: una barra con todos los movimientos de
+    // la fecha, de mayor a menor, y este resaltado con el color del pago.
+    const shareEl = document.getElementById('viewRecordShare');
+    if (shareEl) {
+        const delDia = isDep ? [] : expenses.filter(e => e.date === rec.date);
+        const totalDia = delDia.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        if (!isDep && totalDia > 0) {
+            const pct = Math.min(100, targetAmt / totalDia * 100);
+            const pctTxt = value => value >= 99.95 ? '100' : value < 10 ? value.toFixed(1) : String(Math.round(value));
+            const pctFinal = pct < 0.05 ? '<0.1' : pctTxt(pct);
+            const pctEl = document.getElementById('viewRecordSharePct');
+            const otros = delDia.filter(e => e.id !== rec.id).sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+            const puesto = 1 + otros.filter(e => (Number(e.amount) || 0) > targetAmt).length;
+
+            // Como mucho cinco tramos aparte; el resto se junta en uno.
+            const tramos = otros.slice(0, 5).map(e => ({ amount: Number(e.amount) || 0, label: `${e.description || e.category || 'Gasto'} · ${money(Number(e.amount) || 0)}` }));
+            const resto = otros.slice(5);
+            if (resto.length) {
+                const suma = resto.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+                tramos.push({ amount: suma, label: `${resto.length} más · ${money(suma)}` });
+            }
+            const bar = document.getElementById('viewRecordShareBar');
+            bar.textContent = '';
+            [{ amount: targetAmt, label: `Este gasto · ${money(targetAmt)}`, yo: true }, ...tramos].forEach((tramo, n) => {
+                const seg = document.createElement('i');
+                if (tramo.yo) seg.className = 'is-me';
+                // Un mínimo, para que un gasto pequeño no desaparezca de la barra.
+                seg.style.flexGrow = Math.max(tramo.amount, totalDia * 0.012);
+                seg.style.setProperty('--i', n);
+                seg.title = tramo.label;
+                bar.appendChild(seg);
+            });
+            bar.setAttribute('aria-label', `${pctFinal}% del gasto del día`);
+
+            document.getElementById('viewRecordShareNote').textContent = delDia.length > 1
+                ? `${money(targetAmt)} de ${money(totalDia)}`
+                : 'Fue el único gasto de ese día';
+            const rankEl = document.getElementById('viewRecordShareRank');
+            rankEl.textContent = delDia.length < 2 ? ''
+                : puesto === 1 ? `El mayor de ${delDia.length}`
+                : `${puesto}.º de ${delDia.length} gastos`;
+            rankEl.classList.toggle('is-top', delDia.length > 1 && puesto === 1);
+
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                pctEl.textContent = pctFinal;
+            } else {
+                let inicio = null;
+                const paso = ts => {
+                    if (turno !== window._vrTurno) return;
+                    if (!inicio) inicio = ts;
+                    const p = Math.min((ts - inicio - 250) / 900, 1);
+                    pctEl.textContent = p < 1 ? pctTxt(p <= 0 ? 0 : (1 - Math.pow(1 - p, 3)) * pct) : pctFinal;
+                    if (p < 1) window.requestAnimationFrame(paso);
+                };
+                pctEl.textContent = '0';
+                window.requestAnimationFrame(paso);
+            }
+            shareEl.style.display = '';
+        } else {
+            shareEl.style.display = 'none';
+        }
+    }
+
     let imgWrap = document.getElementById('viewRecordImageWrap');
     let multiWrap = document.getElementById('viewRecordMultiImages');
     
@@ -1181,7 +1267,7 @@ window.openLightboxFromView = function() {
     }
 };
 
-function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect();renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();}
+function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();}
 
 // ====== EVENTS: DEPOSIT ======
 document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');setTimeout(()=>document.getElementById('depositAmount').focus(),120);}));

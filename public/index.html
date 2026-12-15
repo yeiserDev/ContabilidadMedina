@@ -23,13 +23,13 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=87">
+    <link rel="stylesheet" href="styles.css?v=88">
     <link rel="stylesheet" href="receipt-scan.css?v=3">
     <link rel="stylesheet" href="mobile-calendar.css?v=98">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
-    <link rel="stylesheet" href="record-detail.css?v=1">
-    <link rel="stylesheet" href="payments.css?v=1">
+    <link rel="stylesheet" href="record-detail.css?v=5">
+    <link rel="stylesheet" href="payments.css?v=2">
     <link rel="stylesheet" href="sidebar.css?v=4">
     <style>
         /* ===== SPLASH SCREEN (rápido y profesional, ~0.6s total) ===== */
@@ -268,6 +268,9 @@
                         <span class="material-symbols-outlined">logout</span>
                     </button>
                 </div>
+                <button id="openApplePay" type="button" class="mb mb--ghost" style="width:100%; margin-top:8px;">
+                    Apple Pay en iPhone
+                </button>
             </div>
         </aside>
 
@@ -575,6 +578,40 @@
         </div>
     </div>
 
+    <div class="modal-bg" id="applePayModal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="applePayTitle">
+            <div class="modal-hd">
+                <h2 id="applePayTitle">Apple Pay en iPhone</h2>
+                <button type="button" class="modal-x" data-close="applePayModal" aria-label="Cerrar">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+            <div class="modal-bd">
+                <label>URL para Atajos<input type="url" id="applePayUrl" class="mi" readonly></label>
+                <div id="applePayKeyPanel" hidden>
+                    <label>Clave de Atajos<input type="text" id="applePayKey" class="mi" readonly autocomplete="off" spellcheck="false"></label>
+                    <button type="button" class="mb mb--ghost" id="applePayCopy">Copiar clave</button>
+                </div>
+                <p id="applePayStatus" role="status" aria-live="polite"></p>
+                <details>
+                    <summary>Datos para configurar el atajo</summary>
+                    <p>En Wallet, elige tu tarjeta y Ejecutar inmediatamente. Usa la acción Obtener contenido de URL con método POST y cuerpo JSON.</p>
+                    <ul>
+                        <li><code>Authorization</code> (cabecera) → <code>Bearer </code> seguido de tu clave.</li>
+                        <li><code>amount</code> → Importe de la transacción.</li>
+                        <li><code>merchant</code> → Comercio de la transacción.</li>
+                        <li><code>currency</code> → <code>PEN</code>, solo para pagos en soles.</li>
+                        <li><code>occurredAt</code> → Fecha actual en formato ISO 8601 con hora.</li>
+                    </ul>
+                </details>
+            </div>
+            <div class="modal-ft">
+                <button type="button" class="mb mb--ghost" id="applePayDisable" hidden>Desactivar</button>
+                <button type="button" class="mb mb--green" id="applePayGenerate" disabled>Generar clave</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: GASTO -->
     <div class="modal-bg" id="expenseModal">
         <div class="modal">
@@ -595,6 +632,7 @@
                             <optgroup label="Billeteras">
                                 <option value="yape">Yape</option>
                                 <option value="plin">Plin</option>
+                                <option value="applepay">Apple Pay</option>
                             </optgroup>
                             <optgroup label="Bancos">
                                 <option value="bcp">BCP</option>
@@ -803,41 +841,27 @@
     <div class="modal-bg" id="viewRecordModal">
         <div class="modal modal--detail">
             <div class="modal-hd vr-hd" style="border-bottom: none; padding-bottom: 0;">
-                <div class="vr-hd-l">
-                    <h2 id="viewRecordTitle">Gasto</h2>
-                    <span id="viewRecordBadge" class="vr-badge">Categoría</span>
-                </div>
+                <h2 id="viewRecordTitle">Gasto</h2>
                 <button class="modal-x" data-close="viewRecordModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd vr-grid" style="padding-top: 16px;">
                 <!-- IZQUIERDA: detalles -->
                 <div class="vr-main">
-                    <!-- La escena la dibuja escenas.js según el rubro; la
-                         etiqueta del precio cuelga de su esquina, como el
-                         cartelito de una oferta. Van en un envoltorio porque
-                         escenas.js reescribe el interior de .vr-scene en cada
-                         apertura y se llevaría la etiqueta por delante. -->
-                    <div class="vr-escena">
-                        <div class="vr-scene" id="viewRecordScene" aria-hidden="true"></div>
-                        <div class="vr-precio" id="viewRecordPrecio">
-                            <div class="vr-precio-coin" aria-hidden="true">
-                                <svg viewBox="0 0 28 28" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <ellipse cx="16" cy="9" rx="8" ry="4" fill="#C2410C"/>
-                                    <ellipse cx="16" cy="8" rx="7.2" ry="3.3" fill="#FB923C"/>
-                                    <ellipse cx="16" cy="7.5" rx="6.5" ry="2.8" fill="#FDBA74"/>
-                                    <path d="M8 9 v3.5 c0 2.2 3.6 4 8 4 s8 -1.8 8 -4 v-3.5 c0 2.2 -3.6 4 -8 4 s-8 -1.8 -8 -4 z" fill="#B45309"/>
-                                    <path d="M8 12.5 v3.5 c0 2.2 3.6 4 8 4 s8 -1.8 8 -4 v-3.5 c0 2.2 -3.6 4 -8 4 s-8 -1.8 -8 -4 z" fill="#92400E"/>
-                                    <ellipse cx="11" cy="17" rx="6.5" ry="3.2" fill="#C2410C"/>
-                                    <ellipse cx="11" cy="16" rx="5.8" ry="2.7" fill="#FB923C"/>
-                                    <ellipse cx="11" cy="15.5" rx="5" ry="2.2" fill="#FDBA74"/>
-                                    <path d="M4.5 17 v3.5 c0 1.8 2.9 3.2 6.5 3.2 s6.5 -1.4 6.5 -3.2 v-3.5 c0 1.8 -2.9 3.2 -6.5 3.2 s-6.5 -1.4 -6.5 -3.2 z" fill="#B45309"/>
-                                </svg>
+                    <!-- Cabecera del movimiento: rubro, importe y cuándo fue.
+                         El color del rubro (--rubro) lo pone viewRecord. -->
+                    <div class="vd-hero" id="viewRecordHero">
+                        <!-- Escena animada del rubro: la dibuja escenas.js -->
+                        <div class="vd-art" id="viewRecordArt" aria-hidden="true"></div>
+                        <div class="vd-top">
+                            <span class="vd-ic" aria-hidden="true"><span class="material-symbols-outlined" id="viewRecordIcon">receipt_long</span></span>
+                            <div class="vd-rubro">
+                                <span class="vd-over">Rubro</span>
+                                <span id="viewRecordBadge" class="vd-rubro-nm">Categoría</span>
                             </div>
-                            <span id="viewRecordAmount" class="vr-amount">-S/ 0.00</span>
-                            <div class="vr-precio-sparks" aria-hidden="true">
-                                <span></span><span></span><span></span>
-                            </div>
+                            <span class="vd-kind" id="viewRecordKind"></span>
                         </div>
+                        <div id="viewRecordAmount" class="vd-amount">S/ 0.00</div>
+                        <div class="vd-when"><span class="material-symbols-outlined" aria-hidden="true">event</span><span id="viewRecordWhen">--</span></div>
                     </div>
 
                     <div class="vr-card">
@@ -857,6 +881,18 @@
                         <div class="vr-sep">
                             <div class="vr-label">Descripción</div>
                             <div id="viewRecordDesc" class="vr-value vr-value--desc">--</div>
+                        </div>
+
+                        <div class="vr-sep vd-share" id="viewRecordShare">
+                            <div class="vd-share-hd">
+                                <span class="vr-label">Peso en el día</span>
+                                <span class="vd-share-pct"><span id="viewRecordSharePct">0</span><small>%</small></span>
+                            </div>
+                            <div class="vd-share-bar" id="viewRecordShareBar" role="img"></div>
+                            <div class="vd-share-ft">
+                                <span class="vd-share-note" id="viewRecordShareNote"></span>
+                                <span class="vd-share-rank" id="viewRecordShareRank"></span>
+                            </div>
                         </div>
                     </div>
 
@@ -918,12 +954,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=93"></script>
-    <script src="payments.js?v=1"></script>
+    <script src="escenas.js?v=75"></script>
+    <!-- payments.js va antes: app.js pinta el historial nada más cargar
+         y necesita los iconos de los métodos de pago. -->
+    <script src="payments.js?v=4"></script>
+    <script src="app.js?v=97"></script>
+    <script src="apple-pay.js?v=1"></script>
     <script src="distribution.js?v=5"></script>
-    <script src="balance-gauge.js?v=6"></script>
-    <script src="record-detail.js?v=1"></script>
+    <script src="balance-gauge.js?v=8"></script>
+    <script src="record-detail.js?v=3"></script>
     <script src="receipt-scan.js?v=7"></script>
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=85"></script>

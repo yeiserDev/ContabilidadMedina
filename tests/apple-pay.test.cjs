@@ -1,0 +1,131 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const test = require('node:test');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+function loadModule(path, dependencies = {}) {
+    const module = { exports: {} };
+    const { outputText } = ts.transpileModule(fs.readFileSync(path, 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    new Function('require', 'exports', outputText)(id => dependencies[id] ?? require(id), module.exports);
+    return module.exports;
+}
+
+const helpers = loadModule('lib/applePay.ts');
+const { digest } = helpers;
+const account = digest('test-user');
+const token = `cm_ap1.${account}.${'a'.repeat(43)}`;
+const transactionAt = new Date(Date.now() - 86400000).toISOString().slice(0, 10) + 'T04:59:00Z';
+const purchase = { amount: 'S/\u00a01.234,50', currency: 'PEN', merchant: 'Café Sol', occurredAt: transactionAt };
+
+function createEndpoint() {
+    let state = { applePayKeys: { [account]: digest(token) }, categories: ['Comida'], expenses: [] };
+    let conflict;
+    let writes = 0;
+    const route = loadModule('app/api/apple-pay/route.ts', {
+        '@/lib/applePay': helpers,
+        '@/lib/applePayDatabase': {
+            applePayDatabaseConfigured: () => true,
+            async applePayDatabase(path, options) {
+                if (path) return Response.json(state.applePayKeys[account] ?? null);
+                if (options.method === 'PUT') {
+                    assert.ok(options.headers['If-Match']);
+                    if (conflict) {
+                        conflict(state);
+                        conflict = null;
+                        return Response.json(null, { status: 412 });
+                    }
+                    state = JSON.parse(options.body);
+                    writes++;
+                }
+                return Response.json(state, { headers: { etag: '"state-version"' } });
+            },
+        },
+    });
+    return {
+        post: (body = purchase, key = token) => route.POST(new Request('http://localhost/api/apple-pay', {
+            method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify(body),
+        })),
+        get state() { return state; },
+        get writes() { return writes; },
+        onConflict: fn => { conflict = fn; },
+    };
+}
+
+test('an Apple Pay purchase is saved once, dated in Lima and assigned an existing category', async () => {
+    const endpoint = createEndpoint();
+    endpoint.state.expenses.push({ id: 'manual', date: '2026-01-01', description: 'CAFÉ SOL', category: 'Comida', amount: 10 });
+    const first = await endpoint.post();
+    assert.equal(first.status, 201);
+    const [manualExpense, importedExpense] = endpoint.state.expenses;
+    assert.equal(manualExpense.id, 'manual');
+    assert.equal(importedExpense.category, 'Comida');
+    assert.equal(importedExpense.wallet, 'applepay');
+    assert.equal(importedExpense.amount, 1234.5);
+    assert.equal(importedExpense.date, new Date(Date.parse(transactionAt) - 5 * 3600000).toISOString().slice(0, 10));
+    const duplicate = await endpoint.post();
+    assert.equal((await duplicate.json()).duplicate, true);
+    endpoint.state.expenses.pop();
+    assert.equal((await (await endpoint.post()).json()).duplicate, true);
+    assert.equal(endpoint.writes, 1);
+});
+
+test('a Firebase conflict preserves a simultaneous manual change and registers a new merchant for review', async () => {
+    const endpoint = createEndpoint();
+    endpoint.onConflict(state => { state.deposits = [{ id: 'new-deposit', amount: 42 }]; });
+    assert.equal((await endpoint.post()).status, 201);
+    assert.equal(endpoint.state.deposits[0].id, 'new-deposit');
+    assert.equal(endpoint.state.expenses[0].category, 'Por clasificar');
+    assert.deepEqual(endpoint.state.categories, ['Comida', 'Por clasificar']);
+});
+
+test('revocation, a wrong key and malformed amounts cannot create a record', async () => {
+    const endpoint = createEndpoint();
+    assert.equal((await endpoint.post(purchase, token.replace(/a$/, 'c'))).status, 401);
+    for (const amount of ['US$ 18.50', '-18.5', '0', '18.504']) {
+        assert.equal((await endpoint.post({ ...purchase, amount })).status, 400);
+    }
+    assert.equal((await endpoint.post({ ...purchase, currency: 'USD' })).status, 400);
+    endpoint.onConflict(state => { delete state.applePayKeys[account]; });
+    assert.equal((await endpoint.post()).status, 401);
+    assert.equal(endpoint.writes, 0);
+});
+
+test('only a signed-in user can generate a key and Firebase receives only its hash', async () => {
+    const calls = [];
+    const route = loadModule('app/api/apple-pay/key/route.ts', {
+        '@/lib/applePay': helpers,
+        '@/lib/verifyToken': { verifyEmailUser: async header => header ? { sub: 'test-user', email: 'test@example.test' } : null },
+        '@/lib/applePayDatabase': {
+            applePayDatabaseConfigured: () => true,
+            applePayDatabase: async (...args) => { calls.push(args); return Response.json(null); },
+        },
+    });
+    const url = 'http://localhost/api/apple-pay/key';
+    assert.equal((await route.POST(new Request(url, { method: 'POST' }))).status, 401);
+    const headers = { authorization: 'Bearer firebase-user-id-token' };
+    const result = await route.POST(new Request(url, { method: 'POST', headers }));
+    const { key } = await result.json();
+    assert.equal(helpers.readApplePayKey(`Bearer ${key}`).account, account);
+    assert.deepEqual(calls[0], [`/applePayKeys/${account}`, { method: 'PUT', body: JSON.stringify(digest(key)) }, 'firebase-user-id-token']);
+    assert.equal((await route.DELETE(new Request(url, { method: 'DELETE', headers }))).status, 200);
+    assert.equal(calls[1][1].method, 'DELETE');
+});
+
+test('a browser save retains a concurrent import and can still edit or delete a known import', () => {
+    const source = fs.readFileSync('public/app.js', 'utf8');
+    const context = vm.createContext({});
+    vm.runInContext(source.slice(source.indexOf('function applePayExpenseVersions('), source.indexOf('function applyLedgerSnapshot(')), context);
+    const first = { id: 'ap_old', source: 'apple-pay', category: 'Por clasificar' };
+    const added = { id: 'ap_new', source: 'apple-pay', category: 'Comida' };
+    const edited = { ...first, category: 'Comida' };
+    const known = context.applePayExpenseVersions([first]);
+    const manual = { id: 'manual' };
+    const merge = (local, remote) => Array.from(context.mergeApplePayExpenses(local, remote, known).expenses);
+    assert.deepEqual(merge([manual, edited], [first, added]), [manual, edited, added]);
+    assert.deepEqual(merge([manual], [first, added]), [manual, added]);
+    assert.deepEqual(merge([manual, first], [edited, added]), [manual, edited, added]);
+    assert.deepEqual(merge([manual, first], [added]), [manual, added]);
+});

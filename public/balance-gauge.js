@@ -232,7 +232,7 @@
     };
     function iconOf(group) {
         if (group.rest) return 'more_horiz';
-        const family = window.escenaMovimiento?.familia;
+        const family = window.familiaMovimiento;
         if (!family) return 'payments';
         const key = family(group.category) || group.rows.map(row => family(row.description)).find(Boolean);
         return ICONS[key] || 'payments';
