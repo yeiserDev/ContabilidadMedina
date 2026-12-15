@@ -9769,7 +9769,7 @@ body.modal-open { overflow: hidden; }
         background: linear-gradient(112deg, #fffcf8, #ffe8d5);
         box-shadow: inset 0 0 0 1px #d5752514;
     }
-    .yei-day::before, .yei-day::after {
+    .yei-day::before, .yei-avatar {
         content: '';
         position: absolute;
         z-index: -1;
@@ -9778,7 +9778,6 @@ body.modal-open { overflow: hidden; }
         width: 40%;
         max-width: 150px;
         height: 100%;
-        background: url('yei-descanso.webp') center / contain no-repeat;
     }
     .yei-day::before {
         width: 34%;
@@ -9791,11 +9790,30 @@ body.modal-open { overflow: hidden; }
         background: var(--yei-halo);
         box-shadow: 0 0 0 14px var(--yei-halo);
     }
-    .yei-day.has-expenses::after {
+    .yei-rest { background: url('yei-descanso.webp') center / contain no-repeat; }
+    .yei-happy, .yei-worried {
         background: url('yei-activo.webp') center top / auto 132% no-repeat;
     }
     .yei-day.is-worried { --yei-halo: rgba(226, 69, 44, .16); }
-    .yei-day.is-worried::after { background-image: url('yei-preocupado.webp'); }
+    .yei-worried { background-image: url('yei-preocupado.webp'); }
+    .yei-avatar { opacity: 0; pointer-events: none; transition: none; }
+    .yei-day:not(.has-expenses) .yei-rest,
+    .yei-day.has-expenses:not(.is-worried) .yei-happy,
+    .yei-day.is-worried .yei-worried {
+        opacity: 1;
+        transform: none;
+        --yei-fade: 320ms;
+        --yei-move: 420ms;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .yei-avatar {
+            transform-origin: center bottom;
+            transform: translateY(6px) scale(.96);
+            transition: opacity var(--yei-fade, 230ms) ease-in-out,
+                        transform var(--yei-move, 280ms) cubic-bezier(.22,.7,.25,1);
+        }
+        .yei-day::before { transition: background-color 350ms ease, box-shadow 350ms ease; }
+    }
     #yeiLimit {
         font: inherit;
         font-weight: 600;
