@@ -9533,19 +9533,54 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---- Historial: gastos personales del día resumidos en una fila "Personal" ---- */
-.row-group .grp-count {
-    display: inline-grid;
+.row-group {
+    background: linear-gradient(100deg, rgba(13, 148, 136, .10), rgba(13, 148, 136, .02) 70%) !important;
+    border-radius: 12px !important;
+}
+[data-theme="dark"] .row-group { background: linear-gradient(100deg, rgba(45, 212, 191, .13), rgba(45, 212, 191, .02) 70%) !important; }
+.row-group .grp-avatar {
+    display: inline-grid !important;
     place-items: center;
     flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: rgba(13, 148, 136, .14);
-    color: #0f766e;
-    font: 700 12.5px var(--font-family);
-    font-variant-numeric: tabular-nums;
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: linear-gradient(135deg, #0d9488, #2dd4bf) !important;
+    color: #fff !important;
+    font: 800 15px var(--font-family);
+    box-shadow: 0 2px 6px rgba(13, 148, 136, .35) !important;
 }
-[data-theme="dark"] .row-group .grp-count { background: rgba(45, 212, 191, .16); color: #5eead4; }
+/* Métodos de pago: fila propia bajo el nombre, con sus íconos chicos. */
+.row-group .grp-methods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mhist .row-group .grp-methods,
+#dailyView .row-group .grp-methods { grid-column: 2 / -1 !important; grid-row: 3 !important; }
+.row-group .grp-m {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px 2px 3px;
+    border-radius: 99px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    font-size: 11.5px;
+    color: var(--ink-black);
+}
+.row-group .grp-m b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.row-group .grp-m .wallet-icon,
+.mhist .row-group .grp-m .wallet-icon,
+#dailyView .row-group .grp-m .wallet-icon {
+    grid-area: auto !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: none !important;
+}
 .row-group .exp-desc span { font-weight: 700; }
 .row-group .exp-badge {
     background: transparent !important;

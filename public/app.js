@@ -1101,12 +1101,17 @@ function renderDaily(){
                 const key=`${dt}|personal`;
                 const open=(window.__openExpGroups||=new Set()).has(key);
                 const total=personal.reduce((a,e)=>a+(+e.amount||0),0);
+                // Cómo se pagó: cada método con cuántas veces se usó, del más usado al menos.
+                const byWallet={};
+                personal.forEach(e=>{const w=e.wallet||'efectivo';byWallet[w]=(byWallet[w]||0)+1;});
+                const methods=Object.entries(byWallet).sort((a,b)=>b[1]-a[1]).map(([w,n])=>`<span class="grp-m" title="${window.getWalletName?window.getWalletName(w):w}">${window.getWalletIcon(w,16)}<b>×${n}</b></span>`).join('');
                 h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${key}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
-                    <span class="exp-badge">${personal.length} gastos</span>
-                    <span class="wallet-icon grp-count">${personal.length}</span>
+                    <span class="exp-badge">${personal.length} gastos · prom. ${money(total/personal.length)}</span>
+                    <span class="wallet-icon grp-avatar" aria-hidden="true">Y</span>
                     <div class="exp-desc"><span>Personal Yei</span></div>
                     <span class="exp-amt">-${money(total)}</span>
                     <span class="grp-chev material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    <span class="grp-methods">${methods}</span>
                 </div><div class="exp-group-items${open?' is-open':''}" aria-hidden="${!open}">${personal.map(e=>expRow(e,' row-sub')).join('')}</div>`;
             });
             h+='</div>';
