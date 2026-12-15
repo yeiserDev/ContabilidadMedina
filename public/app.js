@@ -455,7 +455,29 @@ function renderAnnualSummary() {
 }
 document.getElementById('summaryYear').addEventListener('change', renderAnnualSummary);
 
+let yeiMidnight;
+function renderPersonalDay() {
+    const card = document.getElementById('yeiDay');
+    if (!card) return;
+    const date = today();
+    const items = expenses.filter(e => e.date === date && PERSONAL_CATS.includes(e.category));
+    const cents = items.reduce((sum, e) => sum + Math.round((Number(e.amount) || 0) * 100), 0);
+    document.getElementById('yeiAmount').textContent = money(cents / 100);
+    document.getElementById('yeiCount').textContent = !items.length ? 'Sin gastos registrados'
+        : items.length === 1 ? '1 gasto registrado' : items.length + ' gastos registrados';
+    card.classList.toggle('has-expenses', items.length > 0);
+    card.hidden = false;
+    clearTimeout(yeiMidnight);
+    const next = new Date();
+    next.setHours(24, 0, 0, 0);
+    yeiMidnight = setTimeout(renderPersonalDay, Math.max(100, next.getTime() - Date.now()));
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) renderPersonalDay();
+});
+
 function renderKPIs(){
+    renderPersonalDay();
     const balEl = document.getElementById('currentBalance');
     animateCount(balEl, totalBal());
 

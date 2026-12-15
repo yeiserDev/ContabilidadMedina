@@ -9749,3 +9749,59 @@ body.modal-open { overflow: hidden; }
     }
     #viewRecordModal .vr-has-photos .vr-card .vr-amount { white-space: normal; }
 }
+
+/* Resumen personal del día, debajo del carrusel móvil. */
+.yei-day { display: none; }
+@media (max-width: 768px) {
+    .yei-day:not([hidden]) {
+        --yei-halo: rgba(237, 128, 55, .14);
+        display: flex;
+        align-items: center;
+        position: relative;
+        isolation: isolate;
+        min-height: 106px;
+        padding: 13px 0 13px 18px;
+        margin-top: 4px;
+        overflow: hidden;
+        border-radius: 22px;
+        font-family: 'Sofia Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        color: var(--ink-black);
+        background: linear-gradient(112deg, #fffcf8, #ffe8d5);
+        box-shadow: inset 0 0 0 1px #d5752514;
+    }
+    .yei-day::before, .yei-day::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 1%;
+        bottom: 0;
+        width: 40%;
+        max-width: 150px;
+        height: 100%;
+        background: url('yei-descanso.webp') center / contain no-repeat;
+    }
+    .yei-day::before {
+        width: 34%;
+        max-width: 130px;
+        height: auto;
+        aspect-ratio: 1;
+        right: 4%;
+        bottom: -28px;
+        border-radius: 50%;
+        background: var(--yei-halo);
+        box-shadow: 0 0 0 14px var(--yei-halo);
+    }
+    .yei-day.has-expenses::after {
+        background: url('yei-activo.webp') center top / auto 132% no-repeat;
+    }
+    .yei-copy { width: 60%; min-width: 0; overflow-wrap: anywhere; }
+    .yei-day h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
+    .yei-day h2 span { border-radius: 12px; padding: 2px 7px; background: #ffe3cc; color: #a73800; font-size: 11px; }
+    .yei-day strong { display: block; margin: 4px 0 2px; font-size: clamp(20px,6.4vw,26px); letter-spacing: -.04em; line-height: 1.18; }
+    .yei-day p { color: var(--slate-gray); font-size: 12px; margin: 0; }
+    .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiAmount { display: none; }
+    .mshell:has(#mcardBal.is-oculto) ~ .yei-day strong::after { content: '••••••'; }
+    [data-theme="dark"] .yei-day { background: linear-gradient(112deg, #322d29, #523522); }
+    [data-theme="dark"] .yei-day h2 span { background: #61391f; color: #ffbf91; }
+    [data-theme="dark"] .yei-day p { color: #d4c8bc; }
+}
