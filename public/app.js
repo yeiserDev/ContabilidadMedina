@@ -1505,10 +1505,30 @@ function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineC
 document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');setTimeout(()=>document.getElementById('depositAmount').focus(),120);}));
 document.getElementById('saveDeposit').addEventListener('click',()=>{
     const date=document.getElementById('depositDate').value,type=document.getElementById('depositType').value,amount=parseMoney(document.getElementById('depositAmount').value),description=document.getElementById('depositDescription').value.trim(),isCycleStart=document.getElementById('depositCycleStart').checked;
-    if(!date||isNaN(amount)||amount<=0){toast('Completa correctamente','err');return;}
-    if(editDepositId){const dep=deposits.find(d=>d.id===editDepositId);if(dep){dep.date=date;dep.type=type;dep.amount=amount;dep.description=description;dep.isCycleStart=isCycleStart;}editDepositId=null;toast('Depósito actualizado');}
-    else{deposits.push({id:uid(),date,type,amount,description,isCycleStart});toast(`Depósito de ${money(amount)} registrado`);}
-    persist();closeM('depositModal');renderAll();
+    const saveBtn=document.getElementById('saveDeposit');
+    if(saveBtn.classList.contains('is-saved'))return;
+    if(!date||isNaN(amount)||amount<=0){
+        const hero=document.querySelector('#depositModal .dep-hero');
+        if(hero){hero.classList.remove('is-shake');void hero.offsetWidth;hero.classList.add('is-shake');}
+        // Aviso en la misma hoja, sobre el monto, en vez de un banner.
+        const lbl=document.querySelector('#depositModal .dep-money');
+        if(lbl){clearTimeout(lbl._t);lbl.textContent=!date?'Elige una fecha':'Ingresa un monto';lbl.classList.add('is-err');lbl._t=setTimeout(()=>{lbl.textContent='¿Cuánto recibiste?';lbl.classList.remove('is-err');},1800);}
+        return;
+    }
+    const wasEdit=!!editDepositId;
+    if(editDepositId){const dep=deposits.find(d=>d.id===editDepositId);if(dep){dep.date=date;dep.type=type;dep.amount=amount;dep.description=description;dep.isCycleStart=isCycleStart;}editDepositId=null;}
+    else{deposits.push({id:uid(),date,type,amount,description,isCycleStart});}
+    persist();
+    // Confirmación en el propio botón: el check se dibuja, el monto late y la
+    // hoja se cierra sola. Sin animaciones (reducir movimiento) se cierra antes.
+    saveBtn.querySelector('.dep-save-done').lastChild.textContent=wasEdit?' Depósito actualizado':' Depósito guardado';
+    saveBtn.classList.add('is-saved');
+    document.querySelector('#depositModal .dep-hero')?.classList.add('is-saved');
+    const wait=window.matchMedia('(prefers-reduced-motion: reduce)').matches?250:900;
+    setTimeout(()=>{
+        closeM('depositModal');renderAll();
+        setTimeout(()=>{saveBtn.classList.remove('is-saved');document.querySelector('#depositModal .dep-hero')?.classList.remove('is-saved');},350);
+    },wait);
 });
 
 // ====== EVENTS: EXPENSE ======
@@ -2322,7 +2342,17 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     const segs=document.querySelectorAll('#depositModal .dep-seg [data-type]'), days=document.querySelectorAll('#depositModal .dep-dates [data-day]');
     const isoOffset=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
     const syncType=()=>segs.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===typeSel.value)));
-    const syncDate=()=>days.forEach(b=>b.setAttribute('aria-pressed',String(isoOffset(+b.dataset.day)===dateIn.value)));
+    const dateTxt=document.getElementById('depositDateTxt'), dateChip=dateIn.closest('.dep-date');
+    const syncDate=()=>{
+        let quick=false;
+        days.forEach(b=>{const on=isoOffset(+b.dataset.day)===dateIn.value;quick=quick||on;b.setAttribute('aria-pressed',String(on));});
+        // Fecha elegida en el calendario: se muestra legible en la píldora.
+        if(dateTxt){
+            if(dateIn.value&&!quick){const d=new Date(dateIn.value+'T12:00:00');dateTxt.textContent=d.toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');}
+            else dateTxt.textContent='Otra fecha';
+        }
+        if(dateChip)dateChip.classList.toggle('is-on',!!dateIn.value&&!quick);
+    };
     segs.forEach(b=>b.addEventListener('click',()=>{typeSel.value=b.dataset.type;syncType();}));
     days.forEach(b=>b.addEventListener('click',()=>{dateIn.value=isoOffset(+b.dataset.day);syncDate();}));
     dateIn.addEventListener('change',syncDate);
