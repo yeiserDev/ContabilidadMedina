@@ -19,7 +19,6 @@
         <div class="scan-handle" aria-hidden="true"></div>
         <header class="scan-header"><div class="scan-heading-icon">${icon('scan')}</div><div><h2 id="scanTitle">Escanear gasto</h2><p>Boletas, facturas y transferencias</p></div><button id="scanClose" class="scan-close" aria-label="Cerrar escáner">${icon('close')}</button></header>
         <div class="scan-content">
-            <ol class="scan-steps" aria-label="Progreso del comprobante"><li><span>1</span>Foto</li><li><span>2</span>Lectura</li><li><span>3</span>Guardado</li></ol>
             <div class="scan-visual">
                 <div class="scan-empty-art" aria-hidden="true"><div class="scan-idle-scene"><span class="scan-idle-photo">${icon('image')}</span><span class="scan-idle-paper"><i></i><b></b><b></b><b></b><em></em></span><span class="scan-idle-frame"></span><span class="scan-idle-light"></span><span class="scan-idle-camera">${icon('camera')}</span></div><strong>Una foto. Tu gasto listo para revisar.</strong><small>Toca aquí para elegir tu comprobante</small></div>
                 <button id="scanPickArea" class="scan-pick-area" aria-label="Elegir una imagen del comprobante"></button>
@@ -32,10 +31,10 @@
             <div class="scan-actions"><button id="scanCamera">${icon('camera')}<span>Tomar foto<small>Usa tu cámara</small></span></button><button id="scanGallery">${icon('image')}<span>Elegir imagen<small>Desde tus fotos</small></span></button></div>
             <input id="scanCameraInput" type="file" accept="image/*" capture="environment" hidden>
             <input id="scanGalleryInput" type="file" accept="image/*" hidden>
-            <div class="scan-feedback" role="status" aria-live="polite" aria-atomic="true"><span class="scan-feedback-icon" aria-hidden="true">${icon('scan')}</span><div><strong id="scanStageTitle">Lectura automática</strong><p id="scanStatus">Fecha, importe y concepto desde tu comprobante.</p><small id="scanReference" hidden></small></div></div>
+            <div class="scan-feedback" hidden role="status" aria-live="polite" aria-atomic="true"><span class="scan-feedback-icon" aria-hidden="true">${icon('scan')}</span><div><strong id="scanStageTitle">Lectura automática</strong><p id="scanStatus">Fecha, importe y concepto desde tu comprobante.</p><small id="scanReference" hidden></small></div></div>
             <label class="scan-auto"><span>Guardar automáticamente<small>Solo si todos los datos están completos</small></span><input id="scanAuto" type="checkbox" role="switch" checked></label>
         </div>
-        <footer class="scan-footer"><button id="scanRead" class="scan-primary"><span>Elegir comprobante</span>${icon('arrow')}</button><button id="scanEdit" class="scan-primary" hidden><span>Ver gasto guardado</span>${icon('arrow')}</button><button id="scanManual" class="scan-manual" hidden>Completar manualmente con esta foto</button><p id="scanFootnote">La imagen se enviará a Gemini para leer sus datos.</p></footer>
+        <footer class="scan-footer"><button id="scanRead" class="scan-primary"><span>Elegir comprobante</span>${icon('arrow')}</button><button id="scanEdit" class="scan-primary" hidden><span>Ver gasto guardado</span>${icon('arrow')}</button><button id="scanManual" class="scan-manual" hidden>Completar manualmente con esta foto</button></footer>
         <div class="scan-processing" aria-hidden="true" inert>
             <div class="scan-processing-art" aria-hidden="true"><span class="scan-processing-halo"></span><div class="scan-processing-paper"><img id="scanProcessingPhoto" alt=""><span class="scan-processing-beam"></span></div><span class="scan-processing-mark">${icon('scan')}</span></div>
             <div class="scan-processing-copy" role="status" aria-live="polite" aria-atomic="true"><h3 id="scanProcessingTitle">Preparando tu foto</h3><p id="scanProcessingStatus"></p></div>
@@ -47,7 +46,7 @@
     document.body.appendChild(modal);
     const sheet = modal.querySelector('.scan-sheet');
     let image = null, hash = null, savedId = null, busy = false, previewUrl = null;
-    let epoch = 0, controller = null, deadline = 0, readingNotice = 0, lastStep = 0;
+    let epoch = 0, controller = null, deadline = 0, readingNotice = 0;
     const stageTitles = { empty: 'Lectura automática', preparing: 'Preparando tu foto', ready: 'Foto conservada', reading: 'Leyendo el comprobante', saving: 'Guardando tu gasto', success: 'Gasto registrado', error: 'La lectura no se completó' };
     function status(message) { get('scanStatus').textContent = message;get('scanProcessingStatus').textContent = message; }
     function setStage(stage, message) {
@@ -55,16 +54,11 @@
         get('scanPickArea').hidden = sheet.classList.contains('has-photo');
         get('scanProcessingTitle').textContent = stageTitles[stage];
         if (message) status(message);
-        if (stage !== 'error') lastStep = ({ empty: 0, preparing: 0, ready: 0, reading: 1, saving: 2, success: 3 })[stage];
-        modal.querySelectorAll('.scan-steps li').forEach((item, i) => {
-            item.classList.toggle('is-done', i < lastStep);item.classList.toggle('is-current', i === lastStep);item.classList.toggle('is-error', stage === 'error' && i === lastStep);
-            if (i === lastStep) item.setAttribute('aria-current', 'step');else item.removeAttribute('aria-current');
-        });
+        modal.querySelector('.scan-feedback').hidden = stage === 'empty';
         modal.querySelector('.scan-feedback-icon').innerHTML = icon(stage === 'success' ? 'check' : stage === 'error' ? 'alert' : 'scan');
         get('scanPhotoState').textContent = ({ preparing: 'Preparando', reading: 'Leyendo', saving: 'Guardando', success: 'Guardado', error: 'Foto conservada' })[stage] || 'Vista previa';
         get('scanReference').hidden = true;get('scanRead').hidden = stage === 'success';get('scanEdit').hidden = stage !== 'success';
-        get('scanManual').hidden = stage !== 'error' || !image;get('scanFootnote').hidden = !get('scanManual').hidden;
-        get('scanFootnote').textContent = ({ reading: 'Puedes cerrar la hoja para cancelar la lectura.', saving: 'Espera a que termine de guardarse el comprobante.', success: 'Abre el gasto para revisar o editar sus datos.' })[stage] || 'La imagen se enviará a Gemini para leer sus datos.';
+        get('scanManual').hidden = stage !== 'error' || !image;
         get('scanRead').querySelector('span').textContent = ({ preparing: 'Preparando…', reading: 'Leyendo comprobante…', saving: 'Guardando…', error: image ? 'Reintentar lectura' : 'Elegir otra imagen', ready: 'Leer comprobante' })[stage] || 'Elegir comprobante';
         get('scanClose').setAttribute('aria-label', ['reading', 'preparing'].includes(stage) ? 'Cancelar lectura y cerrar' : 'Cerrar escáner');
     }
