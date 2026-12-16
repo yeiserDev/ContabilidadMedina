@@ -9,6 +9,14 @@
     box-shadow: 0 20px 70px -30px rgba(15,15,20,.45); transform: translateY(24px); transition: transform 240ms cubic-bezier(.16,1,.3,1);
 }
 #scanModal.active .scan-sheet { transform: translateY(0); }
+@media (max-width: 768px) {
+    #scanModal .scan-sheet[data-stage="empty"] {
+        height: auto;
+        max-height: calc(100dvh - 28px);
+    }
+    .scan-sheet[data-stage="empty"] .scan-content { flex: 0 1 auto; }
+    .scan-sheet[data-stage="empty"] .scan-visual { flex: 0 0 clamp(160px, 26dvh, 230px); }
+}
 .scan-sheet [hidden] { display: none !important; }
 .scan-sheet svg { display: block; width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .scan-sheet button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
