@@ -10137,8 +10137,21 @@ body.modal-open { overflow: hidden; }
 #depReceiptDate { margin:8px 0 24px; color:var(--dep-muted); }
 #depDone { border:0; width:100%; min-height:48px; cursor:pointer; }
 @media(prefers-reduced-motion:no-preference) {
-    #depReceipt:not([hidden]) .dep-seal { animation:deposit-seal .36s ease-out; }
-    #depReceipt:not([hidden]) .dep-seal path { stroke-dasharray:48; animation:deposit-check .48s ease-out both; }
-    @keyframes deposit-seal { from { opacity:0; transform:scale(.85); } }
+    #depReceipt:not([hidden]) .dep-seal { animation:deposit-seal .46s cubic-bezier(.22,.72,.26,1) both; }
+    #depReceipt:not([hidden]) .dep-seal circle { stroke-dasharray:176; animation:deposit-ring .48s ease-out both; }
+    #depReceipt:not([hidden]) .dep-seal path { stroke-dasharray:48; animation:deposit-check .36s .18s ease-out both; }
+    #depReceipt:not([hidden]) :is(h2,strong,p,button) { animation:deposit-reveal .32s .16s ease-out both; }
+    #depReceipt:not([hidden]) button { animation-delay:.27s; }
+    @keyframes deposit-seal { from { opacity:0; transform:scale(.82); } }
+    @keyframes deposit-ring { from { stroke-dashoffset:176; } to { stroke-dashoffset:0; } }
+    @keyframes deposit-reveal { from { opacity:0; transform:translateY(7px); } }
     @keyframes deposit-check { from { stroke-dashoffset:48; } to { stroke-dashoffset:0; } }
+}
+@media (max-width:768px) {
+    #depositModal {
+        top:var(--dep-visible-top, 0px);
+        bottom:auto;
+        height:var(--dep-visible-height, 100dvh);
+    }
+    #depositModal .modal { max-height:calc(100% - 10px); }
 }

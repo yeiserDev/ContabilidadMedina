@@ -1509,7 +1509,6 @@ function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineC
 document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');setTimeout(()=>document.getElementById('depositAmount').focus(),120);}));
 document.getElementById('saveDeposit').addEventListener('click',()=>{
     const date=document.getElementById('depositDate').value,type=document.getElementById('depositType').value,amount=parseMoney(document.getElementById('depositAmount').value),description=document.getElementById('depositDescription').value.trim(),isCycleStart=document.getElementById('depositCycleStart').checked;
-    const saveBtn=document.getElementById('saveDeposit');
     if (!document.getElementById('depReceipt').hidden) return;
     if(!date||isNaN(amount)||amount<=0){
         const hero=document.querySelector('#depositModal .dep-hero');
@@ -1537,10 +1536,37 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     document.getElementById('depReceiptTitle').textContent = wasEdit ? 'Depósito actualizado' : 'Depósito registrado';
     document.getElementById('depReceiptAmount').textContent = money(amount);
     document.getElementById('depReceiptDate').textContent = d2(date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
-    document.getElementById('depReceipt').hidden = false;
-    document.getElementById('depDone').focus();
+    const receipt = document.getElementById('depReceipt');
+    const sheet = receipt.parentElement;
+    const previousHeight = sheet.offsetHeight;
+    receipt.hidden = false;
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        sheet.animate([{ height: previousHeight + 'px' }, { height: sheet.offsetHeight + 'px' }], {
+            duration: 360, easing: 'cubic-bezier(.22, .72, .26, 1)'
+        });
+    }
+    document.getElementById('depDone').focus({ preventScroll: true });
     renderAll();
 });
+
+{
+    const modal = document.getElementById('depositModal');
+    const fields = modal.querySelector('.dep-body');
+    const viewport = window.visualViewport;
+    function fitDepositViewport() {
+        if (!viewport || !modal.classList.contains('active')) return;
+        modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
+        modal.style.setProperty('--dep-visible-top', viewport.offsetTop + 'px');
+        const field = document.activeElement;
+        if (!fields.contains(field) || !field.matches('input[type="text"]')) return;
+        const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
+        if (overflow > 0) fields.scrollTop += overflow;
+    }
+    viewport?.addEventListener('resize', fitDepositViewport);
+    viewport?.addEventListener('scroll', fitDepositViewport);
+    modal.addEventListener('focusin', () => requestAnimationFrame(fitDepositViewport));
+    new MutationObserver(fitDepositViewport).observe(modal, { attributes: true, attributeFilter: ['class'] });
+}
 
 // ====== EVENTS: EXPENSE ======
 document.getElementById('openExpenseModal').addEventListener('click',requireAuth(()=>{editExpenseId=null;document.getElementById('expenseModalTitle').textContent='Nuevo Gasto';document.getElementById('expenseDate').value=today();document.getElementById('expenseAmount').value='';document.getElementById('expenseDescription').value='';document.getElementById('expenseWallet').value='bcp';populateCatSelect();resetImageUI();openM('expenseModal');setTimeout(()=>document.getElementById('expenseDescription').focus(),120);}));
