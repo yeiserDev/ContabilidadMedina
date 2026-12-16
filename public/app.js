@@ -531,6 +531,36 @@ function personalMonthExpenses(date) {
     return expenses.filter(expense => expense.date?.startsWith(month) && PERSONAL_CATS.includes(expense.category));
 }
 
+function animateYeiDay(group, header, rows) {
+    let motion;
+    let expanded = group.open;
+    header.addEventListener('click', event => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (motion) {
+                motion.cancel();
+                motion = null;
+                group.open = expanded;
+            }
+            expanded = !group.open;
+            return;
+        }
+        event.preventDefault();
+        expanded = motion ? !expanded : !group.open;
+        const from = group.open ? rows.getBoundingClientRect().height : 0;
+        motion?.cancel();
+        group.open = true;
+        const to = expanded ? rows.scrollHeight : 0;
+        motion = rows.animate([{ height:from + 'px' }, { height:to + 'px' }], {
+            duration:220, easing:'cubic-bezier(.22,.72,.26,1)', fill:'both'
+        });
+        motion.onfinish = () => {
+            group.open = expanded;
+            motion.cancel();
+            motion = null;
+        };
+    });
+}
+
 document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     const date = today();
     const items = personalMonthExpenses(date).sort((a, b) => b.date.localeCompare(a.date));
@@ -547,11 +577,11 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     }
     document.getElementById('yeiMonthTotal').textContent = money(totalCents / 100);
     document.getElementById('yeiMonthCount').textContent = items.length === 1 ? '1 gasto' : items.length + ' gastos';
-    let previousDate, group;
+    let previousDate, rows;
     for (const expense of items) {
         if (expense.date !== previousDate) {
             previousDate = expense.date;
-            group = document.createElement('details');
+            const group = document.createElement('details');
             group.className = 'yei-day-group';
             const day = d2(expense.date);
             const header = document.createElement('summary');
@@ -567,7 +597,10 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
             subtotal.textContent = money(dayTotals.get(expense.date) / 100);
             subtotal.setAttribute('aria-label', 'Total del día ' + subtotal.textContent);
             header.append(dateTile, heading, subtotal);
-            group.append(header);
+            rows = document.createElement('div');
+            rows.className = 'yei-day-rows';
+            group.append(header, rows);
+            animateYeiDay(group, header, rows);
             list.append(group);
         }
         const row = document.createElement('button');
@@ -587,7 +620,7 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
             closeM('yeiMonthModal');
             window.viewRecord('expense', expense.id);
         });
-        group.append(row);
+        rows.append(row);
     }
     if (!items.length) list.textContent = 'Todavía no tienes gastos personales este mes.';
     openM('yeiMonthModal');
