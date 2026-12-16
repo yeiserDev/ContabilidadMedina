@@ -306,6 +306,9 @@ const money = n => { const num = Number(n); const formatted = num.toLocaleString
 
 let balanceFrame;
 let displayedBalance;
+let pendingDepositChange = null;
+let depositBalanceTimer;
+let depositBadgeTimer;
 
 function animateCount(el, targetNum) {
     const previous = Number(el.dataset.rawVal);
@@ -398,13 +401,31 @@ function toast(msg,type='ok'){
 const openM = id => {
     if (id === 'depositModal') {
         document.getElementById('depReceipt').hidden = true;
-
     }
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');
 };
 const closeM = id => {
-    document.getElementById(id).classList.remove('active');
+    const modal = document.getElementById(id);
+    const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
+    modal.classList.remove('active');
+    if (finishDeposit) {
+        clearTimeout(depositBalanceTimer);
+        depositBalanceTimer = setTimeout(() => {
+            const change = pendingDepositChange;
+            pendingDepositChange = null;
+            const balance = document.getElementById('currentBalance');
+            animateCount(balance, totalBal());
+            const badge = document.getElementById('depositBalanceChange');
+            badge.hidden = true;
+            if (Math.abs(change) >= .005 && !balance.closest('.is-oculto, .card-mode')) {
+                badge.textContent = (change > 0 ? '+' : '−') + money(Math.abs(change));
+                badge.hidden = false;
+                clearTimeout(depositBadgeTimer);
+                depositBadgeTimer = setTimeout(() => { badge.hidden = true; }, 2300);
+            }
+        }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320);
+    }
     // Desbloquear el scroll solo si ya no queda ningún modal abierto
     if (!document.querySelector('.modal-bg.active')) document.body.classList.remove('modal-open');
     if (id === 'applePayModal') document.getElementById('applePayKey').value = '';
@@ -525,7 +546,7 @@ document.addEventListener('visibilitychange', () => {
 function renderKPIs(){
     renderPersonalDay();
     const balEl = document.getElementById('currentBalance');
-    animateCount(balEl, totalBal());
+    if (pendingDepositChange === null) animateCount(balEl, totalBal());
 
     const cycles = typeof getCycles !== 'undefined' ? getCycles() : [];
     const curC = cycles[0];
@@ -1529,6 +1550,8 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
         toast('No se pudo guardar el depósito. Inténtalo de nuevo.', 'err');
         return;
     }
+    clearTimeout(depositBalanceTimer);
+    pendingDepositChange = amount - (wasEdit ? Number(deposits.find(dep => dep.id === editDepositId)?.amount ?? amount) : 0);
     deposits = next;
     editDepositId = null;
     persist();

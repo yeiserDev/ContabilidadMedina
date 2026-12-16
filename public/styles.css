@@ -10155,3 +10155,36 @@ body.modal-open { overflow: hidden; }
     }
     #depositModal .modal { max-height:calc(100% - 10px); }
 }
+
+#depositModal { transition:opacity 260ms ease, visibility 260ms; }
+#depositModal .modal { transition:transform 270ms cubic-bezier(.32,.05,.68,.85); }
+@media (max-width:768px) {
+    #depositModal:not(.active) .modal { transform:translateY(48px); }
+}
+.bal-pill { position:relative; }
+#depositBalanceChange {
+    position:absolute;
+    inset:100% 0 auto auto;
+    z-index:1;
+    padding:4px 9px;
+    border-radius:999px;
+    border:1px solid #b6dfc9;
+    color:#18583c;
+    background:#e7f6ed;
+    font:650 13px/1.25 system-ui,sans-serif;
+    white-space:nowrap;
+    pointer-events:none;
+}
+#mcard #depositBalanceChange { inset:0 0 auto auto; }
+#depositBalanceChange[hidden], .is-oculto #depositBalanceChange { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+    #depositBalanceChange:not([hidden]) { animation:deposit-balance-credit 2.3s ease both; }
+    @keyframes deposit-balance-credit {
+        from { opacity:0; transform:translateY(5px); }
+        15%, 83% { opacity:1; transform:translateY(0); }
+        to { opacity:0; transform:translateY(-4px); }
+    }
+}
+@media (prefers-reduced-motion:reduce) {
+    #depositModal, #depositModal .modal { transition:none; }
+}
