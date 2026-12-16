@@ -1,11 +1,11 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v171';
+const CACHE_NAME = 'contamedina-v172';
 
 // All app shell files to pre-cache on install
 const SHELL = [
     './',
     './index.html',
-    './styles.css?v=118',
+    './styles.css?v=119',
     './receipt-scan.css?v=4',
     './distribution.css?v=4',
     './balance-gauge.css?v=6',
