@@ -9324,6 +9324,16 @@ body.modal-open { overflow: hidden; }
     #bottomNav .bnav-btn:active { color: #bb460e; background: #fbeadd; }
     #bottomNav .bnav-btn:active { transform: scale(.96); }
     #bottomNav .bnav-btn:active .bnav-icon { background: none; transform: none; }
+    @media (prefers-reduced-motion: no-preference) {
+        #bottomNav :is(.bnav-btn, .bnav-history) .bnav-icon svg {
+            transition: transform 240ms cubic-bezier(.2,.8,.2,1);
+            transform-origin: center;
+        }
+        #bottomNav :is(.bnav-btn, .bnav-history):active .bnav-icon svg {
+            transform: scale(.84) translateY(1px);
+            transition-duration: 100ms;
+        }
+    }
     #bottomNav :is(.bnav-btn, .bnav-history):focus-visible { outline: 2px solid var(--link-blue); outline-offset: 2px; }
     #bottomNav .has-debt .bnav-icon::after { content: ''; position: absolute; top: 0; right: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--signal-orange); }
     [data-theme="dark"] #bottomNav .bnav-actions { background: rgba(38,37,35,.9); border-color: rgba(255,255,255,.13); box-shadow: 0 8px 30px -8px rgba(0,0,0,.5); }
