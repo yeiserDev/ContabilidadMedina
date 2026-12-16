@@ -1576,26 +1576,12 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
 {
     const modal = document.getElementById('depositModal');
     const fields = modal.querySelector('.dep-body');
-    const editor = document.getElementById('depDescriptionEditor');
     const description = document.getElementById('depositDescription');
-    const descriptionButton = document.getElementById('depDescriptionOpen');
-    const preview = document.getElementById('depDescriptionPreview');
-    function finishDescription(returnFocus) {
-        description.blur();
-        editor.hidden = true;
-        preview.textContent = description.value.trim() || 'Opcional';
-        if (returnFocus) descriptionButton.focus({ preventScroll:true });
-    }
-    descriptionButton.addEventListener('click', () => {
-        editor.hidden = false;
-        description.focus({ preventScroll:true });
-    });
-    document.getElementById('depDescriptionDone').addEventListener('click', () => finishDescription(true));
     description.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
         event.preventDefault();
         event.stopPropagation();
-        finishDescription(true);
+        description.blur();
     });
     const viewport = window.visualViewport;
     let fitFrame = 0;
@@ -1604,7 +1590,7 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
         modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
         modal.style.setProperty('--dep-visible-top', viewport.offsetTop + 'px');
         const field = document.activeElement;
-        if (!fields.contains(field) || !field.matches('input[type="text"]')) return;
+        if (!fields.contains(field) || !field.matches('input[type="text"], textarea')) return;
         const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
         if (overflow > 0) fields.scrollTop += overflow;
     }
@@ -1618,10 +1604,7 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     viewport?.addEventListener('resize', scheduleDepositFit);
     viewport?.addEventListener('scroll', scheduleDepositFit);
     modal.addEventListener('focusin', scheduleDepositFit);
-    new MutationObserver(() => {
-        finishDescription(false);
-        scheduleDepositFit();
-    }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(scheduleDepositFit).observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
 
 // ====== EVENTS: EXPENSE ======

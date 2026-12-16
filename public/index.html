@@ -23,7 +23,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=132">
+    <link rel="stylesheet" href="styles.css?v=133">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -728,22 +728,20 @@
                 </div>
 
                 <div class="dep-options">
-                    <button type="button" class="dep-field" id="depDescriptionOpen"><span>Descripción</span><span id="depDescriptionPreview">Opcional</span></button>
-
-                <label class="dep-toggle">
-                    <span>Iniciar un nuevo ciclo</span>
-                    <input type="checkbox" id="depositCycleStart" role="switch">
-                </label></div>
+                    <label class="dep-concept" for="depositDescription">
+                        <span>Concepto del ingreso <small>Opcional</small></span>
+                        <textarea id="depositDescription" placeholder="Ej. Sueldo de diciembre" rows="2" maxlength="120" enterkeyhint="done"></textarea>
+                    </label>
+                    <label class="dep-toggle">
+                        <span>Iniciar un nuevo ciclo</span>
+                        <input type="checkbox" id="depositCycleStart" role="switch">
+                    </label>
+                </div>
             </div>
             <div class="dep-foot"><button type="button" id="saveDeposit"><span id="depositSaveLbl">Guardar depósito</span></button></div>
             <div id="depositCalOverlay" inert>
                 <div class="dep-cal" id="depositCal" role="dialog" aria-modal="true" aria-label="Elegir fecha del depósito"></div>
             </div>
-            <section id="depDescriptionEditor" hidden aria-labelledby="depDescriptionLabel">
-                <label for="depositDescription" id="depDescriptionLabel">Descripción</label>
-                <input type="text" id="depositDescription" placeholder="Opcional" maxlength="120" enterkeyhint="done">
-                <button type="button" id="depDescriptionDone">Listo</button>
-            </section>
             <section id="depReceipt" hidden aria-labelledby="depReceiptTitle">
                 <div class="dep-seal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><path d="m19 33 9 9 18-21"/></svg></div>
                 <h2 id="depReceiptTitle"></h2><strong id="depReceiptAmount"></strong><p id="depReceiptDate"></p>
@@ -1159,7 +1157,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=134"></script>
+    <script src="app.js?v=135"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>
