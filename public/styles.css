@@ -10100,3 +10100,39 @@ body.modal-open { overflow: hidden; }
 .dep-cal-day:focus-visible { outline:2px solid var(--signal-orange); outline-offset:1px; }
 @keyframes depCalIn { from { opacity:0; transform:translateY(-6px) scale(.98); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .dep-cal, .dep-date-chev { animation:none; transition:none; } }
+
+/* Depósito: importe, preferencias y constancia. */
+#depositModal .dep-toolbar { display:flex; flex-direction:row-reverse; justify-content:space-between; padding:10px 20px; }
+#depositModal .dep-toolbar h2 { font:650 22px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif; letter-spacing:-.035em; }
+#depositModal .dep-toolbar > span { display:none; }
+#depositModal .dep-body { padding-inline:18px; gap:14px; }
+#depositModal .dep-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:20px; align-items:flex-start; text-align:left; padding:16px 18px; background:linear-gradient(115deg,#252b29,#193d31); color:white; }
+#depositModal .dep-hero::before { content:''; position:absolute; z-index:-1; right:-70px; top:-95px; width:190px; height:190px; border-radius:50%; border:1px solid #ffffff19; box-shadow:0 0 0 22px #ffffff05,0 0 0 45px #ffffff04; }
+#depositModal .dep-hero-ic { position:absolute; top:12px; right:15px; width:30px; height:30px; font-size:18px; background:#ffffff15; color:#b3e6cc; }
+#depositModal .dep-money { color:#d4e5dc; font-size:13px; }
+#depositModal .dep-number { width:100%; justify-content:flex-start; color:#a7cfbb; }
+#depositModal #depositAmount { text-align:left; width:100%; font-size:42px; color:white; caret-color:white; }
+#depositModal #depositAmount::placeholder { color:#eee; }
+#depositModal .dep-quick { gap:6px; margin-top:10px; }
+#depositModal .dep-quick button { padding:0 10px; min-height:32px; font:550 13px system-ui; color:#f4faf6; background:#ffffff0d; border-color:#ffffff30; }
+#depositModal .dep-cap { text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink-black); }
+#depExtras { border-radius:15px; background:var(--dep-paper); }
+#depExtras summary { cursor:pointer; padding:13px 15px; font-size:14px; font-weight:550; }
+#depositModal #saveDeposit, #depDone { background:#164c39; color:white; border-radius:14px; font:600 16px system-ui; box-shadow:none; }
+#depositModal #saveDeposit.is-empty { background:#405a50; opacity:1; }
+#depositModal .modal:has(#depReceipt:not([hidden])) > :is(.dep-toolbar,.dep-body,.dep-foot) { display:none; }
+#depReceipt:not([hidden]) { display:grid; justify-items:center; text-align:center; padding:32px 22px max(20px,env(safe-area-inset-bottom)); overflow:auto; }
+.dep-seal { width:76px; height:76px; padding:8px; border-radius:50%; background:#ddf3e6; }
+.dep-seal svg { width:100%; height:100%; fill:none; stroke:#26734e; stroke-linecap:round; stroke-linejoin:round; }
+.dep-seal circle { stroke-width:2; }
+.dep-seal path { stroke-width:4; }
+#depReceipt h2 { margin:16px 0 6px; font-size:20px; }
+#depReceiptAmount { font:650 36px/1.2 system-ui; letter-spacing:-.04em; }
+#depReceiptDate { margin:8px 0 24px; color:var(--dep-muted); }
+#depDone { border:0; width:100%; min-height:48px; cursor:pointer; }
+@media(prefers-reduced-motion:no-preference) {
+    #depReceipt:not([hidden]) .dep-seal { animation:deposit-seal .36s ease-out; }
+    #depReceipt:not([hidden]) .dep-seal path { stroke-dasharray:48; animation:deposit-check .48s ease-out both; }
+    @keyframes deposit-seal { from { opacity:0; transform:scale(.85); } }
+    @keyframes deposit-check { from { stroke-dashoffset:48; } to { stroke-dashoffset:0; } }
+}

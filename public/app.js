@@ -396,6 +396,10 @@ function toast(msg,type='ok'){
 
 // MODALS
 const openM = id => {
+    if (id === 'depositModal') {
+        document.getElementById('depReceipt').hidden = true;
+        document.getElementById('depExtras').open = !!editDepositId;
+    }
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');
 };
@@ -1506,29 +1510,36 @@ document.getElementById('openDepositModal').addEventListener('click',requireAuth
 document.getElementById('saveDeposit').addEventListener('click',()=>{
     const date=document.getElementById('depositDate').value,type=document.getElementById('depositType').value,amount=parseMoney(document.getElementById('depositAmount').value),description=document.getElementById('depositDescription').value.trim(),isCycleStart=document.getElementById('depositCycleStart').checked;
     const saveBtn=document.getElementById('saveDeposit');
-    if(saveBtn.classList.contains('is-saved'))return;
+    if (!document.getElementById('depReceipt').hidden) return;
     if(!date||isNaN(amount)||amount<=0){
         const hero=document.querySelector('#depositModal .dep-hero');
         if(hero){hero.classList.remove('is-shake');void hero.offsetWidth;hero.classList.add('is-shake');}
         // Aviso en la misma hoja, sobre el monto, en vez de un banner.
         const lbl=document.querySelector('#depositModal .dep-money');
-        if(lbl){clearTimeout(lbl._t);lbl.textContent=!date?'Elige una fecha':'Ingresa un monto';lbl.classList.add('is-err');lbl._t=setTimeout(()=>{lbl.textContent='¿Cuánto recibiste?';lbl.classList.remove('is-err');},1800);}
+        if(lbl){clearTimeout(lbl._t);lbl.textContent=!date?'Elige una fecha':'Ingresa un monto';lbl.classList.add('is-err');lbl._t=setTimeout(()=>{lbl.textContent='Importe recibido';lbl.classList.remove('is-err');},1800);}
         return;
     }
     const wasEdit=!!editDepositId;
-    if(editDepositId){const dep=deposits.find(d=>d.id===editDepositId);if(dep){dep.date=date;dep.type=type;dep.amount=amount;dep.description=description;dep.isCycleStart=isCycleStart;}editDepositId=null;}
-    else{deposits.push({id:uid(),date,type,amount,description,isCycleStart});}
+    const entry = { date, type, amount, description, isCycleStart };
+    const next = wasEdit
+        ? deposits.map(dep => dep.id === editDepositId ? { ...dep, ...entry } : dep)
+        : [...deposits, { id: uid(), ...entry }];
+    try {
+        saveLocal(KEYS.d, next);
+    } catch {
+        toast('No se pudo guardar el depósito. Inténtalo de nuevo.', 'err');
+        return;
+    }
+    deposits = next;
+    editDepositId = null;
     persist();
-    // Confirmación en el propio botón: el check se dibuja, el monto late y la
-    // hoja se cierra sola. Sin animaciones (reducir movimiento) se cierra antes.
-    saveBtn.querySelector('.dep-save-done').lastChild.textContent=wasEdit?' Depósito actualizado':' Depósito guardado';
-    saveBtn.classList.add('is-saved');
-    document.querySelector('#depositModal .dep-hero')?.classList.add('is-saved');
-    const wait=window.matchMedia('(prefers-reduced-motion: reduce)').matches?250:900;
-    setTimeout(()=>{
-        closeM('depositModal');renderAll();
-        setTimeout(()=>{saveBtn.classList.remove('is-saved');document.querySelector('#depositModal .dep-hero')?.classList.remove('is-saved');},350);
-    },wait);
+    document.activeElement?.blur();
+    document.getElementById('depReceiptTitle').textContent = wasEdit ? 'Depósito actualizado' : 'Depósito registrado';
+    document.getElementById('depReceiptAmount').textContent = money(amount);
+    document.getElementById('depReceiptDate').textContent = d2(date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
+    document.getElementById('depReceipt').hidden = false;
+    document.getElementById('depDone').focus();
+    renderAll();
 });
 
 // ====== EVENTS: EXPENSE ======
