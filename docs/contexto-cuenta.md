@@ -1,6 +1,6 @@
 # Contexto de Cuenta para futuros modelos
 
-Actualizado el 15 de diciembre de 2026, tras el commit 83e7040. Revisa Git antes de editar porque el usuario también modifica el proyecto.
+Actualizado el 16 de diciembre de 2026 (hoja de depósito y detalle de gasto). Revisión anterior: 15 de diciembre, commit 83e7040. Revisa Git antes de editar porque el usuario también modifica el proyecto.
 
 ## Proyecto y publicación
 
@@ -25,6 +25,24 @@ La figura descansa si no hay gasto, está feliz por debajo del límite y se preo
 Las imágenes son public/yei-descanso.webp, yei-activo.webp y yei-preocupado.webp. Los estados se funden al cambiar. La figura respira, las expresiones de ojos abiertos parpadean y al tocarla reacciona según su estado. La figura del sillón ya tiene los ojos cerrados. Se respeta la preferencia de reducir movimiento y el botón de la figura es independiente del límite.
 
 En el historial, varios gastos personales de un día se agrupan en «Personal Yei». El usuario eligió la cara de la figura feliz para el icono. renderDaily genera el marcado y .grp-avatar aplica el recorte.
+
+## Detalle de gasto
+
+viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.js) y la etiqueta del precio viven juntas en .vr-escena, que viewRecord mueve a la columna del comprobante (#viewRecordSceneSide dentro de .vr-side).
+
+- Con comprobante: la escena se oculta y el precio queda sobre el comprobante (clase vr-has-photos en el modal).
+- Sin comprobante: la escena ocupa la columna del comprobante con el precio colgado (clase vr-has-scene). En móvil mobile-shell.js pone .vr-side como segunda columna de .vr-card; ahí el precio va arriba y la escena debajo con preserveAspectRatio "slice" y aspect-ratio 1.15 para llenar la columna sin huecos.
+- Entrada: la escena rebota, el precio cae y se balancea (vrPrecioCuelga), la moneda gira y salen las chispas. Respeta reducir movimiento.
+
+## Hoja de depósito
+
+#depositModal en public/index.html, estilos «Nuevo depósito: hoja moderna» y «Calendario propio del depósito» en public/styles.css, y la función depositSheet en public/app.js. Los ids que leen guardar y editar no cambiaron (depositAmount, depositType, depositDate, depositDescription, depositCycleStart, saveDeposit).
+
+- Monto grande con botones rápidos +50/+100/+200/+500.
+- Frecuencia con un selector segmentado; #depositType es un select oculto que guarda el valor.
+- Fecha: botones Hoy y Ayer y la píldora «Otra fecha», que despliega un calendario propio con el estilo de la app (no el del sistema, que en escritorio se veía como Chrome). #depositDate es un input oculto con la fecha ISO.
+- El botón Guardar es negro (claro en modo oscuro), muestra el monto («Guardar S/ 600.00») y se apaga sin monto. Al guardar dibuja un check con «Depósito guardado», el monto late y la hoja se cierra sola; ya no hay banner. Sin monto o fecha, el monto se sacude y el aviso aparece en rojo sobre él.
+- Al abrir (nuevo o editar), un MutationObserver sincroniza frecuencia, fecha, botón y cierra el calendario.
 
 ## Atajo de comprobantes
 
