@@ -2427,6 +2427,9 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     dateIn.addEventListener('input',syncDate);
     // Calendario propio, con el estilo de la app, que se despliega bajo las fechas.
     const cal=document.getElementById('depositCal');
+    const calendarOverlay = document.getElementById('depositCalOverlay');
+    const depositModal = calendarOverlay.closest('.modal-bg');
+    const formSections = depositModal.querySelectorAll('.dep-toolbar, .dep-body, .dep-foot');
     const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     let view=null;
     const pad=n=>String(n).padStart(2,'0');
@@ -2441,25 +2444,35 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         }
         cal.innerHTML=h+'</div>';
     };
-    const setCal=open=>{
-        if(!cal)return;
-        if(open){const base=dateIn.value?new Date(dateIn.value+'T12:00:00'):new Date();view={y:base.getFullYear(),m:base.getMonth()};renderCal();}
-        cal.hidden=!open;dateChip?.setAttribute('aria-expanded',String(open));dateChip?.classList.toggle('is-open',open);
+    const setCal = (open, returnFocus = false) => {
+        if (open === !calendarOverlay.hidden) return;
         if (open) {
-            const body = cal.closest('.dep-body');
-            const bounds = body.getBoundingClientRect();
-            const calendar = cal.getBoundingClientRect();
-            if (calendar.bottom > bounds.bottom) {
-                body.scrollTop += Math.max(0, Math.min(calendar.top - bounds.top, calendar.bottom - bounds.bottom + 8));
-            }
+            const base = dateIn.value ? new Date(dateIn.value + 'T12:00:00') : new Date();
+            view = { y: base.getFullYear(), m: base.getMonth() };
+            renderCal();
         }
+        calendarOverlay.hidden = !open;
+        formSections.forEach(section => { section.inert = open; });
+        dateChip.setAttribute('aria-expanded', String(open));
+        dateChip.classList.toggle('is-open', open);
+        if (open) (cal.querySelector('.is-sel') || cal.querySelector('button'))?.focus({ preventScroll:true });
+        else if (returnFocus) dateChip.focus({ preventScroll:true });
     };
-    dateChip?.addEventListener('click',()=>setCal(cal.hidden));
+    dateChip.addEventListener('click', () => setCal(true));
+    calendarOverlay.addEventListener('click', event => {
+        if (event.target === calendarOverlay) setCal(false, true);
+    });
+    calendarOverlay.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            setCal(false, true);
+        }
+    });
     cal?.addEventListener('click',e=>{
         const nav=e.target.closest('[data-nav]');
-        if(nav){const d=new Date(view.y,view.m+(+nav.dataset.nav),1);view={y:d.getFullYear(),m:d.getMonth()};renderCal();return;}
+        if(nav){const d=new Date(view.y,view.m+(+nav.dataset.nav),1);view={y:d.getFullYear(),m:d.getMonth()};renderCal();cal.querySelector('[data-nav="' + nav.dataset.nav + '"]')?.focus({ preventScroll:true });return;}
         const day=e.target.closest('[data-date]');
-        if(day){dateIn.value=day.dataset.date;syncDate();setCal(false);}
+        if(day){dateIn.value=day.dataset.date;syncDate();setCal(false,true);}
     });
     days.forEach(b=>b.addEventListener('click',()=>setCal(false)));
     // El botón muestra el monto a guardar y se apaga mientras no hay monto.
@@ -2475,8 +2488,10 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         const cur=parseMoney(amt.value);amt.value=formatMoneyInput((Number.isFinite(cur)?cur:0)+(+b.dataset.add));syncSave();
     }));
     // Cada vez que se abre (nuevo o editar), los botones reflejan los valores cargados.
-    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();syncSave();setCal(false);}})
-        .observe(document.getElementById('depositModal'),{attributes:true,attributeFilter:['class']});
+    new MutationObserver(() => {
+        setCal(false);
+        if (depositModal.classList.contains('active')) { syncType(); syncDate(); syncSave(); }
+    }).observe(depositModal, { attributes:true, attributeFilter:['class'] });
 })();
 if (bnavDeposit) bnavDeposit.addEventListener('click', () => document.getElementById('openDepositModal').click());
 if (bnavExpense) bnavExpense.addEventListener('click', () => document.getElementById('openExpenseModal').click());

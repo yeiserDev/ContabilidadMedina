@@ -10088,7 +10088,23 @@ body.modal-open { overflow: hidden; }
 .dep-date-chev { margin-left:auto; font-size:18px !important; transition:transform .2s ease; }
 .dep-date.is-open .dep-date-chev { transform:rotate(180deg); }
 .dep-cal { width:min(100%, 306px); align-self:center; padding:6px 10px 10px; border-radius:15px; border:1px solid var(--line-faint); background:var(--dep-paper); }
-.dep-cal[hidden] { display:none; }
+#depositModal .modal { position:relative; }
+#depositCalOverlay:not([hidden]) {
+    position:absolute;
+    inset:0;
+    z-index:4;
+    display:grid;
+    place-items:center;
+    padding:12px;
+    background:rgba(15,24,20,.24);
+}
+#depositCalOverlay .dep-cal {
+    max-height:100%;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    box-shadow:0 12px 32px rgba(14,24,19,.22);
+}
 .dep-cal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:3px; }
 .dep-cal-hd .cal-title { font-size:14px; }
 .dep-cal-hd .cal-nav { width:32px; height:32px; }
