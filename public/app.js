@@ -1527,7 +1527,7 @@ window.openLightboxFromView = function() {
 function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
 
 // ====== EVENTS: DEPOSIT ======
-document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');setTimeout(()=>document.getElementById('depositAmount').focus(),120);}));
+document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');if (!window.matchMedia('(max-width: 768px)').matches) document.getElementById('depositAmount').focus({ preventScroll: true });}));
 document.getElementById('saveDeposit').addEventListener('click',()=>{
     const date=document.getElementById('depositDate').value,type=document.getElementById('depositType').value,amount=parseMoney(document.getElementById('depositAmount').value),description=document.getElementById('depositDescription').value.trim(),isCycleStart=document.getElementById('depositCycleStart').checked;
     if (!document.getElementById('depReceipt').hidden) return;
@@ -1576,6 +1576,7 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     const modal = document.getElementById('depositModal');
     const fields = modal.querySelector('.dep-body');
     const viewport = window.visualViewport;
+    let fitFrame = 0;
     function fitDepositViewport() {
         if (!viewport || !modal.classList.contains('active')) return;
         modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
@@ -1585,10 +1586,17 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
         const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
         if (overflow > 0) fields.scrollTop += overflow;
     }
-    viewport?.addEventListener('resize', fitDepositViewport);
-    viewport?.addEventListener('scroll', fitDepositViewport);
-    modal.addEventListener('focusin', () => requestAnimationFrame(fitDepositViewport));
-    new MutationObserver(fitDepositViewport).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    function scheduleDepositFit() {
+        if (fitFrame || !modal.classList.contains('active')) return;
+        fitFrame = requestAnimationFrame(() => {
+            fitFrame = 0;
+            fitDepositViewport();
+        });
+    }
+    viewport?.addEventListener('resize', scheduleDepositFit);
+    viewport?.addEventListener('scroll', scheduleDepositFit);
+    modal.addEventListener('focusin', scheduleDepositFit);
+    new MutationObserver(scheduleDepositFit).observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
 
 // ====== EVENTS: EXPENSE ======
@@ -2437,7 +2445,14 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         if(!cal)return;
         if(open){const base=dateIn.value?new Date(dateIn.value+'T12:00:00'):new Date();view={y:base.getFullYear(),m:base.getMonth()};renderCal();}
         cal.hidden=!open;dateChip?.setAttribute('aria-expanded',String(open));dateChip?.classList.toggle('is-open',open);
-        if(open)requestAnimationFrame(()=>cal.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+        if (open) {
+            const body = cal.closest('.dep-body');
+            const bounds = body.getBoundingClientRect();
+            const calendar = cal.getBoundingClientRect();
+            if (calendar.bottom > bounds.bottom) {
+                body.scrollTop += Math.max(0, Math.min(calendar.top - bounds.top, calendar.bottom - bounds.bottom + 8));
+            }
+        }
     };
     dateChip?.addEventListener('click',()=>setCal(cal.hidden));
     cal?.addEventListener('click',e=>{

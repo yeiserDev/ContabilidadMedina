@@ -9986,6 +9986,7 @@ body.modal-open { overflow: hidden; }
 .dep-x { width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:var(--line); color:var(--ink-black); cursor:pointer; }
 .dep-x .material-symbols-outlined { font-size:20px; }
 .dep-body { overflow:auto; overscroll-behavior:contain; padding:4px 18px 16px; min-height:0; display:flex; flex-direction:column; gap:14px; }
+.dep-body > * { flex-shrink:0; }
 
 .dep-hero { display:flex; flex-direction:column; align-items:center; text-align:center; padding:10px 0 4px; }
 .dep-hero-ic { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--dep-green-soft); color:var(--dep-green); font-size:24px; margin-bottom:8px; }
@@ -10086,20 +10087,19 @@ body.modal-open { overflow: hidden; }
 .dep-date { border:1px solid var(--line); font-family:inherit; color:inherit; }
 .dep-date-chev { margin-left:auto; font-size:18px !important; transition:transform .2s ease; }
 .dep-date.is-open .dep-date-chev { transform:rotate(180deg); }
-.dep-cal { margin-top:8px; padding:12px; border-radius:16px; background:var(--dep-paper); box-shadow:0 1px 2px rgba(0,0,0,.06); animation:depCalIn .22s cubic-bezier(.2,.9,.3,1); }
+.dep-cal { width:min(100%, 306px); align-self:center; padding:6px 10px 10px; border-radius:15px; border:1px solid var(--line-faint); background:var(--dep-paper); }
 .dep-cal[hidden] { display:none; }
-.dep-cal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.dep-cal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:3px; }
 .dep-cal-hd .cal-title { font-size:14px; }
 .dep-cal-hd .cal-nav { width:32px; height:32px; }
-.dep-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
-.dep-cal-day { aspect-ratio:1; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--ink-black); font:500 14px inherit; font-family:inherit; font-variant-numeric:tabular-nums; cursor:pointer; transition:background .15s ease, transform .12s ease; }
+.dep-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; }
+.dep-cal-day { min-height:32px; padding:0; display:grid; place-items:center; border:0; border-radius:9px; background:transparent; color:var(--ink-black); font:inherit; font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; cursor:pointer; touch-action:manipulation; }
 .dep-cal-day:hover { background:var(--canvas-cream); }
 .dep-cal-day:active { transform:scale(.92); }
 .dep-cal-day.is-today { box-shadow:inset 0 0 0 1.5px var(--signal-orange); color:var(--signal-orange); font-weight:700; }
-.dep-cal-day.is-sel { background:var(--signal-orange); color:#fff; font-weight:700; box-shadow:0 4px 10px -4px rgba(207,69,0,.55); }
+.dep-cal-day.is-sel { background:#164c39; color:#fff; font-weight:700; box-shadow:none; }
 .dep-cal-day:focus-visible { outline:2px solid var(--signal-orange); outline-offset:1px; }
-@keyframes depCalIn { from { opacity:0; transform:translateY(-6px) scale(.98); } to { opacity:1; transform:none; } }
-@media (prefers-reduced-motion: reduce) { .dep-cal, .dep-date-chev { animation:none; transition:none; } }
+@media (prefers-reduced-motion: reduce) { .dep-date-chev { transition:none; } }
 
 /* Depósito: importe, preferencias y constancia. */
 #depositModal .dep-toolbar { display:flex; flex-direction:row-reverse; justify-content:space-between; padding:10px 20px; }
