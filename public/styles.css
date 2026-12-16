@@ -9958,46 +9958,76 @@ body.modal-open { overflow: hidden; }
     [data-theme="dark"] .yei-day p { color: #d4c8bc; }
 }
 
+/* ---- Nuevo depósito: hoja moderna ---- */
 #depositModal .modal {
     --dep-paper: #fff;
-    --dep-bg: #f5f4f2;
-    --dep-muted: #676665;
+    --dep-bg: #f6f5f3;
+    --dep-muted: #6f6d6a;
+    --dep-green: #15803d;
+    --dep-green-soft: rgba(22, 163, 74, .12);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding: 0;
     background: var(--dep-bg);
     color: var(--ink-black);
     max-height: 94dvh;
     font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 [data-theme="dark"] #depositModal .modal {
-    --dep-paper: #2d2c2b;
-    --dep-bg: #201f1e;
-    --dep-muted: #bcbab7;
+    --dep-paper: #2b2a28;
+    --dep-bg: #1e1d1c;
+    --dep-muted: #b5b2ad;
+    --dep-green: #4ade80;
+    --dep-green-soft: rgba(74, 222, 128, .14);
 }
-.dep-toolbar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:4px; padding:8px 14px; flex:none; }
-.dep-toolbar h2 { margin:0; line-height:1.25; font-family:inherit; font-weight:650; font-size:16px; letter-spacing:-.03em; }
-.dep-toolbar button { font:inherit; font-size:14px; cursor:pointer; min-height:44px; border:0; background:transparent; color:inherit; justify-self:start; padding:0 6px; }
-.dep-toolbar #saveDeposit { justify-self:end; font-weight:650; color:white; background:#af400d; border-radius:24px; min-height:40px; padding:0 14px; }
-.dep-body { overflow:auto; overscroll-behavior:contain; padding:4px 18px 22px; min-height:0; }
-.dep-money { display:block; text-align:center; color:var(--dep-muted); font-size:13px; font-weight:550; padding:9px 0 22px; }
-.dep-number { display:flex; align-items:baseline; justify-content:center; gap:7px; color:var(--ink-black); margin-top:4px; font-size:26px; }
-#depositAmount { field-sizing:content; width:auto; max-width:calc(100% - 56px); min-width:3.6ch; border:0; outline:0; font-family:inherit; font-size:clamp(38px,10vw,48px); font-weight:600; line-height:1.18; letter-spacing:-.055em; background:transparent; color:inherit; caret-color:var(--signal-orange); }
+.dep-toolbar { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; padding:6px 10px 0; flex:none; }
+.dep-toolbar h2 { margin:0; text-align:center; font:650 16px/1.25 inherit; font-family:inherit; letter-spacing:-.02em; }
+.dep-x { width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:var(--line); color:var(--ink-black); cursor:pointer; }
+.dep-x .material-symbols-outlined { font-size:20px; }
+.dep-body { overflow:auto; overscroll-behavior:contain; padding:4px 18px 16px; min-height:0; display:flex; flex-direction:column; gap:14px; }
+
+.dep-hero { display:flex; flex-direction:column; align-items:center; text-align:center; padding:10px 0 4px; }
+.dep-hero-ic { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--dep-green-soft); color:var(--dep-green); font-size:24px; margin-bottom:8px; }
+.dep-money { color:var(--dep-muted); font-size:13.5px; font-weight:550; }
+.dep-number { display:flex; align-items:baseline; justify-content:center; gap:6px; margin-top:2px; font-size:26px; font-weight:600; color:var(--dep-muted); }
+#depositAmount { field-sizing:content; width:auto; max-width:calc(100% - 56px); min-width:3.6ch; border:0; outline:0; padding:0; font-family:inherit; font-size:clamp(44px,12vw,56px); font-weight:700; line-height:1.15; letter-spacing:-.05em; background:transparent; color:var(--ink-black); caret-color:var(--dep-green); text-align:center; font-variant-numeric:tabular-nums; }
 @supports not (field-sizing:content) { #depositAmount { width:6ch; } }
-#depositAmount::placeholder { color:var(--dep-muted); }
-.dep-group,.dep-toggle { background:var(--dep-paper); border-radius:17px; padding:0 15px; }
-.dep-group label,.dep-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; font-size:15px; }
-.dep-group label + label { border-top:1px solid var(--line); }
-.dep-group input,.dep-group select { flex:1; width:0; min-width:0; text-align:right; font:inherit; font-size:16px; border:0; background:transparent; color:var(--dep-muted); }
-.dep-group select { text-align-last:right; }
-.dep-toggle { margin-top:12px; cursor:pointer; }
-#depositCycleStart { appearance:none; width:44px; height:27px; border:0; background:#858482; border-radius:99px; padding:3px; cursor:pointer; }
-#depositCycleStart::before { content:''; display:block; height:21px; width:21px; background:#fff; border-radius:50%; box-shadow:0 1px 3px #0003; }
-#depositCycleStart:checked { background:#27895a; }
-#depositCycleStart:checked::before { transform:translateX(17px); }
+#depositAmount::placeholder { color:color-mix(in srgb, var(--dep-muted) 55%, transparent); }
+.dep-quick { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+.dep-quick button, .dep-dates button { min-height:34px; padding:0 14px; border-radius:99px; border:1px solid var(--line); background:var(--dep-paper); color:var(--ink-black); font:600 13.5px inherit; font-family:inherit; cursor:pointer; font-variant-numeric:tabular-nums; transition:transform .12s ease, background .15s ease; }
+.dep-quick button:active, .dep-dates button:active { transform:scale(.95); }
+
+.dep-section { display:flex; flex-direction:column; gap:7px; }
+.dep-cap { font-size:12px; font-weight:650; color:var(--dep-muted); text-transform:uppercase; letter-spacing:.06em; padding-left:4px; }
+.dep-seg { display:grid; grid-template-columns:1fr 1fr; padding:3px; border-radius:13px; background:var(--line); }
+.dep-seg button { min-height:38px; border:0; border-radius:10px; background:transparent; color:var(--dep-muted); font:600 14.5px inherit; font-family:inherit; cursor:pointer; transition:background .18s ease, color .18s ease, box-shadow .18s ease; }
+.dep-seg button[aria-checked="true"] { background:var(--dep-paper); color:var(--ink-black); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.dep-dates { display:flex; gap:8px; align-items:center; }
+.dep-dates button[aria-pressed="true"] { background:var(--ink-black); color:var(--dep-paper); border-color:transparent; }
+.dep-date { flex:1; display:flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:var(--dep-paper); }
+.dep-date .material-symbols-outlined { font-size:18px; color:var(--dep-muted); }
+#depositDate { flex:1; min-width:0; border:0; background:transparent; font:600 13.5px inherit; font-family:inherit; color:var(--ink-black); }
+.dep-field { display:flex; align-items:center; gap:10px; min-height:50px; padding:0 14px; border-radius:15px; background:var(--dep-paper); }
+.dep-field .material-symbols-outlined { color:var(--dep-muted); font-size:20px; }
+#depositDescription { flex:1; min-width:0; border:0; outline:0; background:transparent; font:16px inherit; font-family:inherit; color:var(--ink-black); }
+.dep-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:15px; background:var(--dep-paper); cursor:pointer; }
+.dep-toggle-txt { display:flex; flex-direction:column; gap:2px; }
+.dep-toggle-txt strong { font-size:15px; font-weight:600; }
+.dep-toggle-txt small { font-size:12.5px; color:var(--dep-muted); line-height:1.35; }
+#depositCycleStart { appearance:none; flex:none; width:48px; height:29px; border:0; background:#8a8885; border-radius:99px; padding:3px; cursor:pointer; transition:background .2s ease; }
+#depositCycleStart::before { content:''; display:block; height:23px; width:23px; background:#fff; border-radius:50%; box-shadow:0 1px 3px #0003; transition:transform .2s ease; }
+#depositCycleStart:checked { background:var(--dep-green); }
+#depositCycleStart:checked::before { transform:translateX(19px); }
+.dep-foot { flex:none; padding:10px 18px max(14px, env(safe-area-inset-bottom)); background:var(--dep-bg); border-top:1px solid var(--line-faint); }
+#saveDeposit { width:100%; min-height:52px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:16px; background:linear-gradient(135deg, #16a34a, #15803d); color:#fff; font:650 16px inherit; font-family:inherit; cursor:pointer; box-shadow:0 8px 20px -8px rgba(21,128,61,.6); transition:transform .12s ease; }
+#saveDeposit:active { transform:scale(.98); }
+#saveDeposit .material-symbols-outlined { font-size:20px; }
+.dep-x:focus-visible, .dep-quick button:focus-visible, .dep-seg button:focus-visible, .dep-dates button:focus-visible, #saveDeposit:focus-visible { outline:2px solid var(--signal-orange); outline-offset:2px; }
 @media(max-width:768px) {
     #depositModal { align-items:flex-end; }
-    #depositModal .modal { width:100%; max-width:500px; border-radius:24px 24px 0 0; padding:0; }
+    #depositModal .modal { width:100%; max-width:500px; border-radius:24px 24px 0 0; }
     #depositModal .modal::before { content:''; display:block; flex:none; width:34px; height:4px; border-radius:4px; margin:8px auto 0; background:var(--line-strong); }
-    .dep-body { padding-bottom:max(20px,env(safe-area-inset-bottom)); }
 }
+@media (prefers-reduced-motion: reduce) { .dep-seg button, #depositCycleStart, #depositCycleStart::before { transition:none; } }
+[data-theme="dark"] .dep-seg button[aria-checked="true"] { background:#46433f; box-shadow:0 1px 3px rgba(0,0,0,.4); }

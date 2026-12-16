@@ -2315,6 +2315,24 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     sbOverlay.classList.remove('active');
     document.body.style.overflow = '';
 });
+// Hoja de depósito: frecuencia en botones, fechas rápidas y montos rápidos.
+(function depositSheet(){
+    const typeSel=document.getElementById('depositType'), dateIn=document.getElementById('depositDate'), amt=document.getElementById('depositAmount');
+    if(!typeSel||!dateIn||!amt)return;
+    const segs=document.querySelectorAll('#depositModal .dep-seg [data-type]'), days=document.querySelectorAll('#depositModal .dep-dates [data-day]');
+    const isoOffset=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+    const syncType=()=>segs.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===typeSel.value)));
+    const syncDate=()=>days.forEach(b=>b.setAttribute('aria-pressed',String(isoOffset(+b.dataset.day)===dateIn.value)));
+    segs.forEach(b=>b.addEventListener('click',()=>{typeSel.value=b.dataset.type;syncType();}));
+    days.forEach(b=>b.addEventListener('click',()=>{dateIn.value=isoOffset(+b.dataset.day);syncDate();}));
+    dateIn.addEventListener('change',syncDate);
+    document.querySelectorAll('#depositModal [data-add]').forEach(b=>b.addEventListener('click',()=>{
+        const cur=parseMoney(amt.value);amt.value=formatMoneyInput((Number.isFinite(cur)?cur:0)+(+b.dataset.add));
+    }));
+    // Cada vez que se abre (nuevo o editar), los botones reflejan los valores cargados.
+    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();}})
+        .observe(document.getElementById('depositModal'),{attributes:true,attributeFilter:['class']});
+})();
 if (bnavDeposit) bnavDeposit.addEventListener('click', () => document.getElementById('openDepositModal').click());
 if (bnavExpense) bnavExpense.addEventListener('click', () => document.getElementById('openExpenseModal').click());
 if (bnavSearch) bnavSearch.addEventListener('click', () => {
