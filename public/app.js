@@ -405,11 +405,21 @@ const openM = id => {
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');
 };
-const closeM = id => {
+let yeiDetailReturn = null;
+const closeM = (id, returnToYei = true) => {
     const modal = document.getElementById(id);
     if (id === 'depositModal' && modal.contains(document.activeElement)) document.activeElement.blur();
     const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
     modal.classList.remove('active');
+    if (id === 'viewRecordModal' && yeiDetailReturn) {
+        const { row, scrollTop } = yeiDetailReturn;
+        yeiDetailReturn = null;
+        if (returnToYei) {
+            openM('yeiMonthModal');
+            document.getElementById('yeiMonthList').scrollTop = scrollTop;
+            row.focus({ preventScroll:true });
+        }
+    }
     if (finishDeposit) {
         clearTimeout(depositBalanceTimer);
         depositBalanceTimer = setTimeout(() => {
@@ -541,10 +551,10 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     for (const expense of items) {
         if (expense.date !== previousDate) {
             previousDate = expense.date;
-            group = document.createElement('section');
+            group = document.createElement('details');
             group.className = 'yei-day-group';
             const day = d2(expense.date);
-            const header = document.createElement('header');
+            const header = document.createElement('summary');
             header.className = 'yei-day-heading';
             const dateTile = document.createElement('time');
             dateTile.dateTime = expense.date;
@@ -573,6 +583,7 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
         arrow.textContent = 'chevron_right';
         row.append(concept, amount, arrow);
         row.addEventListener('click', () => {
+            yeiDetailReturn = { row, scrollTop:list.scrollTop };
             closeM('yeiMonthModal');
             window.viewRecord('expense', expense.id);
         });
@@ -1577,13 +1588,13 @@ window.viewRecord = function(type, id) {
     }
 
     document.getElementById('viewRecordEditBtn').onclick = () => {
-        closeM('viewRecordModal');
+        closeM('viewRecordModal', false);
         if (type === 'deposit') editDeposit(id);
         else editExpense(id);
     };
     
     document.getElementById('viewRecordDelBtn').onclick = () => {
-        closeM('viewRecordModal');
+        closeM('viewRecordModal', false);
         if (type === 'deposit') deleteDeposit(id);
         else deleteExpense(id);
     };
