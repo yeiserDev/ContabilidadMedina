@@ -9957,3 +9957,32 @@ body.modal-open { overflow: hidden; }
     [data-theme="dark"] .yei-day h2 span { background: #61391f; color: #ffbf91; }
     [data-theme="dark"] .yei-day p { color: #d4c8bc; }
 }
+
+#depositModal .modal { display:flex; flex-direction:column; max-height:95dvh; overflow:hidden; }
+#depositModal .modal-hd { flex:none; padding:18px 20px 12px; }
+#depositModal .modal-hd h2 { font-size:22px; }
+#depositModal .dep-mark { display:grid; place-items:center; width:34px; height:34px; border-radius:12px; color:#18724e; background:#dff3e8; }
+#depositModal .modal-x { width:38px; height:38px; border-radius:50%; background:var(--canvas-cream); }
+#depositModal .modal-bd { min-height:0; overflow-y:auto; padding:4px 20px 12px; display:grid; gap:13px; }
+#depositModal .modal-bd label { margin:0; text-transform:none; font-size:13px; letter-spacing:0; min-width:0; }
+#depositModal .dep-amount { padding:15px 18px; border-radius:18px; background:linear-gradient(115deg,#e7f5ed,#f4faf6); color:#28674b; }
+#depositModal .dep-value { display:flex; align-items:baseline; gap:6px; font-size:24px; }
+#depositModal .dep-value input { width:100%; min-width:0; line-height:1.15; font-family:inherit; font-size:38px; font-weight:700; letter-spacing:-.045em; color:inherit; border:0; outline:none; background:transparent; padding:4px 0 0; }
+#depositModal .dep-value input::placeholder { color:inherit; opacity:.55; }
+#depositModal .dep-amount:focus-within { box-shadow:inset 0 0 0 1.5px #639e80; }
+#depositModal .dep-pair { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:12px; }
+#depositModal .mi { min-width:0; min-height:44px; border-radius:12px; padding:10px; font-size:16px; }
+#depositModal .dep-cycle { display:flex; align-items:center; justify-content:space-between; color:var(--ink-black); min-height:44px; cursor:pointer; }
+#depositCycleStart { appearance:none; width:42px; height:26px; border-radius:20px; background:#888; padding:3px; cursor:pointer; }
+#depositCycleStart::before { content:''; display:block; width:20px; height:20px; background:white; border-radius:50%; }
+#depositCycleStart:checked { background:#21734c; }
+#depositCycleStart:checked::before { transform:translateX(16px); }
+#depositModal .modal-ft { flex:none; margin:0; padding:12px 20px; display:grid; grid-template-columns:1fr 1.6fr; gap:10px; }
+#depositModal .mb { min-height:44px; border-radius:14px; }
+#depositModal #saveDeposit { color:white; background:#246849; }
+[data-theme="dark"] #depositModal .dep-amount { background:linear-gradient(110deg,#1a352a,#253e32); color:#ade2bf; }
+@media(max-width:768px) {
+    #depositModal { align-items:flex-end; }
+    #depositModal .modal { width:100%; max-width:500px; border-radius:24px 24px 0 0; }
+    #depositModal .modal-ft { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+}
