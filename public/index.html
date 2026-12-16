@@ -23,7 +23,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=124">
+    <link rel="stylesheet" href="styles.css?v=125">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -721,8 +721,10 @@
                     <div class="dep-dates">
                         <button type="button" data-day="0">Hoy</button>
                         <button type="button" data-day="-1">Ayer</button>
-                        <label class="dep-date"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span class="dep-date-txt" id="depositDateTxt">Otra fecha</span><input type="date" id="depositDate" aria-label="Elegir fecha"></label>
+                        <button type="button" class="dep-date" id="depositDateBtn" aria-expanded="false" aria-controls="depositCal"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span class="dep-date-txt" id="depositDateTxt">Otra fecha</span><span class="material-symbols-outlined dep-date-chev" aria-hidden="true">expand_more</span></button>
+                        <input type="hidden" id="depositDate">
                     </div>
+                    <div class="dep-cal" id="depositCal" hidden></div>
                 </div>
 
                 <label class="dep-field"><span class="material-symbols-outlined" aria-hidden="true">notes</span><input type="text" id="depositDescription" placeholder="Descripción (opcional)" maxlength="120"></label>
@@ -1145,7 +1147,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=125"></script>
+    <script src="app.js?v=127"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>

@@ -10035,9 +10035,6 @@ body.modal-open { overflow: hidden; }
 /* ---- Depósito: píldora de fecha y confirmación al guardar ---- */
 .dep-date { position:relative; justify-content:flex-start; cursor:pointer; overflow:hidden; }
 .dep-date-txt { font:600 13.5px inherit; font-family:inherit; color:var(--ink-black); white-space:nowrap; text-transform:capitalize; }
-/* El campo nativo cubre la píldora, invisible: al tocarla abre el calendario del sistema. */
-#depositDate { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
-#depositDate::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .dep-date.is-on { background:var(--ink-black); border-color:transparent; }
 .dep-date.is-on .dep-date-txt, .dep-date.is-on .material-symbols-outlined { color:var(--dep-paper); }
 
@@ -10084,5 +10081,22 @@ body.modal-open { overflow: hidden; }
 [data-theme="dark"] #saveDeposit.is-empty { background: #3a3835; color: #9b978f; }
 [data-theme="dark"] #saveDeposit.is-saved { background: #22c55e; color: #fff; }
 #saveDeposit.is-saved .dep-save-done svg { stroke: currentColor; }
-/* Campo de fecha invisible pero tocable (iOS ignora toques en opacity:0 a veces). */
-#depositDate { opacity: .011; font-size: 16px; -webkit-appearance: none; appearance: none; z-index: 1; }
+
+/* ---- Calendario propio del depósito (estilo del calendario de la app) ---- */
+.dep-date { border:1px solid var(--line); font-family:inherit; color:inherit; }
+.dep-date-chev { margin-left:auto; font-size:18px !important; transition:transform .2s ease; }
+.dep-date.is-open .dep-date-chev { transform:rotate(180deg); }
+.dep-cal { margin-top:8px; padding:12px; border-radius:16px; background:var(--dep-paper); box-shadow:0 1px 2px rgba(0,0,0,.06); animation:depCalIn .22s cubic-bezier(.2,.9,.3,1); }
+.dep-cal[hidden] { display:none; }
+.dep-cal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.dep-cal-hd .cal-title { font-size:14px; }
+.dep-cal-hd .cal-nav { width:32px; height:32px; }
+.dep-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.dep-cal-day { aspect-ratio:1; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--ink-black); font:500 14px inherit; font-family:inherit; font-variant-numeric:tabular-nums; cursor:pointer; transition:background .15s ease, transform .12s ease; }
+.dep-cal-day:hover { background:var(--canvas-cream); }
+.dep-cal-day:active { transform:scale(.92); }
+.dep-cal-day.is-today { box-shadow:inset 0 0 0 1.5px var(--signal-orange); color:var(--signal-orange); font-weight:700; }
+.dep-cal-day.is-sel { background:var(--signal-orange); color:#fff; font-weight:700; box-shadow:0 4px 10px -4px rgba(207,69,0,.55); }
+.dep-cal-day:focus-visible { outline:2px solid var(--signal-orange); outline-offset:1px; }
+@keyframes depCalIn { from { opacity:0; transform:translateY(-6px) scale(.98); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .dep-cal, .dep-date-chev { animation:none; transition:none; } }

@@ -2342,7 +2342,7 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     const segs=document.querySelectorAll('#depositModal .dep-seg [data-type]'), days=document.querySelectorAll('#depositModal .dep-dates [data-day]');
     const isoOffset=n=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
     const syncType=()=>segs.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===typeSel.value)));
-    const dateTxt=document.getElementById('depositDateTxt'), dateChip=dateIn.closest('.dep-date');
+    const dateTxt=document.getElementById('depositDateTxt'), dateChip=document.getElementById('depositDateBtn');
     const syncDate=()=>{
         let quick=false;
         days.forEach(b=>{const on=isoOffset(+b.dataset.day)===dateIn.value;quick=quick||on;b.setAttribute('aria-pressed',String(on));});
@@ -2357,12 +2357,36 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     days.forEach(b=>b.addEventListener('click',()=>{dateIn.value=isoOffset(+b.dataset.day);syncDate();}));
     dateIn.addEventListener('change',syncDate);
     dateIn.addEventListener('input',syncDate);
-    // Abrir el calendario del sistema al tocar la píldora: showPicker() donde
-    // existe (iPhone con iOS 16+, Chrome); si no, el campo invisible encima
-    // recibe el toque por sí mismo.
-    if(dateChip&&typeof dateIn.showPicker==='function'){
-        dateChip.addEventListener('click',e=>{e.preventDefault();try{dateIn.showPicker();}catch(_){dateIn.focus();}});
-    }
+    // Calendario propio, con el estilo de la app, que se despliega bajo las fechas.
+    const cal=document.getElementById('depositCal');
+    const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    let view=null;
+    const pad=n=>String(n).padStart(2,'0');
+    const renderCal=()=>{
+        const {y,m}=view, first=(new Date(y,m,1).getDay()+6)%7, total=new Date(y,m+1,0).getDate(), hoy=isoOffset(0);
+        let h=`<div class="dep-cal-hd"><button type="button" class="cal-nav" data-nav="-1" aria-label="Mes anterior"><span class="material-symbols-outlined">chevron_left</span></button><span class="cal-title">${MESES[m]} ${y}</span><button type="button" class="cal-nav" data-nav="1" aria-label="Mes siguiente"><span class="material-symbols-outlined">chevron_right</span></button></div><div class="dep-cal-grid">`;
+        h+=['L','M','M','J','V','S','D'].map(d=>`<span class="cal-dow">${d}</span>`).join('');
+        for(let i=0;i<first;i++)h+='<span></span>';
+        for(let d=1;d<=total;d++){
+            const iso=`${y}-${pad(m+1)}-${pad(d)}`;
+            h+=`<button type="button" class="dep-cal-day${iso===dateIn.value?' is-sel':''}${iso===hoy?' is-today':''}" data-date="${iso}" aria-pressed="${iso===dateIn.value}">${d}</button>`;
+        }
+        cal.innerHTML=h+'</div>';
+    };
+    const setCal=open=>{
+        if(!cal)return;
+        if(open){const base=dateIn.value?new Date(dateIn.value+'T12:00:00'):new Date();view={y:base.getFullYear(),m:base.getMonth()};renderCal();}
+        cal.hidden=!open;dateChip?.setAttribute('aria-expanded',String(open));dateChip?.classList.toggle('is-open',open);
+        if(open)requestAnimationFrame(()=>cal.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+    };
+    dateChip?.addEventListener('click',()=>setCal(cal.hidden));
+    cal?.addEventListener('click',e=>{
+        const nav=e.target.closest('[data-nav]');
+        if(nav){const d=new Date(view.y,view.m+(+nav.dataset.nav),1);view={y:d.getFullYear(),m:d.getMonth()};renderCal();return;}
+        const day=e.target.closest('[data-date]');
+        if(day){dateIn.value=day.dataset.date;syncDate();setCal(false);}
+    });
+    days.forEach(b=>b.addEventListener('click',()=>setCal(false)));
     // El botón muestra el monto a guardar y se apaga mientras no hay monto.
     const saveLbl=document.getElementById('depositSaveLbl'), saveBtn=document.getElementById('saveDeposit');
     const syncSave=()=>{
@@ -2376,7 +2400,7 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         const cur=parseMoney(amt.value);amt.value=formatMoneyInput((Number.isFinite(cur)?cur:0)+(+b.dataset.add));syncSave();
     }));
     // Cada vez que se abre (nuevo o editar), los botones reflejan los valores cargados.
-    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();syncSave();}})
+    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();syncSave();setCal(false);}})
         .observe(document.getElementById('depositModal'),{attributes:true,attributeFilter:['class']});
 })();
 if (bnavDeposit) bnavDeposit.addEventListener('click', () => document.getElementById('openDepositModal').click());
