@@ -531,21 +531,16 @@ function personalMonthExpenses(date) {
     return expenses.filter(expense => expense.date?.startsWith(month) && PERSONAL_CATS.includes(expense.category));
 }
 
-function animateYeiDay(group, header, rows) {
+function createYeiDayToggle(group, rows) {
     let motion;
-    let expanded = group.open;
-    header.addEventListener('click', event => {
+    return expanded => {
+        rows.inert = !expanded;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            if (motion) {
-                motion.cancel();
-                motion = null;
-                group.open = expanded;
-            }
-            expanded = !group.open;
+            motion?.cancel();
+            motion = null;
+            group.open = expanded;
             return;
         }
-        event.preventDefault();
-        expanded = motion ? !expanded : !group.open;
         const from = group.open ? rows.getBoundingClientRect().height : 0;
         motion?.cancel();
         group.open = true;
@@ -558,7 +553,7 @@ function animateYeiDay(group, header, rows) {
             motion.cancel();
             motion = null;
         };
-    });
+    };
 }
 
 document.getElementById('yeiMonthOpen').addEventListener('click', () => {
@@ -578,6 +573,7 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     document.getElementById('yeiMonthTotal').textContent = money(totalCents / 100);
     document.getElementById('yeiMonthCount').textContent = items.length === 1 ? '1 gasto' : items.length + ' gastos';
     let previousDate, rows;
+    let openDay = null;
     for (const expense of items) {
         if (expense.date !== previousDate) {
             previousDate = expense.date;
@@ -600,7 +596,14 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
             rows = document.createElement('div');
             rows.className = 'yei-day-rows';
             group.append(header, rows);
-            animateYeiDay(group, header, rows);
+            const toggle = createYeiDayToggle(group, rows);
+            header.addEventListener('click', event => {
+                event.preventDefault();
+                const opening = openDay !== toggle;
+                openDay?.(false);
+                openDay = opening ? toggle : null;
+                openDay?.(true);
+            });
             list.append(group);
         }
         const row = document.createElement('button');
