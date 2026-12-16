@@ -10089,7 +10089,7 @@ body.modal-open { overflow: hidden; }
 .dep-date.is-open .dep-date-chev { transform:rotate(180deg); }
 .dep-cal { width:min(100%, 306px); align-self:center; padding:6px 10px 10px; border-radius:15px; border:1px solid var(--line-faint); background:var(--dep-paper); }
 #depositModal .modal { position:relative; }
-#depositCalOverlay:not([hidden]) {
+#depositCalOverlay {
     position:absolute;
     inset:0;
     z-index:4;
@@ -10097,14 +10097,22 @@ body.modal-open { overflow: hidden; }
     place-items:center;
     padding:12px;
     background:rgba(15,24,20,.24);
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity 150ms ease-out, visibility 150ms;
 }
+#depositCalOverlay.is-open { opacity:1; visibility:visible; pointer-events:auto; }
 #depositCalOverlay .dep-cal {
     max-height:100%;
     min-height:0;
     overflow:auto;
     overscroll-behavior:contain;
     box-shadow:0 12px 32px rgba(14,24,19,.22);
+    transform:translateY(5px) scale(.98);
+    transition:transform 150ms ease-out;
 }
+#depositCalOverlay.is-open .dep-cal { transform:none; }
 .dep-cal-hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:3px; }
 .dep-cal-hd .cal-title { font-size:14px; }
 .dep-cal-hd .cal-nav { width:32px; height:32px; }
@@ -10135,8 +10143,16 @@ body.modal-open { overflow: hidden; }
 .dep-options { padding:0 14px; border-radius:15px; background:var(--dep-paper); }
 .dep-options label { margin:0; min-height:46px; padding:0; font-size:15px; }
 .dep-options .dep-field { border-bottom:1px solid var(--line-faint); border-radius:0; }
-.dep-options #depositDescription { text-align:right; font-size:16px; }
-.dep-options #depositDescription:focus { caret-color:var(--dep-green); }
+#depDescriptionOpen { width:100%; justify-content:space-between; padding:0; border:0; border-bottom:1px solid var(--line-faint); font:inherit; min-height:46px; color:inherit; cursor:pointer; }
+#depDescriptionPreview { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--dep-muted); }
+#depositModal .modal:has(#depDescriptionEditor:not([hidden])) > :is(.dep-toolbar,.dep-body,.dep-foot) { display:none; }
+#depDescriptionEditor:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:16px 18px; }
+#depDescriptionLabel { grid-column:1/-1; font-weight:650; }
+#depDescriptionEditor #depositDescription { width:100%; min-height:44px; padding:0 12px; font-size:16px; border-radius:12px; background:var(--dep-paper); }
+#depDescriptionDone { min-height:44px; padding:0 16px; border:0; border-radius:12px; background:#164c39; color:white; font:inherit; cursor:pointer; }
+@media (prefers-reduced-motion:reduce) {
+    #depositCalOverlay, #depositCalOverlay .dep-cal { transition:none; }
+}
 @media (prefers-reduced-motion:no-preference) {
     .dep-options #depositCycleStart::before { transition:transform 180ms ease-out; }
 }

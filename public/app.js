@@ -407,6 +407,7 @@ const openM = id => {
 };
 const closeM = id => {
     const modal = document.getElementById(id);
+    if (id === 'depositModal' && modal.contains(document.activeElement)) document.activeElement.blur();
     const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
     modal.classList.remove('active');
     if (finishDeposit) {
@@ -1575,6 +1576,27 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
 {
     const modal = document.getElementById('depositModal');
     const fields = modal.querySelector('.dep-body');
+    const editor = document.getElementById('depDescriptionEditor');
+    const description = document.getElementById('depositDescription');
+    const descriptionButton = document.getElementById('depDescriptionOpen');
+    const preview = document.getElementById('depDescriptionPreview');
+    function finishDescription(returnFocus) {
+        description.blur();
+        editor.hidden = true;
+        preview.textContent = description.value.trim() || 'Opcional';
+        if (returnFocus) descriptionButton.focus({ preventScroll:true });
+    }
+    descriptionButton.addEventListener('click', () => {
+        editor.hidden = false;
+        description.focus({ preventScroll:true });
+    });
+    document.getElementById('depDescriptionDone').addEventListener('click', () => finishDescription(true));
+    description.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        finishDescription(true);
+    });
     const viewport = window.visualViewport;
     let fitFrame = 0;
     function fitDepositViewport() {
@@ -1596,7 +1618,10 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     viewport?.addEventListener('resize', scheduleDepositFit);
     viewport?.addEventListener('scroll', scheduleDepositFit);
     modal.addEventListener('focusin', scheduleDepositFit);
-    new MutationObserver(scheduleDepositFit).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+        finishDescription(false);
+        scheduleDepositFit();
+    }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
 
 // ====== EVENTS: EXPENSE ======
@@ -2445,13 +2470,14 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         cal.innerHTML=h+'</div>';
     };
     const setCal = (open, returnFocus = false) => {
-        if (open === !calendarOverlay.hidden) return;
+        if (open === !calendarOverlay.inert) return;
         if (open) {
             const base = dateIn.value ? new Date(dateIn.value + 'T12:00:00') : new Date();
             view = { y: base.getFullYear(), m: base.getMonth() };
             renderCal();
         }
-        calendarOverlay.hidden = !open;
+        calendarOverlay.inert = !open;
+        calendarOverlay.classList.toggle('is-open', open);
         formSections.forEach(section => { section.inert = open; });
         dateChip.setAttribute('aria-expanded', String(open));
         dateChip.classList.toggle('is-open', open);
