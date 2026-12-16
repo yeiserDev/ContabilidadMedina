@@ -398,7 +398,7 @@ function toast(msg,type='ok'){
 const openM = id => {
     if (id === 'depositModal') {
         document.getElementById('depReceipt').hidden = true;
-        document.getElementById('depExtras').open = !!editDepositId;
+
     }
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');

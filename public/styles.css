@@ -10116,8 +10116,14 @@ body.modal-open { overflow: hidden; }
 #depositModal .dep-quick { gap:6px; margin-top:10px; }
 #depositModal .dep-quick button { padding:0 10px; min-height:32px; font:550 13px system-ui; color:#f4faf6; background:#ffffff0d; border-color:#ffffff30; }
 #depositModal .dep-cap { text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink-black); }
-#depExtras { border-radius:15px; background:var(--dep-paper); }
-#depExtras summary { cursor:pointer; padding:13px 15px; font-size:14px; font-weight:550; }
+.dep-options { padding:0 14px; border-radius:15px; background:var(--dep-paper); }
+.dep-options label { margin:0; min-height:46px; padding:0; font-size:15px; }
+.dep-options .dep-field { border-bottom:1px solid var(--line-faint); border-radius:0; }
+.dep-options #depositDescription { text-align:right; font-size:16px; }
+.dep-options #depositDescription:focus { caret-color:var(--dep-green); }
+@media (prefers-reduced-motion:no-preference) {
+    .dep-options #depositCycleStart::before { transition:transform 180ms ease-out; }
+}
 #depositModal #saveDeposit, #depDone { background:#164c39; color:white; border-radius:14px; font:600 16px system-ui; box-shadow:none; }
 #depositModal #saveDeposit.is-empty { background:#405a50; opacity:1; }
 #depositModal .modal:has(#depReceipt:not([hidden])) > :is(.dep-toolbar,.dep-body,.dep-foot) { display:none; }
