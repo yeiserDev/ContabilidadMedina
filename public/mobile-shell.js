@@ -504,6 +504,27 @@
 
     // These are actions, not pages: selection follows the open sheet.
     function navigationState() {
+        var nav = document.getElementById('bottomNav');
+        function animateIcon(event) {
+            if (REDUCIDO.matches || event.button > 0) return;
+            var button = event.target.closest('button');
+            if (!button) return;
+            var motions = {
+                bnavMenu: ['rect', ['scale(1)', 'scale(.65)', 'scale(1)']],
+                bnavDeposit: ['path', ['translateY(-3px)', 'translateY(2px)', 'translateY(0)']],
+                bnavScan: ['.scan-line', ['translateY(-5px)', 'translateY(5px)', 'translateY(0)']],
+                bnavExpense: ['svg', ['rotate(0deg)', 'translateX(2px) rotate(-10deg)', 'rotate(0deg)']],
+                bnavHistory: ['path', ['translateX(0)', 'translateX(3px)', 'translateX(0)']]
+            };
+            var motion = motions[button.id];
+            if (!motion) return;
+            button.querySelectorAll(motion[0]).forEach(function (part, index) {
+                part.getAnimations().filter(function (a) { return a.id === 'nav-tap'; }).forEach(function (a) { a.cancel(); });
+                part.animate({ transform: motion[1] }, { id: 'nav-tap', duration: 360, delay: index * 28, easing: 'ease-in-out' });
+            });
+        }
+        nav.addEventListener('pointerdown', animateIcon);
+        nav.addEventListener('click', function (event) { if (event.detail === 0) animateIcon(event); });
         var targets = { bnavMenu: 'sidebar', bnavDeposit: 'depositModal',
             bnavExpense: 'expenseModal', bnavScan: 'scanModal' };
         Object.keys(targets).forEach(function (id) {

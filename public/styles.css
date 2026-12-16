@@ -9325,13 +9325,9 @@ body.modal-open { overflow: hidden; }
     #bottomNav .bnav-btn:active { transform: scale(.96); }
     #bottomNav .bnav-btn:active .bnav-icon { background: none; transform: none; }
     @media (prefers-reduced-motion: no-preference) {
-        #bottomNav :is(.bnav-btn, .bnav-history) .bnav-icon svg {
-            transition: transform 240ms cubic-bezier(.2,.8,.2,1);
+        #bnavMenu rect, #bnavExpense svg {
+            transform-box: fill-box;
             transform-origin: center;
-        }
-        #bottomNav :is(.bnav-btn, .bnav-history):active .bnav-icon svg {
-            transform: scale(.84) translateY(1px);
-            transition-duration: 100ms;
         }
     }
     #bottomNav :is(.bnav-btn, .bnav-history):focus-visible { outline: 2px solid var(--link-blue); outline-offset: 2px; }
