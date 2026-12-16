@@ -520,9 +520,18 @@ function renderPersonalDay() {
     const card = document.getElementById('yeiDay');
     if (!card) return;
     const date = today();
-    const items = expenses.filter(e => e.date === date && PERSONAL_CATS.includes(e.category));
-    const cents = items.reduce((sum, e) => sum + Math.round((Number(e.amount) || 0) * 100), 0);
-    document.getElementById('yeiAmount').textContent = money(cents / 100);
+    const month = date.slice(0, 7);
+    const items = expenses.filter(e => e.date?.startsWith(month + '-') && PERSONAL_CATS.includes(e.category));
+    let monthCents = 0;
+    let cents = 0;
+    for (const expense of items) {
+        const amount = Math.round((Number(expense.amount) || 0) * 100);
+        monthCents += amount;
+        if (expense.date === date) cents += amount;
+    }
+    document.getElementById('yeiMonth').textContent = new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date));
+    document.getElementById('yeiAmount').textContent = money(monthCents / 100);
+    document.getElementById('yeiTodayAmount').textContent = money(cents / 100);
     document.getElementById('yeiCount').textContent = !items.length ? 'Sin gastos'
         : items.length === 1 ? '1 gasto' : items.length + ' gastos';
     yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
@@ -533,7 +542,7 @@ function renderPersonalDay() {
     }
     card.classList.toggle('has-expenses', cents > 0);
     card.classList.toggle('is-worried', cents >= yeiLimit);
-    card.setAttribute('aria-label', cents >= yeiLimit ? 'Gastos personales de hoy, límite alcanzado' : 'Gastos personales de hoy');
+    card.setAttribute('aria-label', cents >= yeiLimit ? 'Gastos personales del mes, límite diario alcanzado' : 'Gastos personales del mes');
     card.hidden = false;
     clearTimeout(yeiMidnight);
     const next = new Date();
@@ -1577,26 +1586,46 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     const modal = document.getElementById('depositModal');
     const fields = modal.querySelector('.dep-body');
     const description = document.getElementById('depositDescription');
-    const concepts = modal.querySelectorAll('[data-concept]');
+    const recentConcepts = document.getElementById('depositRecentConcepts');
+    const presetButtons = [...modal.querySelectorAll('[data-concept]')];
+    const conceptKey = value => value.trim().toLocaleLowerCase('es');
+    const predefined = new Set(presetButtons.map(button => conceptKey(button.dataset.concept)));
+    function renderRecentConcepts() {
+        const seen = new Set(predefined);
+        recentConcepts.replaceChildren();
+        for (let index = deposits.length - 1; index >= 0 && recentConcepts.childElementCount < 3; index--) {
+            const concept = deposits[index].description?.trim();
+            if (!concept || concept.length > description.maxLength || seen.has(conceptKey(concept))) continue;
+            seen.add(conceptKey(concept));
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.concept = concept;
+            button.textContent = concept;
+            recentConcepts.append(button);
+        }
+        recentConcepts.hidden = !recentConcepts.childElementCount;
+    }
     function syncDepositConcept() {
-        concepts.forEach(button => {
+        modal.querySelectorAll('[data-concept]').forEach(button => {
             if (button.dataset.concept) {
                 button.setAttribute('aria-pressed', String(button.dataset.concept === description.value.trim()));
             }
         });
     }
-    concepts.forEach(button => button.addEventListener('click', () => {
+    modal.addEventListener('click', event => {
+        const button = event.target.closest('button[data-concept]');
+        if (!button) return;
         const concept = button.dataset.concept;
         if (concept) {
             description.value = concept;
         } else {
-            if ([...concepts].some(option => option.dataset.concept === description.value.trim())) {
+            if (predefined.has(conceptKey(description.value))) {
                 description.value = '';
             }
             description.focus({ preventScroll:true });
         }
         syncDepositConcept();
-    }));
+    });
     description.addEventListener('input', syncDepositConcept);
     description.addEventListener('keydown', event => {
         if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
@@ -1626,6 +1655,8 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     viewport?.addEventListener('scroll', scheduleDepositFit);
     modal.addEventListener('focusin', scheduleDepositFit);
     new MutationObserver(() => {
+        if (!modal.classList.contains('active')) return;
+        renderRecentConcepts();
         syncDepositConcept();
         scheduleDepositFit();
     }).observe(modal, { attributes: true, attributeFilter: ['class'] });

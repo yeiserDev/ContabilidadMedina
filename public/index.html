@@ -23,7 +23,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=134">
+    <link rel="stylesheet" href="styles.css?v=135">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -401,7 +401,7 @@
                 </div>
             </section>
 
-            <section class="yei-day" id="yeiDay" aria-label="Gastos personales de hoy" hidden>
+            <section class="yei-day" id="yeiDay" aria-label="Gastos personales del mes" hidden>
                 <button type="button" id="yeiReact" aria-label="Hacer reaccionar a Yei">
                     <span class="yei-avatar yei-rest" aria-hidden="true"></span>
                     <span class="yei-avatar yei-happy" aria-hidden="true">
@@ -427,9 +427,10 @@
                     </span>
                 </button>
                 <div class="yei-copy">
-                    <h2>Personal Yei <span>Hoy</span></h2>
+                    <h2>Personal Yei <span id="yeiMonth">Este mes</span></h2>
                     <strong><span id="yeiAmount"></span></strong>
-                    <p><span id="yeiCount"></span> · <button id="yeiLimit" type="button"></button></p>
+                    <p><span id="yeiCount"></span></p>
+                    <p>Hoy <span id="yeiTodayAmount"></span> · <button id="yeiLimit" type="button"></button></p>
                 </div>
             </section>
 
@@ -735,6 +736,7 @@
                             <button type="button" data-concept="Viáticos" aria-pressed="false">Viáticos</button>
                             <button type="button" data-concept="">Otro</button>
                         </div>
+                        <div class="dep-presets" id="depositRecentConcepts" role="group" aria-label="Conceptos recientes" hidden></div>
                         <textarea id="depositDescription" placeholder="Ej. Sueldo de diciembre" rows="2" maxlength="120" enterkeyhint="done"></textarea>
                     </div>
                     <label class="dep-toggle">
@@ -1162,7 +1164,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=136"></script>
+    <script src="app.js?v=137"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=2"></script>
     <script src="distribution.js?v=5"></script>

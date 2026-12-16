@@ -9952,6 +9952,8 @@ body.modal-open { overflow: hidden; }
     .yei-day strong { display: block; margin: 4px 0 2px; font-size: clamp(20px,6.4vw,26px); letter-spacing: -.04em; line-height: 1.18; }
     .yei-day p { color: var(--slate-gray); font-size: 12px; margin: 0; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiAmount { display: none; }
+    .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiTodayAmount { display:none; }
+    #yeiMonth { text-transform:capitalize; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day strong::after { content: '••••••'; }
     [data-theme="dark"] .yei-day { background: linear-gradient(112deg, #322d29, #523522); }
     [data-theme="dark"] .yei-day h2 span { background: #61391f; color: #ffbf91; }
@@ -10153,6 +10155,8 @@ body.modal-open { overflow: hidden; }
 .dep-presets { display:flex; flex-wrap:wrap; gap:6px; }
 .dep-presets button { padding:4px 12px; min-height:34px; border:1px solid var(--line-faint); border-radius:999px; color:inherit; background:var(--dep-bg); font:inherit; font-size:13px; cursor:pointer; }
 .dep-presets button[aria-pressed="true"] { color:var(--dep-green); background:var(--dep-green-soft); border-color:currentColor; }
+#depositRecentConcepts[hidden] { display:none; }
+#depositRecentConcepts button { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dep-concept small { font-size:12px; font-weight:500; color:var(--dep-muted); }
 .dep-concept #depositDescription {
     width:100%;
