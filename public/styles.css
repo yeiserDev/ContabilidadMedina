@@ -10066,3 +10066,23 @@ body.modal-open { overflow: hidden; }
 }
 .dep-money.is-err { color:#dc2626; font-weight:650; }
 [data-theme="dark"] .dep-money.is-err { color:#f87171; }
+
+/* ---- Depósito: botón Guardar sobrio y calendario ---- */
+#saveDeposit {
+    background: var(--ink-black);
+    color: var(--dep-paper);
+    border-radius: 14px;
+    min-height: 54px;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px -10px rgba(0,0,0,.45);
+    font-variant-numeric: tabular-nums;
+}
+#saveDeposit.is-empty { background: color-mix(in srgb, var(--ink-black) 22%, var(--dep-bg)); color: var(--dep-muted); box-shadow: none; }
+#saveDeposit.is-saved { background: #16a34a; color: #fff; box-shadow: 0 8px 20px -8px rgba(22,163,74,.7); }
+[data-theme="dark"] #saveDeposit { background: #f3f1ee; color: #1c1b1a; }
+[data-theme="dark"] #saveDeposit.is-empty { background: #3a3835; color: #9b978f; }
+[data-theme="dark"] #saveDeposit.is-saved { background: #22c55e; color: #fff; }
+#saveDeposit.is-saved .dep-save-done svg { stroke: currentColor; }
+/* Campo de fecha invisible pero tocable (iOS ignora toques en opacity:0 a veces). */
+#depositDate { opacity: .011; font-size: 16px; -webkit-appearance: none; appearance: none; z-index: 1; }

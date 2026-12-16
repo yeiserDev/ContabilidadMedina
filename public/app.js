@@ -2356,11 +2356,27 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     segs.forEach(b=>b.addEventListener('click',()=>{typeSel.value=b.dataset.type;syncType();}));
     days.forEach(b=>b.addEventListener('click',()=>{dateIn.value=isoOffset(+b.dataset.day);syncDate();}));
     dateIn.addEventListener('change',syncDate);
+    dateIn.addEventListener('input',syncDate);
+    // Abrir el calendario del sistema al tocar la píldora: showPicker() donde
+    // existe (iPhone con iOS 16+, Chrome); si no, el campo invisible encima
+    // recibe el toque por sí mismo.
+    if(dateChip&&typeof dateIn.showPicker==='function'){
+        dateChip.addEventListener('click',e=>{e.preventDefault();try{dateIn.showPicker();}catch(_){dateIn.focus();}});
+    }
+    // El botón muestra el monto a guardar y se apaga mientras no hay monto.
+    const saveLbl=document.getElementById('depositSaveLbl'), saveBtn=document.getElementById('saveDeposit');
+    const syncSave=()=>{
+        const v=parseMoney(amt.value);
+        const ok=Number.isFinite(v)&&v>0;
+        if(saveLbl)saveLbl.textContent=ok?`Guardar ${money(v)}`:'Guardar depósito';
+        if(saveBtn)saveBtn.classList.toggle('is-empty',!ok);
+    };
+    amt.addEventListener('input',syncSave);
     document.querySelectorAll('#depositModal [data-add]').forEach(b=>b.addEventListener('click',()=>{
-        const cur=parseMoney(amt.value);amt.value=formatMoneyInput((Number.isFinite(cur)?cur:0)+(+b.dataset.add));
+        const cur=parseMoney(amt.value);amt.value=formatMoneyInput((Number.isFinite(cur)?cur:0)+(+b.dataset.add));syncSave();
     }));
     // Cada vez que se abre (nuevo o editar), los botones reflejan los valores cargados.
-    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();}})
+    new MutationObserver(()=>{if(document.getElementById('depositModal').classList.contains('active')){syncType();syncDate();syncSave();}})
         .observe(document.getElementById('depositModal'),{attributes:true,attributeFilter:['class']});
 })();
 if (bnavDeposit) bnavDeposit.addEventListener('click', () => document.getElementById('openDepositModal').click());
