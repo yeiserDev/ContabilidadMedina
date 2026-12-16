@@ -9947,8 +9947,8 @@ body.modal-open { overflow: hidden; }
         cursor: pointer;
     }
     .yei-copy { width: 60%; min-width: 0; overflow-wrap: anywhere; }
-    .yei-day h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
-    .yei-day h2 span { border-radius: 12px; padding: 2px 7px; background: #ffe3cc; color: #a73800; font-size: 11px; }
+    .yei-day .yei-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
+    .yei-day #yeiMonth { border-radius: 12px; padding: 2px 7px; background: #ffe3cc; color: #a73800; font-size: 11px; }
     .yei-day strong { display: block; margin: 4px 0 2px; font-size: clamp(20px,6.4vw,26px); letter-spacing: -.04em; line-height: 1.18; }
     .yei-day p { color: var(--slate-gray); font-size: 12px; margin: 0; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiAmount { display: none; }
@@ -9956,7 +9956,7 @@ body.modal-open { overflow: hidden; }
     #yeiMonth { text-transform:capitalize; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day strong::after { content: '••••••'; }
     [data-theme="dark"] .yei-day { background: linear-gradient(112deg, #322d29, #523522); }
-    [data-theme="dark"] .yei-day h2 span { background: #61391f; color: #ffbf91; }
+    [data-theme="dark"] .yei-day #yeiMonth { background: #61391f; color: #ffbf91; }
     [data-theme="dark"] .yei-day p { color: #d4c8bc; }
 }
 
@@ -10239,4 +10239,28 @@ body.modal-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion:reduce) {
     #depositModal, #depositModal .modal { transition:none; }
+}
+
+#yeiMonthOpen { display:block; width:100%; padding:0; border:0; background:none; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+#yeiMonthOpen .material-symbols-outlined { font-size:18px; color:var(--slate-gray); }
+.yei-month-count { display:block; color:var(--slate-gray); font-size:12px; }
+#yeiMonthModal .modal { display:flex; flex-direction:column; max-height:88dvh; overflow:hidden; }
+#yeiMonthModal .modal-hd { flex:none; padding:16px 18px 12px; }
+#yeiMonthModal .modal-x { min-width:40px; min-height:40px; }
+.yei-month-summary { margin:0 18px; padding:14px 16px; display:grid; gap:3px; border-radius:16px; background:var(--canvas-cream); color:var(--ink-black); }
+.yei-month-summary span { color:var(--slate-gray); font-size:13px; }
+#yeiMonthPeriod { text-transform:capitalize; }
+#yeiMonthTotal { font:650 clamp(26px,8vw,36px)/1.1 system-ui; letter-spacing:-.04em; }
+.yei-month-list { min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 18px max(18px,env(safe-area-inset-bottom)); }
+.yei-month-list h3 { margin:14px 0 5px; text-transform:capitalize; font:650 13px system-ui; color:var(--slate-gray); }
+.yei-month-row { display:grid; grid-template-columns:minmax(0,1fr) auto 18px; align-items:center; gap:8px; width:100%; min-height:48px; padding:8px 4px; border:0; border-bottom:1px solid var(--line-faint); background:transparent; color:var(--ink-black); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+.yei-month-row span:first-child { overflow-wrap:anywhere; }
+.yei-month-row .material-symbols-outlined { font-size:18px; color:var(--slate-gray); }
+.yei-month-row:active { background:var(--canvas-cream); }
+@media (max-width:768px) {
+    #yeiMonthModal { align-items:flex-end; }
+    #yeiMonthModal .modal { width:100%; border-radius:24px 24px 0 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+    #yeiMonthModal, #yeiMonthModal .modal { transition:none; }
 }

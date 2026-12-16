@@ -516,12 +516,58 @@ yeiLimitButton.addEventListener('click', () => {
     renderPersonalDay();
 });
 
+function personalMonthExpenses(date) {
+    const month = date.slice(0, 7) + '-';
+    return expenses.filter(expense => expense.date?.startsWith(month) && PERSONAL_CATS.includes(expense.category));
+}
+
+document.getElementById('yeiMonthOpen').addEventListener('click', () => {
+    const date = today();
+    const items = personalMonthExpenses(date).sort((a, b) => b.date.localeCompare(a.date));
+    const list = document.getElementById('yeiMonthList');
+    list.replaceChildren();
+    list.scrollTop = 0;
+    document.getElementById('yeiMonthPeriod').textContent = d2(date).toLocaleDateString('es-PE', { month:'long', year:'numeric' });
+    document.getElementById('yeiMonthTotal').textContent = money(items.reduce((sum, item) => sum + Math.round(Number(item.amount) * 100), 0) / 100);
+    document.getElementById('yeiMonthCount').textContent = items.length === 1 ? '1 gasto' : items.length + ' gastos';
+    let previousDate, group;
+    for (const expense of items) {
+        if (expense.date !== previousDate) {
+            previousDate = expense.date;
+            group = document.createElement('section');
+            const heading = document.createElement('h3');
+            heading.textContent = d2(expense.date).toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' });
+            group.append(heading);
+            list.append(group);
+        }
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'yei-month-row';
+        const concept = document.createElement('span');
+        concept.textContent = expense.description?.trim() || expense.category;
+        const amount = document.createElement('strong');
+        amount.textContent = money(expense.amount);
+        const arrow = document.createElement('span');
+        arrow.className = 'material-symbols-outlined';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = 'chevron_right';
+        row.append(concept, amount, arrow);
+        row.addEventListener('click', () => {
+            closeM('yeiMonthModal');
+            window.viewRecord('expense', expense.id);
+        });
+        group.append(row);
+    }
+    if (!items.length) list.textContent = 'Todavía no tienes gastos personales este mes.';
+    openM('yeiMonthModal');
+    document.querySelector('#yeiMonthModal .modal-x').focus({ preventScroll:true });
+});
+
 function renderPersonalDay() {
     const card = document.getElementById('yeiDay');
     if (!card) return;
     const date = today();
-    const month = date.slice(0, 7);
-    const items = expenses.filter(e => e.date?.startsWith(month + '-') && PERSONAL_CATS.includes(e.category));
+    const items = personalMonthExpenses(date);
     let monthCents = 0;
     let cents = 0;
     for (const expense of items) {
