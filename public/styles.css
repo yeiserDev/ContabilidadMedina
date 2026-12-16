@@ -10149,7 +10149,10 @@ body.modal-open { overflow: hidden; }
     padding:12px 0 8px;
     border-bottom:1px solid var(--line-faint);
 }
-.dep-concept > span { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-weight:650; }
+.dep-options .dep-concept > label { display:flex; justify-content:space-between; align-items:baseline; gap:8px; min-height:0; font-weight:650; }
+.dep-presets { display:flex; flex-wrap:wrap; gap:6px; }
+.dep-presets button { padding:4px 12px; min-height:34px; border:1px solid var(--line-faint); border-radius:999px; color:inherit; background:var(--dep-bg); font:inherit; font-size:13px; cursor:pointer; }
+.dep-presets button[aria-pressed="true"] { color:var(--dep-green); background:var(--dep-green-soft); border-color:currentColor; }
 .dep-concept small { font-size:12px; font-weight:500; color:var(--dep-muted); }
 .dep-concept #depositDescription {
     width:100%;

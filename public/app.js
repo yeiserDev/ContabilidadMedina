@@ -1577,6 +1577,27 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     const modal = document.getElementById('depositModal');
     const fields = modal.querySelector('.dep-body');
     const description = document.getElementById('depositDescription');
+    const concepts = modal.querySelectorAll('[data-concept]');
+    function syncDepositConcept() {
+        concepts.forEach(button => {
+            if (button.dataset.concept) {
+                button.setAttribute('aria-pressed', String(button.dataset.concept === description.value.trim()));
+            }
+        });
+    }
+    concepts.forEach(button => button.addEventListener('click', () => {
+        const concept = button.dataset.concept;
+        if (concept) {
+            description.value = concept;
+        } else {
+            if ([...concepts].some(option => option.dataset.concept === description.value.trim())) {
+                description.value = '';
+            }
+            description.focus({ preventScroll:true });
+        }
+        syncDepositConcept();
+    }));
+    description.addEventListener('input', syncDepositConcept);
     description.addEventListener('keydown', event => {
         if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
         event.preventDefault();
@@ -1604,7 +1625,10 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     viewport?.addEventListener('resize', scheduleDepositFit);
     viewport?.addEventListener('scroll', scheduleDepositFit);
     modal.addEventListener('focusin', scheduleDepositFit);
-    new MutationObserver(scheduleDepositFit).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => {
+        syncDepositConcept();
+        scheduleDepositFit();
+    }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 }
 
 // ====== EVENTS: EXPENSE ======
