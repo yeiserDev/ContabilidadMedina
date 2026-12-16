@@ -528,16 +528,36 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     list.replaceChildren();
     list.scrollTop = 0;
     document.getElementById('yeiMonthPeriod').textContent = d2(date).toLocaleDateString('es-PE', { month:'long', year:'numeric' });
-    document.getElementById('yeiMonthTotal').textContent = money(items.reduce((sum, item) => sum + Math.round(Number(item.amount) * 100), 0) / 100);
+    const dayTotals = new Map();
+    let totalCents = 0;
+    for (const expense of items) {
+        const cents = Math.round((Number(expense.amount) || 0) * 100);
+        totalCents += cents;
+        dayTotals.set(expense.date, (dayTotals.get(expense.date) || 0) + cents);
+    }
+    document.getElementById('yeiMonthTotal').textContent = money(totalCents / 100);
     document.getElementById('yeiMonthCount').textContent = items.length === 1 ? '1 gasto' : items.length + ' gastos';
     let previousDate, group;
     for (const expense of items) {
         if (expense.date !== previousDate) {
             previousDate = expense.date;
             group = document.createElement('section');
+            group.className = 'yei-day-group';
+            const day = d2(expense.date);
+            const header = document.createElement('header');
+            header.className = 'yei-day-heading';
+            const dateTile = document.createElement('time');
+            dateTile.dateTime = expense.date;
+            dateTile.textContent = String(day.getDate()).padStart(2, '0');
+            dateTile.setAttribute('aria-hidden', 'true');
             const heading = document.createElement('h3');
-            heading.textContent = d2(expense.date).toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' });
-            group.append(heading);
+            heading.textContent = day.toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' });
+            const subtotal = document.createElement('strong');
+            subtotal.className = 'yei-day-subtotal';
+            subtotal.textContent = money(dayTotals.get(expense.date) / 100);
+            subtotal.setAttribute('aria-label', 'Total del día ' + subtotal.textContent);
+            header.append(dateTile, heading, subtotal);
+            group.append(header);
             list.append(group);
         }
         const row = document.createElement('button');
