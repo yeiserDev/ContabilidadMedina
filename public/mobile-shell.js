@@ -214,11 +214,12 @@
             var y = boton.top + boton.height / 2;
             var r = boton.width / 2;
             var arco = r * .5523;
+            var punta = Math.max(0, x - 118);
             // Las cuatro curvas conservan el mismo orden al cambiar de forma.
             var formas = {
                 bead: `M ${x} ${y-r} C ${x+arco} ${y-r} ${x+r} ${y-arco} ${x+r} ${y} C ${x+r} ${y+arco} ${x+arco} ${y+r} ${x} ${y+r} C ${x-arco} ${y+r} ${x-r} ${y+arco} ${x-r} ${y} C ${x-r} ${y-arco} ${x-arco} ${y-r} ${x} ${y-r} Z`,
-                stretched: `M ${x-11} ${y-115} C ${x-3} ${y-87} ${x+38} ${y-56} ${x+38} ${y-20} C ${x+38} ${y+8} ${x+18} ${y+24} ${x-2} ${y+24} C ${x-27} ${y+24} ${x-48} ${y+4} ${x-48} ${y-20} C ${x-48} ${y-58} ${x-20} ${y-78} ${x-11} ${y-115} Z`,
-                spread: `M ${w*.64} ${h*.13} C ${w*.77} ${h*.22} ${w} ${h*.27} ${w} ${h*.52} C ${w} ${h*.82} ${w*.90} ${h} ${w*.66} ${h} C ${w*.37} ${h} 0 ${h*.91} 0 ${h*.63} C 0 ${h*.35} ${w*.49} ${h*.28} ${w*.64} ${h*.13} Z`,
+                stretched: `M ${x-12} ${y-r-5} C ${x+10} ${y-r-5} ${x+r} ${y-r*.65} ${x+r} ${y} C ${x+r} ${y+r*.7} ${x+8} ${y+r} ${x-13} ${y+r} C ${x-53} ${y+r} ${punta+24} ${y+5} ${punta} ${y} C ${punta+26} ${y-4} ${x-51} ${y-r-5} ${x-12} ${y-r-5} Z`,
+                spread: `M ${w*.72} ${h*.40} C ${w*.9} ${h*.40} ${w} ${h*.49} ${w} ${h*.67} C ${w} ${h*.92} ${w*.83} ${h} ${w*.61} ${h} C ${w*.34} ${h} 0 ${h*.90} 0 ${h*.73} C 0 ${h*.55} ${w*.46} ${h*.40} ${w*.72} ${h*.40} Z`,
                 panel: `M ${w} 0 C ${w} 0 ${w} 0 ${w} ${h} C ${w} ${h} ${w} ${h} 0 ${h} C 0 ${h} 0 ${h} 0 0 C 0 0 0 0 ${w} 0 Z`
             };
             Object.keys(formas).forEach(function (fase) {
