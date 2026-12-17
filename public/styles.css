@@ -9966,6 +9966,7 @@ body.modal-open { overflow: hidden; }
     .yei-day p { color: var(--slate-gray); font-size: 12px; margin: 0; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiAmount { display: none; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiCardMonthTotal { display:none; }
+    .mshell:has(#mcardBal.is-oculto) ~ .yei-day .yei-month-pill b::after { content:'••••'; }
     #yeiMonth { text-transform:capitalize; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day strong::after { content: '••••••'; }
     [data-theme="dark"] .yei-day { background: linear-gradient(112deg, #322d29, #523522); }
@@ -10288,3 +10289,30 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion:reduce) {
     #yeiMonthModal, #yeiMonthModal .modal { transition:none; }
 }
+
+/* ---- Personal Yei: barra del límite diario y píldora del mes ---- */
+.yei-limit { display:flex; align-items:center; gap:10px; margin:8px 0 10px; }
+.yei-bar { flex:1; height:6px; border-radius:99px; background:rgba(167,56,0,.14); overflow:hidden; }
+.yei-bar span { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#22c55e,#16a34a); transition:width .8s cubic-bezier(.2,.9,.3,1), background .3s ease; }
+.yei-bar span[data-level="near"] { background:linear-gradient(90deg,#f59e0b,#ea580c); }
+.yei-bar span[data-level="over"] { background:linear-gradient(90deg,#ef4444,#b91c1c); }
+.yei-day #yeiLimit { flex:none; font-size:12px; }
+.yei-month-pill {
+    display:inline-flex !important; align-items:baseline; gap:6px; flex-wrap:wrap;
+    padding:6px 11px; border-radius:12px;
+    background:rgba(255,255,255,.72); box-shadow:0 1px 2px rgba(120,60,20,.08), inset 0 0 0 1px rgba(167,56,0,.1);
+    color:var(--ink-black) !important; font-size:12px !important;
+    animation:yeiPillIn .5s cubic-bezier(.2,.9,.3,1) .15s both;
+}
+.yei-month-pill #yeiMonthLabel { color:#a73800; font-weight:700; text-transform:capitalize; }
+.yei-month-pill b { font-size:15px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.yei-month-pill #yeiCardMonthCount { color:var(--slate-gray); }
+#yeiAmount { font-variant-numeric:tabular-nums; }
+[data-theme="dark"] .yei-month-pill { background:rgba(0,0,0,.25); box-shadow:inset 0 0 0 1px rgba(255,191,145,.18); color:#f3ece6 !important; }
+[data-theme="dark"] .yei-month-pill #yeiMonthLabel { color:#ffbf91; }
+[data-theme="dark"] .yei-bar { background:rgba(255,191,145,.16); }
+@keyframes yeiPillIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .yei-month-pill { animation:none; } .yei-bar span { transition:none; } }
+.yei-month-pill { flex-wrap:nowrap; gap:5px; padding:5px 10px; max-width:100%; white-space:nowrap; }
+.yei-month-pill #yeiCardMonthCount::before { content:'· '; }
+.yei-month-pill b { font-size:14px; }

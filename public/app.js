@@ -630,6 +630,24 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
     document.querySelector('#yeiMonthModal .modal-x').focus({ preventScroll:true });
 });
 
+// Los montos de Personal Yei cuentan hacia arriba (o abajo) hasta su valor.
+function yeiCountUp(el, targetCents) {
+    if (!el) return;
+    const from = Number(el.dataset.cents) || 0;
+    el.dataset.cents = targetCents;
+    if (from === targetCents || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = money(targetCents / 100); return;
+    }
+    cancelAnimationFrame(el._yeiRaf);
+    const start = performance.now(), dur = 650;
+    const step = now => {
+        const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = money(Math.round(from + (targetCents - from) * e) / 100);
+        if (k < 1) el._yeiRaf = requestAnimationFrame(step);
+    };
+    el._yeiRaf = requestAnimationFrame(step);
+}
+
 function renderPersonalDay() {
     const card = document.getElementById('yeiDay');
     if (!card) return;
@@ -647,10 +665,18 @@ function renderPersonalDay() {
     const plural = n => n === 1 ? '1 gasto' : n + ' gastos';
     document.getElementById('yeiMonth').textContent = monthName;
     // En grande lo de hoy (lo que mide el límite diario); el mes queda en pequeño.
-    document.getElementById('yeiAmount').textContent = money(cents / 100);
+    yeiCountUp(document.getElementById('yeiAmount'), cents);
     document.getElementById('yeiCount').textContent = todayCount ? 'Hoy · ' + plural(todayCount) : 'Hoy · sin gastos';
     document.getElementById('yeiMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-    document.getElementById('yeiCardMonthTotal').textContent = money(monthCents / 100) + ' · ' + (items.length ? plural(items.length) : 'sin gastos');
+    yeiCountUp(document.getElementById('yeiCardMonthTotal'), monthCents);
+    document.getElementById('yeiCardMonthCount').textContent = items.length ? plural(items.length) : 'sin gastos';
+    // Barra del límite diario: verde, naranja desde el 75 % y roja al alcanzarlo.
+    const ratio = yeiLimit > 0 ? cents / yeiLimit : 0;
+    const bar = document.getElementById('yeiBar');
+    if (bar) {
+        bar.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
+        bar.dataset.level = ratio >= 1 ? 'over' : ratio >= .75 ? 'near' : 'ok';
+    }
     yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
     yeiLimitButton.setAttribute('aria-label', 'Cambiar límite diario de ' + money(yeiLimit / 100));
     if (card.classList.contains('has-expenses') !== (cents > 0) ||
