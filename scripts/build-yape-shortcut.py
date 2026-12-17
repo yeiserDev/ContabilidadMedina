@@ -13,12 +13,12 @@ OUTGOING = (
 )
 TITLE_LINE = r"^\h*[¡!¿?]*\h*(?:[il|]\h*(?=yapeaste|listo))?" + OUTGOING
 DIRECTION = r"(?im)" + TITLE_LINE
+# Comprobación amplia en el iPhone: solo que la captura parezca de BCP. El
+# servidor (parseBcpShortcutReceipt) decide si es una constancia válida, así un
+# cambio de diseño de BCP se arregla en el servidor sin reinstalar el atajo.
 BCP_RECEIPT = (
-    r"(?is)\A(?:(?=.*transferencia\s+entre\s+mis\s+cuentas\s+bcp)"
-    r"|(?=.*transferencia\s+exitosa\b)(?=.*\bdesde\b)(?=.*\benvia(?:do|r)\s+a\b)(?=.*\bde\s+operaci[oóöå06]n\b)"
-    r"|(?=.*operaci[oóöå06]n\s+exitosa)(?=.*envia(?:do|r)\s+a\b)"
-    r"(?:(?=.*\bbcp\b)|(?=.*\bdesde\b)(?=.*\bcomisi[oóöå0]n\b))"
-    r"|(?=.*\bmonto\s+enviado\b)(?=.*\bde\s+operaci[oóöå06]n\b)(?!.*\byapeaste\b)).+"
+    r"(?is)\A(?=.*(?:\bbcp\b|transferencia|operaci[oóöå06]n|monto\s+enviado))"
+    r"(?!.*\byapeaste\b).+"
 )
 CURRENCY = r"(?:[s5]\h*(?:[/／|\\]|[il1](?=\h|\R))\.?|s\.)"
 AMOUNT_VALUE = r"([0-9]{1,9}(?:\h*[.,]\h*[0-9]{1,2})?)"

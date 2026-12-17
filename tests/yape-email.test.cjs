@@ -337,7 +337,7 @@ test('BCP reads the new confirmation with "Enviar a" and the amount after the da
     assert.ok(parse(screen.replace('Enviar a', '')).error);
     // La comprobación del iPhone (plantilla del atajo) también acepta "Enviar a".
     const py = require('node:fs').readFileSync('scripts/build-yape-shortcut.py', 'utf8');
-    assert.match(py, /envia\(\?:do\|r\)\\s\+a/);
+    assert.match(py, /bcp\\b\|transferencia\|operaci/);
 });
 
 test('BCP accepts completed outgoing transfers and intentional expenses from transfers between own accounts', () => {
