@@ -673,9 +673,25 @@ function renderPersonalDay() {
     // Barra del límite diario: verde, naranja desde el 75 % y roja al alcanzarlo.
     const ratio = yeiLimit > 0 ? cents / yeiLimit : 0;
     const bar = document.getElementById('yeiBar');
+    const level = ratio >= 1 ? 'over' : ratio >= .75 ? 'near' : 'ok';
     if (bar) {
-        bar.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
-        bar.dataset.level = ratio >= 1 ? 'over' : ratio >= .75 ? 'near' : 'ok';
+        const width = cents > 0 ? Math.max(6, Math.min(100, ratio * 100)) : 0;
+        if (bar.style.width !== width + '%') {
+            bar.style.width = width + '%';
+            // El brillo recorre la barra cada vez que cambia.
+            bar.classList.remove('is-shine'); void bar.offsetWidth; bar.classList.add('is-shine');
+        }
+        bar.dataset.level = level;
+    }
+    const pct = Math.round(ratio * 100);
+    document.getElementById('yeiPct').textContent = cents > 0 ? pct + ' % de tu límite' : 'Aún no gastas hoy';
+    document.getElementById('yeiMeter')?.setAttribute('aria-valuenow', String(Math.min(100, pct)));
+    const left = document.getElementById('yeiLeft');
+    if (left) {
+        left.dataset.level = level;
+        left.textContent = ratio >= 1
+            ? (cents === yeiLimit ? 'Llegaste a tu límite de hoy' : 'Te pasaste ' + money((cents - yeiLimit) / 100))
+            : 'Te quedan ' + money((yeiLimit - cents) / 100) + ' hoy';
     }
     yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
     yeiLimitButton.setAttribute('aria-label', 'Cambiar límite diario de ' + money(yeiLimit / 100));

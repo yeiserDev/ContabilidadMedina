@@ -10291,12 +10291,40 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---- Personal Yei: barra del límite diario y píldora del mes ---- */
-.yei-limit { display:flex; align-items:center; gap:10px; margin:8px 0 10px; }
-.yei-bar { flex:1; height:6px; border-radius:99px; background:rgba(167,56,0,.14); overflow:hidden; }
-.yei-bar span { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#22c55e,#16a34a); transition:width .8s cubic-bezier(.2,.9,.3,1), background .3s ease; }
-.yei-bar span[data-level="near"] { background:linear-gradient(90deg,#f59e0b,#ea580c); }
-.yei-bar span[data-level="over"] { background:linear-gradient(90deg,#ef4444,#b91c1c); }
-.yei-day #yeiLimit { flex:none; font-size:12px; }
+.yei-limit { display:flex; flex-direction:column; gap:5px; margin:8px 0 10px; max-width:240px; }
+.yei-limit-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px; }
+#yeiPct { font-weight:700; color:var(--ink-black); font-variant-numeric:tabular-nums; }
+.yei-day #yeiLimit { flex:none; font-size:11.5px; color:var(--slate-gray); }
+.yei-bar {
+    position:relative; display:block; height:10px; border-radius:99px; overflow:visible;
+    background:linear-gradient(180deg, rgba(167,56,0,.10), rgba(167,56,0,.16));
+    box-shadow:inset 0 1px 2px rgba(120,50,10,.18), 0 1px 0 rgba(255,255,255,.7);
+}
+.yei-bar > span {
+    position:relative; display:block; height:100%; width:0; border-radius:inherit; overflow:hidden;
+    background:linear-gradient(90deg,#34d399,#16a34a);
+    box-shadow:0 2px 6px -1px rgba(22,163,74,.45);
+    transition:width .9s cubic-bezier(.2,.9,.25,1), background .4s ease, box-shadow .4s ease;
+}
+/* Brillo superior y destello que recorre la barra al cambiar. */
+.yei-bar > span::before { content:''; position:absolute; inset:0 0 50% 0; border-radius:inherit; background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0)); }
+.yei-bar > span::after { content:''; position:absolute; top:0; bottom:0; width:40%; left:-50%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.65), transparent); }
+.yei-bar > span.is-shine::after { animation:yeiShine 1.1s ease-out .55s; }
+.yei-bar > span[data-level="near"] { background:linear-gradient(90deg,#fbbf24,#ea580c); box-shadow:0 2px 6px -1px rgba(234,88,12,.45); }
+.yei-bar > span[data-level="over"] { background:linear-gradient(90deg,#f87171,#b91c1c); box-shadow:0 2px 8px -1px rgba(185,28,28,.55); animation:yeiPulse 1.6s ease-in-out infinite; }
+/* Marca del 75 %: aviso de que te acercas al límite. */
+.yei-tick { position:absolute; left:75%; top:-3px; bottom:-3px; width:2px; border-radius:2px; background:rgba(167,56,0,.35); }
+.yei-left { font-size:11.5px; color:var(--slate-gray); font-variant-numeric:tabular-nums; }
+.yei-left[data-level="near"] { color:#c2410c; font-weight:600; }
+.yei-left[data-level="over"] { color:#b91c1c; font-weight:700; }
+@keyframes yeiShine { to { left:110%; } }
+@keyframes yeiPulse { 0%,100% { filter:none; } 50% { filter:brightness(1.12); } }
+[data-theme="dark"] #yeiPct { color:#f3ece6; }
+[data-theme="dark"] .yei-bar { background:rgba(255,191,145,.14); box-shadow:inset 0 1px 2px rgba(0,0,0,.4); }
+[data-theme="dark"] .yei-tick { background:rgba(255,191,145,.4); }
+[data-theme="dark"] .yei-left[data-level="near"] { color:#fdba74; }
+[data-theme="dark"] .yei-left[data-level="over"] { color:#fca5a5; }
+@media (prefers-reduced-motion: reduce) { .yei-bar > span, .yei-bar > span.is-shine::after, .yei-bar > span[data-level="over"] { transition:none; animation:none; } }
 .yei-month-pill {
     display:inline-flex !important; align-items:baseline; gap:6px; flex-wrap:wrap;
     padding:6px 11px; border-radius:12px;
@@ -10316,3 +10344,4 @@ body.modal-open { overflow: hidden; }
 .yei-month-pill { flex-wrap:nowrap; gap:5px; padding:5px 10px; max-width:100%; white-space:nowrap; }
 .yei-month-pill #yeiCardMonthCount::before { content:'· '; }
 .yei-month-pill b { font-size:14px; }
+.mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiLeft { visibility:hidden; }
