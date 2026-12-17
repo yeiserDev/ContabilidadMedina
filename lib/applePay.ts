@@ -26,29 +26,51 @@ function readAmount(value: unknown) {
     return Math.abs(cents / 100 - value) < 1e-7 ? cents / 100 : NaN;
   }
   if (typeof value !== "string") return NaN;
-  const amount = value.trim().replace(/^(?:PEN|S\/)\s*/i, "").replace(/\s+PEN$/i, "").trim();
+  // Wallet escribe el importe según el idioma y la región del iPhone:
+  // "S/ 2.50", "S/2.50", "S/. 2.50", "PEN 2.50", "2.50 PEN", "2,50", con espacios especiales.
+  const text = value.normalize("NFKC").replace(/[\u00a0\u202f]/g, " ").trim();
+  if (/US\$|USD|\$|€|EUR/i.test(text) || /-/.test(text)) return NaN;
+  const amount = text.replace(/^(?:PEN|S\/\.?)\s*/i, "").replace(/\s*(?:PEN|S\/\.?|soles?)$/i, "").trim();
   if (/^\d+(?:[.,]\d{1,2})?$/.test(amount)) return Number(amount.replace(",", "."));
   if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(amount)) return Number(amount.replaceAll(",", ""));
-  if (/^\d{1,3}(?:[.\u00a0\u202f ]\d{3})+,\d{1,2}$/.test(amount)) return Number(amount.replace(/[.\s]/g, "").replace(",", "."));
+  if (/^\d{1,3}(?:[. ]\d{3})+,\d{1,2}$/.test(amount)) return Number(amount.replace(/[. ]/g, "").replace(",", "."));
   return NaN;
 }
 
-export function parseApplePayPayment(body: unknown) {
-  if (!body || typeof body !== "object") return null;
+/**
+ * Hora del pago. Acepta variantes de ISO 8601 que puede producir Atajos (sin
+ * segundos, zona "-0500", espacio en vez de "T"). Si no llega o no se entiende,
+ * usa la hora del servidor: la automatización se ejecuta justo al pagar.
+ */
+function readTimestamp(value: unknown, now: number) {
+  if (typeof value !== "string" || !value.trim()) return now;
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2})(?:\.\d{1,3})?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(value.trim());
+  if (!m) return now;
+  const zone = !m[4] ? "-05:00" : m[4].toUpperCase() === "Z" ? "Z" : m[4].replace(/^([+-]\d{2}):?(\d{2})$/, "$1:$2");
+  const time = Date.parse(`${m[1]}T${m[2]}:${m[3] ?? "00"}${zone}`);
+  return Number.isFinite(time) ? time : now;
+}
+
+export type ApplePayRejection = { reason: string };
+
+export function parseApplePayPayment(body: unknown, now = Date.now()) {
+  return readApplePayPayment(body, now).payment;
+}
+
+export function readApplePayPayment(body: unknown, now = Date.now()):
+  { payment: { amount: number; description: string; timestamp: number } | null; reason?: string } {
+  if (!body || typeof body !== "object") return { payment: null, reason: "cuerpo vacío o no es JSON" };
   const { amount: rawAmount, currency, merchant, occurredAt } = body as Record<string, unknown>;
-  if (currency !== "PEN" || typeof occurredAt !== "string") return null;
+  const cur = typeof currency === "string" ? currency.trim().toUpperCase() : "";
+  if (cur && !["PEN", "S/", "S/.", "SOLES", "SOL"].includes(cur)) return { payment: null, reason: "moneda distinta de soles" };
   const amount = readAmount(rawAmount);
+  if (!(amount > 0 && amount < 1e9)) return { payment: null, reason: `importe no válido (${typeof rawAmount})` };
   const description = typeof merchant === "string"
     ? merchant.replace(/[<>\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160)
     : "";
-  const timestamp = Date.parse(occurredAt);
-  if (!(amount > 0 && amount < 1e9) || !Number.isFinite(timestamp)
-    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(occurredAt)
-    || timestamp < Date.now() - 7 * 86400000 || timestamp > Date.now() + 300000) return null;
-  const day = occurredAt.slice(0, 10);
-  const midnight = new Date(`${day}T00:00:00Z`);
-  if (!Number.isFinite(+midnight) || midnight.toISOString().slice(0, 10) !== day) return null;
-  return { amount, description, timestamp };
+  const timestamp = readTimestamp(occurredAt, now);
+  if (timestamp < now - 7 * 86400000 || timestamp > now + 300000) return { payment: null, reason: "fecha fuera de rango" };
+  return { payment: { amount, description, timestamp } };
 }
 
 type Expense = {

@@ -102,6 +102,23 @@ test('revocation, a wrong key and malformed amounts cannot create a record', asy
     assert.equal(endpoint.writes, 0);
 });
 
+test('Apple Pay accepts the amount and date formats the iPhone can send', () => {
+    const now = Date.parse('2026-12-17T19:54:00Z');
+    const read = body => helpers.readApplePayPayment({ currency: 'PEN', merchant: 'Estacionamiento', occurredAt: '2026-12-17T14:50:31-05:00', ...body }, now);
+    for (const amount of ['S/ 2.50', 'S/2.50', 'S/. 2.50', 'PEN 2.50', '2.50 PEN', '2,50', 'S/\u00a02.50', '2.5', 2.5]) {
+        assert.equal(read({ amount }).payment?.amount, 2.5, String(amount));
+    }
+    for (const occurredAt of ['2026-12-17T14:50:31-05:00', '2026-12-17T14:50-05:00', '2026-12-17T14:50:31-0500', '2026-12-17 14:50:31']) {
+        assert.equal(read({ amount: '2.50', occurredAt }).payment?.timestamp, Date.parse('2026-12-17T14:50:' + (occurredAt.includes(':31') ? '31' : '00') + '-05:00'), occurredAt);
+    }
+    // Sin fecha legible se usa la hora del servidor; la moneda puede faltar.
+    assert.equal(read({ amount: '2.50', occurredAt: '17 dic 2026' }).payment.timestamp, now);
+    assert.equal(read({ amount: '2.50', currency: undefined }).payment.amount, 2.5);
+    for (const amount of ['US$ 2.50', '$2.50', '-2.50', '2.504', '']) assert.equal(read({ amount }).payment, null, amount);
+    assert.match(read({ amount: '2.50', currency: 'USD' }).reason, /soles/);
+    assert.match(read({ amount: '2.50', occurredAt: '2026-01-01T10:00:00Z' }).reason, /fecha/);
+});
+
 test('only a signed-in user can generate a key and Firebase receives only its hash', async () => {
     const calls = [];
     const route = loadModule('app/api/apple-pay/key/route.ts', {

@@ -1,4 +1,4 @@
-import { applePayReply, applyApplePayPayment, matchesApplePayKey, parseApplePayPayment, readApplePayKey } from "@/lib/applePay";
+import { applePayReply, applyApplePayPayment, matchesApplePayKey, readApplePayPayment, readApplePayKey } from "@/lib/applePay";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 
 export const runtime = "nodejs";
@@ -13,6 +13,7 @@ export async function POST(request: Request) {
 
   const reader = request.body?.getReader();
   let payment;
+  let reason = "cuerpo no legible";
   try {
     let size = 0;
     const chunks: Uint8Array[] = [];
@@ -26,11 +27,17 @@ export async function POST(request: Request) {
       }
       chunks.push(value);
     }
-    payment = parseApplePayPayment(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    const read = readApplePayPayment(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    payment = read.payment;
+    reason = read.reason ?? reason;
   } catch {
     payment = null;
   }
-  if (!payment) return applePayReply({ error: "Revisa el importe en soles y la fecha ISO 8601." }, 400);
+  if (!payment) {
+    // Solo el motivo, sin clave ni datos del pago: se ve en Vercel → Logs buscando apple_pay_rejected.
+    console.warn("apple_pay_rejected", { reason });
+    return applePayReply({ error: `No se guardó: ${reason}.` }, 400);
+  }
 
   try {
     const keyResponse = await ledgerDatabase(`/applePayKeys/${key.account}`);

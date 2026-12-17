@@ -54,6 +54,10 @@ Desde el 17 de diciembre de 2026 la constancia BCP de transferencia dice «Envia
 
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
+## Apple Pay (automatización Transacción)
+
+El atajo de Wallet envía amount, merchant, currency y occurredAt a /api/apple-pay (lib/applePay.ts). El aviso «Se realizó el atajo» de iOS aparece aunque el servidor rechace el pago, porque el atajo no muestra la respuesta. Desde el 17 de diciembre de 2026 el servidor acepta los formatos de importe del iPhone (S/ 2.50, S/2.50, S/. 2.50, PEN 2.50, 2.50 PEN, 2,50) y variantes de fecha ISO; si la fecha falta o no se entiende usa la hora del servidor. Sigue rechazando dólares, negativos y más de dos decimales. Cada rechazo deja en Vercel → Logs una línea apple_pay_rejected con el motivo, sin clave ni datos del pago. El pago se identifica por hora, importe y comercio, así que dos compras distintas en el mismo comercio se guardan por separado.
+
 ## Verificación y preferencias
 
 Los cambios de interfaz se probaron con tamaños móviles y datos simulados. Eso no sustituye una prueba real en el iPhone. Los comprobantes, el correo y Scotiabank son integraciones existentes. Revisa su código y documentación antes de modificarlas. El usuario pidió conservar Scotiabank al trabajar en Yape y BCP.
