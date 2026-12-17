@@ -58,6 +58,8 @@ El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia 
 
 El atajo de Wallet envía amount, merchant, currency y occurredAt a /api/apple-pay (lib/applePay.ts). El aviso «Se realizó el atajo» de iOS aparece aunque el servidor rechace el pago, porque el atajo no muestra la respuesta. Desde el 17 de diciembre de 2026 el servidor acepta los formatos de importe del iPhone (S/ 2.50, S/2.50, S/. 2.50, PEN 2.50, 2.50 PEN, 2,50) y variantes de fecha ISO; si la fecha falta o no se entiende usa la hora del servidor. Sigue rechazando dólares, negativos y más de dos decimales. Cada rechazo deja en Vercel → Logs una línea apple_pay_rejected con el motivo, sin clave ni datos del pago. El pago se identifica por hora, importe y comercio, así que dos compras distintas en el mismo comercio se guardan por separado.
 
+El atajo se genera con scripts/build-applepay-shortcut.py (reproduce el original: clave, fecha ISO y envío de Amount y Merchant de la transacción de Wallet) y termina con una notificación «Conta Medina» que muestra el campo message de la respuesta: «Guardado en Conta Medina: S/ 2.50 · …», «Ya estaba guardado: …» o «No se guardó: <motivo>». El servidor incluye message en todas sus respuestas. Tras cambiar el atajo hay que firmarlo (Shortcuty, plantilla sin clave) y reemplazar public/Conta-Medina-Apple-Pay.shortcut; en el iPhone, la automatización Transacción debe apuntar al atajo nuevo.
+
 ## Verificación y preferencias
 
 Los cambios de interfaz se probaron con tamaños móviles y datos simulados. Eso no sustituye una prueba real en el iPhone. Los comprobantes, el correo y Scotiabank son integraciones existentes. Revisa su código y documentación antes de modificarlas. El usuario pidió conservar Scotiabank al trabajar en Yape y BCP.

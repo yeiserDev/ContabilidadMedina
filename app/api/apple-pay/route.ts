@@ -1,4 +1,4 @@
-import { applePayReply, applyApplePayPayment, matchesApplePayKey, readApplePayPayment, readApplePayKey } from "@/lib/applePay";
+import { applePayReply, applePaySavedMessage, applyApplePayPayment, matchesApplePayKey, readApplePayPayment, readApplePayKey } from "@/lib/applePay";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 
 export const runtime = "nodejs";
@@ -50,12 +50,14 @@ export async function POST(request: Request) {
       if (!state.ok || !etag) throw new Error("Unable to read ledger version");
       const result = applyApplePayPayment(await state.json() ?? {}, key, payment);
       if (!result) return unauthorized();
-      if (!result.data) return applePayReply({ saved: true, duplicate: true, id: result.id });
+      if (!result.data) return applePayReply({ saved: true, duplicate: true, id: result.id,
+        message: applePaySavedMessage(payment.amount, payment.description, true) });
       const write = await ledgerDatabase("", {
         method: "PUT", headers: { "If-Match": etag }, body: JSON.stringify(result.data),
       });
       await write.body?.cancel();
-      if (write.ok) return applePayReply({ saved: true, id: result.id }, 201);
+      if (write.ok) return applePayReply({ saved: true, id: result.id,
+        message: applePaySavedMessage(payment.amount, payment.description) }, 201);
       if (write.status !== 412) throw new Error("Unable to save expense");
     }
     return applePayReply({ error: "El historial cambió durante el guardado. Reintenta con los mismos datos." }, 503);

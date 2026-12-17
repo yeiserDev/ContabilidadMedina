@@ -102,6 +102,17 @@ test('revocation, a wrong key and malformed amounts cannot create a record', asy
     assert.equal(endpoint.writes, 0);
 });
 
+test('Apple Pay replies with a message the shortcut shows as a notification', async () => {
+    const endpoint = createEndpoint();
+    const saved = await (await endpoint.post()).json();
+    assert.match(saved.message, /^Guardado en Conta Medina: S\/ 1234\.50/);
+    assert.match((await (await endpoint.post()).json()).message, /^Ya estaba guardado/);
+    const rejected = await (await endpoint.post({ ...purchase, amount: 'US$ 2.50' })).json();
+    assert.match(rejected.message, /^No se guardó: importe/);
+    const wrongKey = await (await endpoint.post(purchase, token.replace(/a$/, 'c'))).json();
+    assert.equal(wrongKey.message, wrongKey.error);
+});
+
 test('Apple Pay accepts the amount and date formats the iPhone can send', () => {
     const now = Date.parse('2026-12-17T19:54:00Z');
     const read = body => helpers.readApplePayPayment({ currency: 'PEN', merchant: 'Estacionamiento', occurredAt: '2026-12-17T14:50:31-05:00', ...body }, now);

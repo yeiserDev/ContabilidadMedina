@@ -16,8 +16,16 @@ export function matchesApplePayKey(stored: unknown, expected: string) {
     && timingSafeEqual(Buffer.from(stored, "hex"), Buffer.from(expected, "hex"));
 }
 
-export function applePayReply(body: object, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+export function applePayReply(body: { error?: string; message?: string; [key: string]: unknown }, status = 200) {
+  // El atajo muestra "message" en una notificación: en los errores es el mismo texto.
+  const reply = body.error && !body.message ? { ...body, message: body.error } : body;
+  return Response.json(reply, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+/** Texto corto para la notificación del iPhone. */
+export function applePaySavedMessage(amount: number, description: string, duplicate = false) {
+  const what = `S/ ${amount.toFixed(2)}${description ? ` · ${description.slice(0, 40)}` : ""}`;
+  return duplicate ? `Ya estaba guardado: ${what}` : `Guardado en Conta Medina: ${what}`;
 }
 
 function readAmount(value: unknown) {
