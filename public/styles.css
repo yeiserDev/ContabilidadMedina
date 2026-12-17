@@ -9250,17 +9250,18 @@ body.modal-open { overflow: hidden; }
     @media (prefers-reduced-motion: no-preference) {
         /* La flecha se funde con la gota. El contenido conserva su escala. */
         body.history-rain, body.history-return {
-            --history-motion: 490ms cubic-bezier(.36,.06,.3,1);
+            --history-duration: 380ms;
+            --history-motion: var(--history-duration) linear;
         }
-        body.history-rain .mhist-ov { transition: opacity 340ms ease; }
+        body.history-rain .mhist-ov { transition: opacity 260ms ease-out; }
         body.history-rain .mhist.is-open {
             transition: none;
             animation: history-unfold var(--history-motion);
         }
         @keyframes history-unfold {
-            from { clip-path:var(--drop-bead); }
-            30% { clip-path:var(--drop-stretched); }
-            68% { clip-path:var(--drop-spread); }
+            from { clip-path:var(--drop-bead); animation-timing-function:cubic-bezier(.22,.45,.56,.78); }
+            25% { clip-path:var(--drop-stretched); animation-timing-function:cubic-bezier(.29,.31,.53,.82); }
+            61% { clip-path:var(--drop-spread); animation-timing-function:cubic-bezier(.22,.5,.4,1); }
             to { clip-path:var(--drop-panel); }
         }
         .history-rain .mhist::after, .history-return .mhist::after {
@@ -9268,14 +9269,16 @@ body.modal-open { overflow: hidden; }
             position:absolute;
             inset:0;
             pointer-events:none;
-            background:linear-gradient(145deg,#ff9760,#b34413 72%);
+            background:radial-gradient(ellipse 92% 78% at 87% 94%, #f07836 0%, #da551d 24%, #d45d29b3 47%, transparent 84%);
             z-index:2;
             animation:history-drop-color var(--history-motion) both;
         }
         .history-return .mhist::after { animation-direction:reverse; }
         @keyframes history-drop-color {
-            0%, 23% { opacity:1; }
-            60%, 100% { opacity:0; }
+            from { opacity:1; }
+            24% { opacity:.88; }
+            51% { opacity:.32; }
+            78%, 100% { opacity:0; }
         }
         /* El borde visible se recoge desde donde se soltó el dedo. */
         @keyframes history-settle {
@@ -9286,24 +9289,24 @@ body.modal-open { overflow: hidden; }
             transition: none;
             pointer-events: none;
             animation: history-unfold var(--history-motion) reverse both,
-                       history-settle var(--history-motion) reverse both;
+                       history-settle var(--history-duration) cubic-bezier(.36,.06,.3,1) reverse both;
         }
-        body.history-return .mhist-ov { transition: opacity 420ms ease-in-out; }
+        body.history-return .mhist-ov { transition: opacity 330ms ease-in-out; }
         body.history-return #bottomNav {
             z-index: 1201;
             transition: none;
-            animation: var(--nav-entry, none), history-merge 210ms ease-in-out 280ms reverse both;
+            animation: var(--nav-entry, none), history-merge 155ms ease-in-out 225ms reverse both;
         }
         body.history-return #bottomNav .bnav-history {
-            animation: history-bead 210ms ease-in-out 280ms reverse both;
+            animation: history-bead 155ms ease-in-out 225ms reverse both;
         }
         body.history-rain #bottomNav {
             z-index: 1201;
             transition: none;
-            animation: var(--nav-entry, none), history-merge 210ms ease-in-out both;
+            animation: var(--nav-entry, none), history-merge 155ms ease-in-out both;
         }
         body.history-rain #bottomNav .bnav-history {
-            animation: history-bead 210ms ease-in-out;
+            animation: history-bead 155ms ease-in-out;
         }
         @keyframes history-merge {
             from { opacity: 1; }
