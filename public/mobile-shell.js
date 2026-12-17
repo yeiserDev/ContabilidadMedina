@@ -206,6 +206,26 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
+        function prepararGota() {
+            var boton = flecha.getBoundingClientRect();
+            var w = panel.offsetWidth;
+            var h = panel.offsetHeight;
+            var x = w - window.innerWidth + boton.left + boton.width / 2;
+            var y = boton.top + boton.height / 2;
+            var r = boton.width / 2;
+            var arco = r * .5523;
+            // Las cuatro curvas conservan el mismo orden al cambiar de forma.
+            var formas = {
+                bead: `M ${x} ${y-r} C ${x+arco} ${y-r} ${x+r} ${y-arco} ${x+r} ${y} C ${x+r} ${y+arco} ${x+arco} ${y+r} ${x} ${y+r} C ${x-arco} ${y+r} ${x-r} ${y+arco} ${x-r} ${y} C ${x-r} ${y-arco} ${x-arco} ${y-r} ${x} ${y-r} Z`,
+                stretched: `M ${x-11} ${y-115} C ${x-3} ${y-87} ${x+38} ${y-56} ${x+38} ${y-20} C ${x+38} ${y+8} ${x+18} ${y+24} ${x-2} ${y+24} C ${x-27} ${y+24} ${x-48} ${y+4} ${x-48} ${y-20} C ${x-48} ${y-58} ${x-20} ${y-78} ${x-11} ${y-115} Z`,
+                spread: `M ${w*.64} ${h*.13} C ${w*.77} ${h*.22} ${w} ${h*.27} ${w} ${h*.52} C ${w} ${h*.82} ${w*.90} ${h} ${w*.66} ${h} C ${w*.37} ${h} 0 ${h*.91} 0 ${h*.63} C 0 ${h*.35} ${w*.49} ${h*.28} ${w*.64} ${h*.13} Z`,
+                panel: `M ${w} 0 C ${w} 0 ${w} 0 ${w} ${h} C ${w} ${h} ${w} ${h} 0 ${h} C 0 ${h} 0 ${h} 0 0 C 0 0 0 0 ${w} 0 Z`
+            };
+            Object.keys(formas).forEach(function (fase) {
+                panel.style.setProperty('--drop-' + fase, 'path("' + formas[fase] + '")');
+            });
+        }
+
         function abrir(si, desde, posicionAlSoltar) {
             if (si && !MQ.matches) return;
             var volver = !si && flecha && MQ.matches && panel.classList.contains('is-open')
@@ -214,10 +234,7 @@
             document.body.classList.remove('history-return', 'history-rain');
             if (volver || (si && flecha && desde === flecha)) {
                 // Medir antes de abrir, incluso con la barra centrada y el área segura de iOS.
-                var boton = flecha.getBoundingClientRect();
-                panel.style.setProperty('--drop-right', (window.innerWidth - boton.right) + 'px');
-                panel.style.setProperty('--drop-bottom', (window.innerHeight - boton.bottom) + 'px');
-                panel.style.setProperty('--drop-size', boton.width + 'px');
+                prepararGota();
             }
             if (volver) {
                 panel.style.setProperty('--drop-start', posicionAlSoltar || 'translateX(0%)');

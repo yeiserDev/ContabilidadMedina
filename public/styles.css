@@ -9250,7 +9250,7 @@ body.modal-open { overflow: hidden; }
     @media (prefers-reduced-motion: no-preference) {
         /* La flecha se funde con la gota. El contenido conserva su escala. */
         body.history-rain, body.history-return {
-            --history-motion: 460ms cubic-bezier(.36,.04,.24,1);
+            --history-motion: 490ms cubic-bezier(.36,.06,.3,1);
         }
         body.history-rain .mhist-ov { transition: opacity 340ms ease; }
         body.history-rain .mhist.is-open {
@@ -9258,14 +9258,24 @@ body.modal-open { overflow: hidden; }
             animation: history-unfold var(--history-motion);
         }
         @keyframes history-unfold {
-            from {
-                clip-path: inset(calc(100% - var(--drop-bottom) - var(--drop-size))
-                    var(--drop-right) var(--drop-bottom)
-                    calc(100% - var(--drop-right) - var(--drop-size)) round 55% 48% 30% 50%);
-                opacity: 0;
-            }
-            24% { opacity: 1; }
-            to { clip-path: inset(0 round 26px 0 0 26px); opacity: 1; }
+            from { clip-path:var(--drop-bead); }
+            30% { clip-path:var(--drop-stretched); }
+            68% { clip-path:var(--drop-spread); }
+            to { clip-path:var(--drop-panel); }
+        }
+        .history-rain .mhist::after, .history-return .mhist::after {
+            content:'';
+            position:absolute;
+            inset:0;
+            pointer-events:none;
+            background:linear-gradient(145deg,#ff9760,#b34413 72%);
+            z-index:2;
+            animation:history-drop-color var(--history-motion) both;
+        }
+        .history-return .mhist::after { animation-direction:reverse; }
+        @keyframes history-drop-color {
+            0%, 23% { opacity:1; }
+            60%, 100% { opacity:0; }
         }
         /* El borde visible se recoge desde donde se soltó el dedo. */
         @keyframes history-settle {
@@ -9282,10 +9292,10 @@ body.modal-open { overflow: hidden; }
         body.history-return #bottomNav {
             z-index: 1201;
             transition: none;
-            animation: var(--nav-entry, none), history-merge 210ms ease-in-out 250ms reverse both;
+            animation: var(--nav-entry, none), history-merge 210ms ease-in-out 280ms reverse both;
         }
         body.history-return #bottomNav .bnav-history {
-            animation: history-bead 210ms ease-in-out 250ms reverse both;
+            animation: history-bead 210ms ease-in-out 280ms reverse both;
         }
         body.history-rain #bottomNav {
             z-index: 1201;
