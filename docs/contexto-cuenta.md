@@ -50,6 +50,8 @@ El atajo de iPhone «Guardar en Cuenta con comprobante» se usa mediante doble t
 
 La plantilla se genera con scripts/build-yape-shortcut.py y el archivo instalable está en public/Guardar en Cuenta con comprobante.shortcut. El lector del servidor está en lib/yapeShortcut.ts y sus pruebas en tests/yape-email.test.cjs. La pantalla BCP «Transferencia exitosa» puede carecer de logo o comisión en el texto reconocido. Se admite con origen, destino, número de operación y las demás validaciones. El usuario también registra como gasto ciertas transferencias entre cuentas propias. No crear movimientos reales durante pruebas.
 
+Desde el 17 de diciembre de 2026 la constancia BCP de transferencia dice «Enviar a» en vez de «Enviado a» y pone el monto después de la fecha (la pantalla del app lo etiqueta «Monto transferido»). parseBcpShortcutReceipt acepta ambos formatos y busca el monto antes o después de la fecha. La comprobación del atajo en scripts/build-yape-shortcut.py (BCP_RECEIPT) también acepta «envia(?:do|r) a»; el atajo instalado en el iPhone debe llevar ese mismo patrón.
+
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
 ## Verificación y preferencias

@@ -317,6 +317,29 @@ test('BCP recognizes the transfer confirmation screen without a readable logo or
     assert.ok(parse(screen.replace('S/', 'Monto recibido\nS/')).error);
 });
 
+test('BCP reads the new confirmation with "Enviar a" and the amount after the date', () => {
+    const parse = bcpText => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category: 'Petróleo' });
+    // Constancia descargada: fecha arriba y el monto debajo.
+    const receipt = ['BCP', '¡Transferencia exitosa!', 'Jueves, 17 diciembre 2026 - 07:10 a.m.', 'S/1,200.00',
+        'Desde', 'Cuenta Ahorro Soles **** 1111', 'Enviar a', 'Cuenta Ahorro Soles **** 2222',
+        'Número de operación', '00123456'].join('\n');
+    // Pantalla del app: el monto lleva la etiqueta "Monto transferido".
+    const screen = ['¡Transferencia exitosa!', 'Jueves, 17 diciembre 2026 - 07:10 a.m.', 'Descargar Compartir',
+        'Monto transferido', 'S/ 1,200.00', 'Desde', 'Cuenta Ahorro Soles **** 1111', 'Enviar a',
+        'Cuenta Ahorro Soles **** 2222', 'Número de operación', '00123456', 'Finalizar', 'Ir a Operaciones'].join('\n');
+    for (const text of [receipt, screen]) {
+        assert.deepEqual(parse(text).payment, {
+            amount: 1200, date: '2026-12-17', operationId: '00123456', recipient: 'Cuenta Ahorro Soles',
+            category: 'Petróleo', bank: 'bcp',
+        });
+    }
+    assert.ok(parse(screen.replace('S/ 1,200.00', 'US$ 1,200.00')).error);
+    assert.ok(parse(screen.replace('Enviar a', '')).error);
+    // La comprobación del iPhone (plantilla del atajo) también acepta "Enviar a".
+    const py = require('node:fs').readFileSync('scripts/build-yape-shortcut.py', 'utf8');
+    assert.match(py, /envia\(\?:do\|r\)\\s\+a/);
+});
+
 test('BCP accepts completed outgoing transfers and intentional expenses from transfers between own accounts', () => {
     const parse = (bcpText, category = 'Petróleo') => yapeShortcut.parseBcpShortcutReceipt({ bcpText, category });
     assert.deepEqual(parse(bcpTransfer).payment, {

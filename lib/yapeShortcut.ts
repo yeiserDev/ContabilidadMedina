@@ -109,7 +109,8 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const bankFound = /\bbcp\b/i.test(text) || (/^\s*desde\b/im.test(text) && /\bcomisi[oóöå0]n\b/i.test(text));
   // The BCP confirmation screen can omit both the bank logo and the commission.
   const transfer = /\bdesde\b/i.test(text) ? /transferencia\s+exitosa\b/i.exec(text) : null;
-  const sent = /\benviado\s+a\b/i.test(text) ? transfer ?? (bankFound ? success : null) : null;
+  // BCP cambió "Enviado a" por "Enviar a" en la constancia: se aceptan los dos.
+  const sent = /\benvia(?:do|r)\s+a\b/i.test(text) ? transfer ?? (bankFound ? success : null) : null;
   const charged = /\bmonto\s+enviado\b/i.exec(text);
   // The logo can be invisible to OCR. The charge format has a merchant immediately above this label.
   const merchant = charged && text.slice(0, charged.index).trimEnd().split(/\r?\n/).at(-1)
@@ -125,7 +126,13 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const details = text.slice(headline.index + headline[0].length);
   const date = readDate(details);
   if (!date) return { error: "No pude leer la fecha del movimiento BCP." };
-  const amountText = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu.exec(details.slice(0, date.index))?.[1];
+  const soles = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu;
+  // El monto iba antes de la fecha; en la constancia nueva va después
+  // ("¡Transferencia exitosa!", fecha, "S/ 1,200.00"), antes de "Desde".
+  const afterDate = details.slice(date.index + date.match.length);
+  const fromLabel = /\b(?:desde|envia(?:do|r)\s+a|n[uúüé]mero\s+de\s+operaci)/i.exec(afterDate);
+  const amountText = soles.exec(details.slice(0, date.index))?.[1]
+    ?? soles.exec(fromLabel ? afterDate.slice(0, fromLabel.index) : afterDate)?.[1];
   if (!amountText) return { error: "No pude leer el monto en soles. Abre la constancia BCP completa y vuelve a intentarlo." };
   const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
   if (!(amount > 0)) return { error: "El importe del movimiento debe ser mayor que cero." };
@@ -135,8 +142,8 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const candidates = operationLines.map(line => line.replace(/[ \t]/g, "")).filter(line => /^\d{5,30}$/.test(line));
   const first = operationLines[0]?.replace(/[ \t]/g, "");
   const operation = first && /^\d{5,30}$/.test(first) ? first : candidates.length === 1 ? candidates[0] : "";
-  const beneficiary = /\benviado\s+a\s+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
-  const name = beneficiary?.trim();
+  const beneficiary = /\benvia(?:do|r)\s+a\s+([\p{L}][\p{L}\p{M} .'’*-]{1,140})(?=[ \t*\r\n]|$)/iu.exec(details)?.[1];
+  const name = beneficiary?.replace(/[\s*]+$/, "").trim();
   const destination = name && !/^(?:n[uúüé]mero de operaci[oóöå06]n|desde|comisi[oóöå0]n)$/i.test(name) ? name : "Transferencia BCP";
   const recipient = own ? "Transferencia entre mis cuentas BCP"
     : sent ? destination : merchant || "Cargo BCP";

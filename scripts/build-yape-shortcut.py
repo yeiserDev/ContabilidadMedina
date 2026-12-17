@@ -15,8 +15,8 @@ TITLE_LINE = r"^\h*[¡!¿?]*\h*(?:[il|]\h*(?=yapeaste|listo))?" + OUTGOING
 DIRECTION = r"(?im)" + TITLE_LINE
 BCP_RECEIPT = (
     r"(?is)\A(?:(?=.*transferencia\s+entre\s+mis\s+cuentas\s+bcp)"
-    r"|(?=.*transferencia\s+exitosa\b)(?=.*\bdesde\b)(?=.*\benviado\s+a\b)(?=.*\bde\s+operaci[oóöå06]n\b)"
-    r"|(?=.*operaci[oóöå06]n\s+exitosa)(?=.*enviado\s+a\b)"
+    r"|(?=.*transferencia\s+exitosa\b)(?=.*\bdesde\b)(?=.*\benvia(?:do|r)\s+a\b)(?=.*\bde\s+operaci[oóöå06]n\b)"
+    r"|(?=.*operaci[oóöå06]n\s+exitosa)(?=.*envia(?:do|r)\s+a\b)"
     r"(?:(?=.*\bbcp\b)|(?=.*\bdesde\b)(?=.*\bcomisi[oóöå0]n\b))"
     r"|(?=.*\bmonto\s+enviado\b)(?=.*\bde\s+operaci[oóöå06]n\b)(?!.*\byapeaste\b)).+"
 )
