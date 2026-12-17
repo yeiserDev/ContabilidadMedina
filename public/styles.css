@@ -10291,12 +10291,11 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---- Personal Yei: barra del límite diario y píldora del mes ---- */
-.yei-limit { display:flex; flex-direction:column; gap:5px; margin:8px 0 10px; max-width:240px; }
-.yei-limit-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px; }
-#yeiPct { font-weight:700; color:var(--ink-black); font-variant-numeric:tabular-nums; }
+.yei-limit { display:flex; align-items:center; gap:8px; margin:6px 0 8px; max-width:250px; white-space:nowrap; }
+.yei-limit .yei-bar { flex:1 1 auto; min-width:60px; }
 .yei-day #yeiLimit { flex:none; font-size:11.5px; color:var(--slate-gray); }
 .yei-bar {
-    position:relative; display:block; height:10px; border-radius:99px; overflow:visible;
+    position:relative; display:block; height:8px; border-radius:99px; overflow:visible;
     background:linear-gradient(180deg, rgba(167,56,0,.10), rgba(167,56,0,.16));
     box-shadow:inset 0 1px 2px rgba(120,50,10,.18), 0 1px 0 rgba(255,255,255,.7);
 }
@@ -10314,12 +10313,12 @@ body.modal-open { overflow: hidden; }
 .yei-bar > span[data-level="over"] { background:linear-gradient(90deg,#f87171,#b91c1c); box-shadow:0 2px 8px -1px rgba(185,28,28,.55); animation:yeiPulse 1.6s ease-in-out infinite; }
 /* Marca del 75 %: aviso de que te acercas al límite. */
 .yei-tick { position:absolute; left:75%; top:-3px; bottom:-3px; width:2px; border-radius:2px; background:rgba(167,56,0,.35); }
-.yei-left { font-size:11.5px; color:var(--slate-gray); font-variant-numeric:tabular-nums; }
+.yei-left { font-weight:600; color:#15803d; font-variant-numeric:tabular-nums; }
 .yei-left[data-level="near"] { color:#c2410c; font-weight:600; }
 .yei-left[data-level="over"] { color:#b91c1c; font-weight:700; }
 @keyframes yeiShine { to { left:110%; } }
 @keyframes yeiPulse { 0%,100% { filter:none; } 50% { filter:brightness(1.12); } }
-[data-theme="dark"] #yeiPct { color:#f3ece6; }
+[data-theme="dark"] .yei-left { color:#4ade80; }
 [data-theme="dark"] .yei-bar { background:rgba(255,191,145,.14); box-shadow:inset 0 1px 2px rgba(0,0,0,.4); }
 [data-theme="dark"] .yei-tick { background:rgba(255,191,145,.4); }
 [data-theme="dark"] .yei-left[data-level="near"] { color:#fdba74; }

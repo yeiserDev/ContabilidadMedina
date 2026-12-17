@@ -684,16 +684,16 @@ function renderPersonalDay() {
         bar.dataset.level = level;
     }
     const pct = Math.round(ratio * 100);
-    document.getElementById('yeiPct').textContent = cents > 0 ? pct + ' % de tu límite' : 'Aún no gastas hoy';
     document.getElementById('yeiMeter')?.setAttribute('aria-valuenow', String(Math.min(100, pct)));
     const left = document.getElementById('yeiLeft');
     if (left) {
         left.dataset.level = level;
         left.textContent = ratio >= 1
-            ? (cents === yeiLimit ? 'Llegaste a tu límite de hoy' : 'Te pasaste ' + money((cents - yeiLimit) / 100))
-            : 'Te quedan ' + money((yeiLimit - cents) / 100) + ' hoy';
+            ? (cents === yeiLimit ? ' · al límite' : ' · pasaste ' + money((cents - yeiLimit) / 100))
+            : ' · quedan ' + money((yeiLimit - cents) / 100);
+        left.title = pct + ' % de tu límite diario';
     }
-    yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
+    yeiLimitButton.textContent = 'S/ ' + (yeiLimit / 100);
     yeiLimitButton.setAttribute('aria-label', 'Cambiar límite diario de ' + money(yeiLimit / 100));
     if (card.classList.contains('has-expenses') !== (cents > 0) ||
         card.classList.contains('is-worried') !== (cents >= yeiLimit)) {
