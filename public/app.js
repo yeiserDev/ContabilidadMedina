@@ -637,16 +637,20 @@ function renderPersonalDay() {
     const items = personalMonthExpenses(date);
     let monthCents = 0;
     let cents = 0;
+    let todayCount = 0;
     for (const expense of items) {
         const amount = Math.round((Number(expense.amount) || 0) * 100);
         monthCents += amount;
-        if (expense.date === date) cents += amount;
+        if (expense.date === date) { cents += amount; todayCount++; }
     }
-    document.getElementById('yeiMonth').textContent = new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date));
-    document.getElementById('yeiAmount').textContent = money(monthCents / 100);
-    document.getElementById('yeiTodayAmount').textContent = money(cents / 100);
-    document.getElementById('yeiCount').textContent = !items.length ? 'Sin gastos'
-        : items.length === 1 ? '1 gasto' : items.length + ' gastos';
+    const monthName = new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date));
+    const plural = n => n === 1 ? '1 gasto' : n + ' gastos';
+    document.getElementById('yeiMonth').textContent = monthName;
+    // En grande lo de hoy (lo que mide el límite diario); el mes queda en pequeño.
+    document.getElementById('yeiAmount').textContent = money(cents / 100);
+    document.getElementById('yeiCount').textContent = todayCount ? 'Hoy · ' + plural(todayCount) : 'Hoy · sin gastos';
+    document.getElementById('yeiMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+    document.getElementById('yeiCardMonthTotal').textContent = money(monthCents / 100) + ' · ' + (items.length ? plural(items.length) : 'sin gastos');
     yeiLimitButton.textContent = 'Límite S/ ' + (yeiLimit / 100);
     yeiLimitButton.setAttribute('aria-label', 'Cambiar límite diario de ' + money(yeiLimit / 100));
     if (card.classList.contains('has-expenses') !== (cents > 0) ||

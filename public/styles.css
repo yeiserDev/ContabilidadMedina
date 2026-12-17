@@ -9965,7 +9965,7 @@ body.modal-open { overflow: hidden; }
     .yei-day strong { display: block; margin: 4px 0 2px; font-size: clamp(20px,6.4vw,26px); letter-spacing: -.04em; line-height: 1.18; }
     .yei-day p { color: var(--slate-gray); font-size: 12px; margin: 0; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiAmount { display: none; }
-    .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiTodayAmount { display:none; }
+    .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiCardMonthTotal { display:none; }
     #yeiMonth { text-transform:capitalize; }
     .mshell:has(#mcardBal.is-oculto) ~ .yei-day strong::after { content: '••••••'; }
     [data-theme="dark"] .yei-day { background: linear-gradient(112deg, #322d29, #523522); }
