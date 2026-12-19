@@ -10344,3 +10344,7 @@ body.modal-open { overflow: hidden; }
 .yei-month-pill #yeiCardMonthCount::before { content:'· '; }
 .yei-month-pill b { font-size:14px; }
 .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiLeft { visibility:hidden; }
+
+/* El precio colgado y sus chispas sobresalen a la derecha: sin esto el
+   detalle mostraba una barra de desplazamiento horizontal en escritorio. */
+#viewRecordModal .vr-grid { overflow-x: hidden; }
