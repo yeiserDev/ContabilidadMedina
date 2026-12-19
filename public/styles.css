@@ -10348,3 +10348,33 @@ body.modal-open { overflow: hidden; }
 /* El precio colgado y sus chispas sobresalen a la derecha: sin esto el
    detalle mostraba una barra de desplazamiento horizontal en escritorio. */
 #viewRecordModal .vr-grid { overflow-x: hidden; }
+
+/* ---- Detalle con comprobante: monto limpio a la izquierda ----
+   Sin la píldora naranja encima del comprobante. El monto encabeza la
+   columna de datos y el comprobante ocupa solo la derecha. */
+#viewRecordModal .vr-has-photos .vr-main > .vr-escena { margin: 2px 0 16px; }
+#viewRecordModal .vr-has-photos .vr-escena .vr-precio {
+    position: static; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    max-width: none; padding: 0; background: none; box-shadow: none; border: 0; transform: none;
+}
+#viewRecordModal .vr-has-photos .vr-escena .vr-precio::before {
+    content: 'Monto pagado'; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--muted, #8a8a86);
+}
+#viewRecordModal .vr-has-photos .vr-escena .vr-precio::after,
+#viewRecordModal .vr-has-photos .vr-precio-coin,
+#viewRecordModal .vr-has-photos .vr-precio-sparks { display: none; }
+#viewRecordModal .vr-has-photos .vr-precio .vr-amount {
+    font-size: 38px; line-height: 1.1; font-weight: 800; letter-spacing: -.03em;
+    color: var(--ink-black, #141413); text-shadow: none;
+}
+#viewRecordModal .vr-has-photos .vr-precio.is-in { animation: vrMontoIn .45s cubic-bezier(.2,.8,.2,1) both; }
+[data-theme="dark"] #viewRecordModal .vr-has-photos .vr-precio .vr-amount { color: #f5f4f0; }
+@keyframes vrMontoIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #viewRecordModal .vr-has-photos .vr-precio.is-in { animation: none; } }
+#viewRecordModal .vr-has-photos #viewRecordSceneSide { display: none !important; }
+
+/* Chip del método con marca (Plin, Scotiabank…): el cuadrito interior era del
+   mismo degradado y se veía desvaído. Ahora es un sello translúcido. */
+.vr-pay .vr-pay-ic svg { box-shadow: none !important; }
+.vr-pay .vr-pay-ic svg > rect:first-of-type { fill: rgba(255,255,255,.22); }
