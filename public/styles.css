@@ -10345,6 +10345,8 @@ body.modal-open { overflow: hidden; }
 .yei-month-pill b { font-size:14px; }
 .mshell:has(#mcardBal.is-oculto) ~ .yei-day #yeiLeft { visibility:hidden; }
 
+/* Solo escritorio: en el móvil el detalle se queda como estaba. */
+@media (min-width: 768px) {
 /* El precio colgado y sus chispas sobresalen a la derecha: sin esto el
    detalle mostraba una barra de desplazamiento horizontal en escritorio. */
 #viewRecordModal .vr-grid { overflow-x: hidden; }
@@ -10378,3 +10380,4 @@ body.modal-open { overflow: hidden; }
    mismo degradado y se veía desvaído. Ahora es un sello translúcido. */
 .vr-pay .vr-pay-ic svg { box-shadow: none !important; }
 .vr-pay .vr-pay-ic svg > rect:first-of-type { fill: rgba(255,255,255,.22); }
+}

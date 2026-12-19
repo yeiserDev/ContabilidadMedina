@@ -1654,7 +1654,7 @@ window.viewRecord = function(type, id) {
         // Con comprobante el monto encabeza la columna de datos y el comprobante
         // queda solo a la derecha; sin comprobante, escena y precio van a la derecha.
         const vrMain = document.querySelector('#viewRecordModal .vr-main');
-        if (hasPhotos && vrMain) { if (vrMain.firstElementChild !== escenaWrap) vrMain.prepend(escenaWrap); }
+        if (hasPhotos && vrMain && window.matchMedia('(min-width: 768px)').matches) { if (vrMain.firstElementChild !== escenaWrap) vrMain.prepend(escenaWrap); }
         else if (escenaWrap.parentElement !== sceneSide) sceneSide.appendChild(escenaWrap);
         sceneSide.style.display = '';
         imgWrap.style.display = '';
