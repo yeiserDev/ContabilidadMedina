@@ -713,3 +713,31 @@ test('pausing Yape email stops both scheduled and foreground imports before acce
         }
     }
 });
+
+test('Plin de Scotiabank: lee «Pagaste con Plin» sin año y con el número de operación con puntos', () => {
+    const text = ['Constancia', 'plin', 'Pagaste con Plin', 'Persona Prue***', 'S/ 28.00', 'Fecha y hora',
+        '19 dic., 09:17 a. m.', 'Origen', 'Cta. Free', '*** ***1111', 'Destino', '*** *** 222', 'Yape',
+        'Comisión', 'Gratis', 'N° de operación', '123.456.789.0123', 'Enviamos el detalle de la operación a:'].join('\n');
+    const fields = { version: '7', bcpText: text, category: 'Viajes' };
+    assert.equal(yapeShortcut.isPlinShortcutReceipt(fields), true);
+    assert.equal(yapeShortcut.isPlinShortcutReceipt({ bcpText: bcpTransfer }), false);
+    assert.deepEqual(yapeShortcut.parsePlinShortcutReceipt(fields, new Date('2026-12-19T15:00:00Z')).payment, {
+        amount: 28, date: '2026-12-19', operationId: '1234567890123', recipient: 'Persona Prue',
+        category: 'Viajes', bank: 'plin',
+    });
+    // Leída en enero, una constancia de diciembre es del año anterior.
+    assert.equal(yapeShortcut.parsePlinShortcutReceipt(fields, new Date('2027-01-02T15:00:00Z')).payment.date, '2026-12-19');
+    assert.match(yapeShortcut.parsePlinShortcutReceipt({ ...fields, category: '' }).error, /rubro/);
+    assert.match(yapeShortcut.parsePlinShortcutReceipt({ ...fields, bcpText: text.replace('N° de operación', '') }).error, /operación/);
+});
+
+test('Plin se guarda con el método Plin y no se duplica', () => {
+    const payment = { amount: 28, date: '2026-12-19', operationId: '1234567890123', recipient: 'Persona Prue', category: 'Viajes', bank: 'plin' };
+    const first = appendYapeExpenses({ categories: ['Viajes'] }, [payment]);
+    assert.equal(first.imported, 1);
+    const row = first.data.expenses[0];
+    assert.equal(row.wallet, 'plin');
+    assert.equal(row.source, 'plin-shortcut');
+    assert.match(row.id, /^pl_/);
+    assert.equal(appendYapeExpenses(first.data, [payment]).data, null);
+});

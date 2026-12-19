@@ -11,7 +11,7 @@ type YapePaymentDetails = {
   note?: string;
 };
 export type SentYapePayment = YapePaymentDetails & { emailId: string; operationId?: string };
-export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string }; bank?: "bcp" };
+export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string }; bank?: "bcp" | "plin" };
 
 type Expense = {
   id: string;
@@ -105,17 +105,19 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     const note = cleanYapeNote(payment.note ?? "");
     const cents = Math.round(payment.amount * 100);
     const fromEmail = "emailId" in payment;
-    const isBcp = !fromEmail && payment.bank === "bcp";
-    const wallet = isBcp ? "bcp" : "yape";
+    // BCP y Plin (Scotiabank) llegan por el atajo y comparten el registro de constancias bancarias.
+    const bank = fromEmail ? undefined : payment.bank;
+    const isBcp = bank === "bcp" || bank === "plin";
+    const wallet = bank ?? "yape";
     const receipts = isBcp ? bcpReceipts : yapeReceipts;
-    const idPrefix = isBcp ? "bcp_" : "yp_";
+    const idPrefix = bank === "plin" ? "pl_" : isBcp ? "bcp_" : "yp_";
     const receipt = fromEmail ? undefined : payment.evidence;
     const chosenCategory = !fromEmail && payment.category && importCategories.includes(payment.category) ? payment.category : undefined;
     if (!(fromEmail ? payment.emailId : payment.operationId) || !name || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
       || cents <= 0 || cents >= 1e10 || Math.abs(payment.amount - cents / 100) > 1e-7) continue;
 
     const emailHash = fromEmail && payment.emailId ? reference("email", payment.emailId) : null;
-    const [operationHash, ...aliases] = operationReferences(isBcp ? "bcp:" + payment.date : payment.date, payment.operationId);
+    const [operationHash, ...aliases] = operationReferences(isBcp ? bank + ":" + payment.date : payment.date, payment.operationId);
     const hashes = [operationHash, ...aliases, emailHash].filter((hash): hash is string => Boolean(hash));
     const fingerprint = hashes[0];
     if (!fingerprint) continue;
@@ -156,7 +158,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     if (receipt) evidence = receipt.url ? "attached" : "needed";
     const expense = {
       id, date: payment.date, category, amount: cents / 100, description: note || name,
-      wallet, source: fromEmail ? "yape-email" : isBcp ? "bcp-shortcut" : "yape-shortcut",
+      wallet, source: fromEmail ? "yape-email" : isBcp ? bank + "-shortcut" : "yape-shortcut",
       ...(!isBcp ? { yapeRecipient: recipient } : {}),
       ...(note ? { yapeNote: note } : {}),
       ...(receipt?.url ? { imageUrls: [receipt.url] } : {}),

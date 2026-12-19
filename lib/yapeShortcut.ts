@@ -150,3 +150,54 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const receipt = validReceipt(amount, recipient, date.date, operation);
   return "error" in receipt ? receipt : { payment: { ...receipt.payment, bank: "bcp", category: fields.category } };
 }
+
+// Constancia «Pagaste con Plin» de la app de Scotiabank. Llega por el mismo
+// camino que BCP (versión 7), porque el texto menciona «N° de operación».
+const plinHeadline = /pagaste\s+con\s+plin\b/i;
+
+export function isPlinShortcutReceipt(fields: Record<string, unknown>) {
+  return plinHeadline.test(normalized(fields.bcpText));
+}
+
+// La constancia trae «19 dic., 09:17 a. m.» sin año: se usa el año de Lima,
+// o el anterior si esa fecha aún no llega (una constancia de diciembre leída en enero).
+function readPlinDate(text: string, now: Date) {
+  const full = readDate(text);
+  if (full) return full;
+  const parts = /(?<![\p{L}\d.,])(\d{1,2})\s+(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]{0,7}\.?(?=[\s,]|$)/iu.exec(text);
+  if (!parts) return null;
+  const prefix = parts[2].toLowerCase();
+  const month = prefix === "set" ? 9 : months.indexOf(prefix) + 1;
+  const today = new Date(now.getTime() - 5 * 3600_000).toISOString().slice(0, 10);
+  let year = Number(today.slice(0, 4));
+  const build = (y: number) => `${y}-${String(month).padStart(2, "0")}-${parts[1].padStart(2, "0")}`;
+  if (build(year) > today) year--;
+  const date = build(year);
+  return isValidDate(date) ? { date, match: parts[0], index: parts.index } : null;
+}
+
+export function parsePlinShortcutReceipt(fields: Record<string, unknown>, now = new Date()): ReceiptRead {
+  const text = normalized(fields.bcpText);
+  const headline = plinHeadline.exec(text);
+  if (text.length > 8000 || !headline || /\b(?:recibiste|te\s+plinearon|te\s+pagaron)\b/i.test(text)) {
+    return { error: "Abre la constancia «Pagaste con Plin» y vuelve a intentarlo." };
+  }
+  if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro para registrar el pago con Plin." };
+  const details = text.slice(headline.index + headline[0].length);
+  const soles = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu.exec(details);
+  if (!soles) return { error: "No pude leer el monto en soles de la constancia Plin." };
+  const amountText = soles[1];
+  const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
+  if (!(amount > 0)) return { error: "El importe del pago debe ser mayor que cero." };
+  const date = readPlinDate(details, now);
+  if (!date) return { error: "No pude leer la fecha del pago con Plin." };
+  // El nombre va entre «Pagaste con Plin» y el monto (Scotiabank lo recorta con ***).
+  const name = details.slice(0, soles.index).split(/\r?\n/).map(line => line.replace(/[\s*]+$/, "").trim())
+    .filter(line => /\p{L}/u.test(line)).at(-1);
+  const label = /(?:n[uúüé]mero|nro\.?|n\.?\s*[°º])\s*de\s+operaci[oóöå06]n[ \t]*[:#]?[ \t]*/i.exec(details);
+  const lines = label ? details.slice(label.index + label[0].length).split(/\r?\n/, 10) : [];
+  // Scotiabank separa el número con puntos: 784.444.010.8270.
+  const operation = lines.map(line => line.replace(/[ \t.]/g, "")).find(line => /^\d{5,30}$/.test(line)) ?? "";
+  const receipt = validReceipt(amount, name || "Pago con Plin", date.date, operation);
+  return "error" in receipt ? receipt : { payment: { ...receipt.payment, bank: "plin", category: fields.category } };
+}

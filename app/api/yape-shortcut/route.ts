@@ -3,7 +3,7 @@ import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { appendYapeExpenses, selectableYapeCategories } from "@/lib/yapeExpenses";
-import { parseBcpShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
+import { isPlinShortcutReceipt, parseBcpShortcutReceipt, parsePlinShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -69,13 +69,14 @@ export async function POST(request: Request) {
     } else if (size > 4096) {
       return yapeShortcutReply("Usa una sola constancia de Yape.", 413);
     }
-    receipt = body?.version === "7" ? parseBcpShortcutReceipt(body) : parseYapeShortcutReceipt(body);
+    receipt = body?.version !== "7" ? parseYapeShortcutReceipt(body)
+      : isPlinShortcutReceipt(body) ? parsePlinShortcutReceipt(body) : parseBcpShortcutReceipt(body);
   } catch {
     return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
   const { payment } = receipt;
-  const transaction = payment.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
+  const transaction = payment.bank === "plin" ? "Pago con Plin" : payment.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
