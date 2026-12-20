@@ -2,7 +2,7 @@ import { matchesApplePayKey as matchesStoredKeyHash } from "@/lib/applePay";
 import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
-import { looksLikeYapeReceipt, readYapeOcr } from "@/lib/yapeOcr";
+import { looksLikeYapeReceipt, ocrShape, readYapeOcr, yapeOcrText } from "@/lib/yapeOcr";
 import { appendYapeExpenses, selectableYapeCategories } from "@/lib/yapeExpenses";
 import { isPlinShortcutReceipt, parseBcpShortcutReceipt, parsePlinShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
@@ -71,12 +71,17 @@ export async function POST(request: Request) {
       return yapeShortcutReply("Usa una sola constancia de Yape.", 413);
     }
     // Un yapeo puede llegar por la rama BCP del atajo (ver lib/yapeOcr.ts): se lee como Yape.
-    const ocrText = body?.version === "7" && typeof body.bcpText === "string" ? body.bcpText.normalize("NFKC") : "";
+    const ocrText = body?.version === "7" && typeof body.bcpText === "string" ? yapeOcrText(body.bcpText) : "";
+    const yapeViaBcp = ocrText.length <= 8000 && looksLikeYapeReceipt(ocrText);
     receipt = body?.version !== "7" ? parseYapeShortcutReceipt(body)
       : isPlinShortcutReceipt(body) ? parsePlinShortcutReceipt(body)
-      : ocrText.length <= 8000 && looksLikeYapeReceipt(ocrText)
-        ? parseYapeShortcutReceipt({ version: "6", ...readYapeOcr(ocrText), category: body.category })
+      : yapeViaBcp ? parseYapeShortcutReceipt({ version: "6", ...readYapeOcr(ocrText), category: body.category })
         : parseBcpShortcutReceipt(body);
+    // Sin nombres ni montos: solo la forma del texto, para diagnosticar en Vercel → Logs.
+    if ("error" in receipt) console.warn("yape_shortcut_rejected", {
+      version: String(body?.version ?? ""), branch: yapeViaBcp ? "yape-via-bcp" : body?.version === "7" ? "bcp" : "yape",
+      reason: receipt.error, ...(ocrText ? { shape: ocrShape(ocrText) } : {}),
+    });
   } catch {
     return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }

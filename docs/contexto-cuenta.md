@@ -56,6 +56,8 @@ Desde el 19 de diciembre de 2026 también se registran las constancias «Pagaste
 
 Desde el 20 de diciembre de 2026 el servidor también rescata los yapeos que el atajo manda por la rama BCP. La comprobación amplia de BCP solo descarta el texto si encuentra la palabra «yapeaste», pero el OCR suele leer «¡Yapeaste!» como «iYapeaste» (sin límite de palabra), y «Pago enviado» o «Enviaste un yapeo» tampoco la contienen. Esos yapeos pedían el rubro «de BCP» sin mostrar el precio y el servidor los rechazaba. Ahora la ruta, si un envío versión 7 tiene un título de yapeo enviado, lo lee con lib/yapeOcr.ts, que aplica las mismas expresiones del atajo (una prueba comprueba que son idénticas a las de scripts/build-yape-shortcut.py) y además entiende el separador de miles. Si cambian esas expresiones en el atajo, hay que cambiarlas también en lib/yapeOcr.ts.
 
+Si la lectura estricta del monto falla, lib/yapeOcr.ts prueba una más tolerante: decimales separados por espacio («S/ 28 50»), la S leída como «$» y dígitos partidos («2 8.50»). Los decimales en superíndice («28⁵⁰») se convierten en «28.50» antes de normalizar con NFKC, que los volvería «2850». Cada constancia rechazada deja en Vercel → Logs una línea yape_shortcut_rejected con la rama, el motivo y la forma del texto (letras como «a», dígitos como «9»), sin nombres ni montos.
+
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
 ## Apple Pay (automatización Transacción)

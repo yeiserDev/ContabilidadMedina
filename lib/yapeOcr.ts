@@ -74,8 +74,23 @@ export function looksLikeYapeReceipt(text: string) {
 }
 
 // Devuelve los mismos campos que manda el atajo en su rama de Yape (versión 6).
+// Segunda lectura del monto, más tolerante: «S/ 28 50» (decimales pequeños que el
+// OCR separa con un espacio), «$/ 28.50» (la S leída como $) y «2 8.50».
+const looseCurrency = String.raw`(?:^|[^\p{L}\d])[s5$§][ \t]*(?:[/|／\\]|[il1](?=[ \t]|$))\.?\s*`;
+const splitDecimals = new RegExp(looseCurrency + String.raw`(\d{1,6})[ \t]+(\d{2})[ \t]*$`, "imu");
+const looseAmount = new RegExp(looseCurrency
+  + String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d(?:[ \t]?\d){0,8}(?:[ \t]*[.,][ \t]*\d{1,2})?)(?![\d.,])`, "imu");
+
+function readAmount(text: string) {
+  const strict = amount.exec(text)?.[1];
+  if (strict) return strict.replace(/[ \t]/g, "");
+  const split = splitDecimals.exec(text);
+  if (split) return `${split[1]}.${split[2]}`;
+  return looseAmount.exec(text)?.[1]?.replace(/[ \t]/g, "") ?? "";
+}
+
 export function readYapeOcr(text: string) {
-  const amountText = amount.exec(text)?.[1]?.replace(/[ \t]/g, "") ?? "";
+  const amountText = readAmount(text);
   return {
     direction: direction.exec(text)?.[0] ?? "",
     amount: /,\d{3}/.test(amountText) ? amountText.replaceAll(",", "") : amountText,
@@ -84,4 +99,19 @@ export function readYapeOcr(text: string) {
     operation: operation.exec(text)?.[1] ?? "",
     note: note.exec(text)?.[1] ?? "",
   };
+}
+
+// Texto OCR listo para leer. Los decimales en superíndice («28⁵⁰») se pasan a
+// «28.50» antes de normalizar, porque NFKC los convertiría en «2850».
+const superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+export function yapeOcrText(raw: string) {
+  return raw.replace(/(\d)[ \t]*([⁰¹²³⁴⁵⁶⁷⁸⁹]{1,2})(?![⁰¹²³⁴⁵⁶⁷⁸⁹])/g,
+    (_, digit: string, sup: string) => digit + "." + [...sup].map(c => superscripts.indexOf(c)).join(""))
+    .normalize("NFKC");
+}
+
+// Forma del texto sin datos: letras → a, dígitos → 9. Sirve para ver en los
+// registros por qué no se leyó una constancia sin guardar nombres ni montos.
+export function ocrShape(text: string) {
+  return text.slice(0, 600).replace(/\p{L}/gu, "a").replace(/\d/g, "9");
 }

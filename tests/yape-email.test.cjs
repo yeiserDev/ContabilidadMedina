@@ -775,4 +775,12 @@ test('un yapeo que el atajo manda por la rama BCP («iYapeaste» del OCR) se lee
     });
     assert.equal(yapeOcr.readYapeOcr(text.replace('S/ 28.50', 'S/ 1,200.00')).amount, '1200.00');
     assert.equal(yapeOcr.looksLikeYapeReceipt(text.replace('iYapeaste!', 'Pago enviado')), true);
+    // Formatos de monto que el OCR deforma.
+    const amountOf = line => yapeOcr.readYapeOcr(yapeOcr.yapeOcrText(text.replace('S/ 28.50', line))).amount;
+    assert.equal(amountOf('S/ 28 50'), '28.50');
+    assert.equal(amountOf('S/ 28⁵⁰'), '28.50');
+    assert.equal(amountOf('$/ 28.50'), '28.50');
+    assert.equal(amountOf('S/ 2 8.50'), '28.50');
+    assert.equal(amountOf('S/ 28'), '28');
+    assert.equal(yapeOcr.ocrShape('S/ 28.50 Café'), 'a/ 99.99 aaaa');
 });
