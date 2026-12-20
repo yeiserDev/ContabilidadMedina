@@ -242,6 +242,7 @@ const yapeShortcut = load('lib/yapeShortcut.ts', {
     './applePay': applePay, './cardEmails': load('lib/cardEmails.ts'), './yapeExpenses': yapeExpenses,
 });
 const yapeEvidence = load('lib/yapeEvidence.ts');
+const yapeOcr = load('lib/yapeOcr.ts');
 const receipt = {
     header: '¡Yapeaste! Compartir\nS/ 2,50\nCafé Sol*\n14 dic. 2026',
     operation: 'Nro. de operación\n0000123',
@@ -383,6 +384,7 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
         '@/lib/yapeExpenses': yapeExpenses,
         '@/lib/yapeEvidence': yapeEvidence,
         '@/lib/yapeShortcut': yapeShortcut,
+        '@/lib/yapeOcr': yapeOcr,
         '@/lib/ledgerDatabase': {
             ledgerDatabaseConfigured: () => true,
             async ledgerDatabase(path, options) {
@@ -513,6 +515,7 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
         '@/lib/yapeExpenses': yapeExpenses,
         '@/lib/yapeEvidence': yapeEvidence,
         '@/lib/yapeShortcut': yapeShortcut,
+        '@/lib/yapeOcr': yapeOcr,
         '@/lib/ledgerDatabase': {
             ledgerDatabaseConfigured: () => true,
             async ledgerDatabase(path, options) {
@@ -567,6 +570,15 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const duplicate = await send({ ...bcp, bcpText: bcpCharge.replace('00012345', '12345') });
     assert.equal(duplicate.status, 200);
     assert.equal(ledger.expenses.length, 3);
+    // Un yapeo que el atajo mandó por la rama BCP se guarda como Yape, con su comprobante.
+    const yapeViaBcp = ['iYapeaste!', 'S/ 7.50', 'Negocio*', '15 dic. 2026', 'Nro. de operación', '0000999'].join('\n');
+    const viaBcp = await send({ ...bcp, bcpText: yapeViaBcp });
+    assert.equal(viaBcp.status, 201);
+    assert.equal(ledger.expenses.at(-1).amount, 7.5);
+    assert.equal(ledger.expenses.at(-1).wallet, 'yape');
+    assert.equal(ledger.expenses.at(-1).source, 'yape-shortcut');
+    assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
+    ledger.expenses.pop();
 
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         sharp: { default: require('sharp') },
@@ -740,4 +752,27 @@ test('Plin se guarda con el método Plin y no se duplica', () => {
     assert.equal(row.source, 'plin-shortcut');
     assert.match(row.id, /^pl_/);
     assert.equal(appendYapeExpenses(first.data, [payment]).data, null);
+});
+
+
+test('las expresiones del servidor son las mismas del atajo', () => {
+    const out = require('node:child_process').execFileSync('python3', ['-I', '-c',
+        'import json,runpy;m=runpy.run_path("scripts/build-yape-shortcut.py",run_name="x");'
+        + 'print(json.dumps({k:m[k] for k in ["OUTGOING","CURRENCY","DATE","END_OF_NOTE","SHARE_LABEL","OPERATION_LABEL"]}))'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(out), { ...yapeOcr.PY });
+});
+
+test('un yapeo que el atajo manda por la rama BCP («iYapeaste» del OCR) se lee como Yape', () => {
+    const text = ['iYapeaste!', 'Compartir', 'S/ 28.50', 'Negocio de prueba*', '19 dic. 2026 - 09:17 a. m.',
+        'Almuerzo', 'CÓDIGO DE SEGURIDAD', '123', 'Datos de la transacción', 'Nro. de operación', '00012345'].join('\n');
+    assert.equal(yapeOcr.looksLikeYapeReceipt(text), true);
+    assert.equal(yapeOcr.looksLikeYapeReceipt(bcpTransfer), false);
+    const fields = yapeOcr.readYapeOcr(text);
+    assert.equal(fields.amount, '28.50');
+    assert.equal(fields.operation, '00012345');
+    assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt({ version: '6', ...fields, category: 'Viajes' }).payment, {
+        amount: 28.5, recipient: 'Negocio de prueba*', date: '2026-12-19', operationId: '00012345', note: 'Almuerzo', category: 'Viajes',
+    });
+    assert.equal(yapeOcr.readYapeOcr(text.replace('S/ 28.50', 'S/ 1,200.00')).amount, '1200.00');
+    assert.equal(yapeOcr.looksLikeYapeReceipt(text.replace('iYapeaste!', 'Pago enviado')), true);
 });
