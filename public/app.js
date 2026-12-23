@@ -1385,6 +1385,33 @@ function renderDaily(){
     });
     window.preloadRecentReceipts(dates);
 }
+// ====== ÚLTIMOS MOVIMIENTOS (portada móvil) ======
+// Los tres más recientes de cualquier ciclo. En el mismo día va primero el último
+// que se guardó, que es el que se quiere comprobar al volver de pagar.
+function renderRecent(){
+    const box=document.getElementById('mrecent'),list=document.getElementById('mrecentList');
+    if(!box||!list)return;
+    const now=d2(today()),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);
+    const rows=[...deposits.map((r,i)=>({r,i,type:'deposit'})),...expenses.map((r,i)=>({r,i,type:'expense'}))]
+        .filter(x=>x.r&&x.r.date)
+        .sort((a,b)=>b.r.date.localeCompare(a.r.date)||(a.type===b.type?b.i-a.i:a.type==='expense'?-1:1))
+        .slice(0,3);
+    box.hidden=!rows.length;
+    const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n;};
+    list.replaceChildren(...rows.map(({r,type})=>{
+        const dep=type==='deposit',time=d2(r.date).getTime();
+        const when=time===now.getTime()?'Hoy':time===yesterday.getTime()?'Ayer':`${dayNum(r.date)} ${monShort(r.date).toLowerCase()}`;
+        const row=el('button','mrow');row.type='button';row.onclick=()=>window.viewRecord(type,r.id);
+        const icon=el('span','mrow-ic'+(dep?' is-in':''));icon.setAttribute('aria-hidden','true');
+        icon.innerHTML=dep?'<span class="material-symbols-outlined">arrow_downward</span>':window.getWalletIcon(r.wallet,22);
+        const text=el('span','mrow-tx');
+        text.append(el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',`${when} · ${dep?'Depósito':r.category}`));
+        row.append(icon,text,el('span','mrow-amt'+(dep?' is-in':''),(dep?'+':'-')+money(r.amount)));
+        return row;
+    }));
+}
+document.getElementById('mrecentAll')?.addEventListener('click',()=>document.getElementById('bnavHistory').click());
+
 // ====== MENÚ DE FILA ======
 // Antes cada fila llevaba tres botones diminutos: en escritorio aparecían al
 // pasar el ratón y en móvil quedaban siempre visibles, apretados contra el
@@ -1697,7 +1724,7 @@ window.openLightboxFromView = function() {
     if(window.currentLightboxUrl) window.openLightbox(window.currentLightboxUrl);
 };
 
-function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
+function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderRecent();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
 
 // ====== EVENTS: DEPOSIT ======
 document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');if (!window.matchMedia('(max-width: 768px)').matches) document.getElementById('depositAmount').focus({ preventScroll: true });}));

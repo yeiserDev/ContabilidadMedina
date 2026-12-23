@@ -357,8 +357,10 @@
         const s = settings();
         const mobileName = $('mobileCreditName');
         if (mobileName && mobileName.textContent !== s.name) mobileName.textContent = s.name;
-        if (!view || !document.body.classList.contains('card-mode')) return;
         const txns = Array.isArray(cardTxns) ? cardTxns : [];
+        const debt = $('mobileCreditDebt');
+        if (debt) debt.textContent = fmt(Math.max(0, usedInLine(txns, s)), lineCur(s));
+        if (!view || !document.body.classList.contains('card-mode')) return;
         const now = today();
         const st = statement(txns, s, now);
         const used = usedByCurrency(txns, s);

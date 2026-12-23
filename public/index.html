@@ -299,13 +299,8 @@
                 </div>
 
                 <div class="mwallet">
-                    <button type="button" class="mwallet-credit" id="mobileCreditCard" aria-controls="cardView">
-                        <span class="material-symbols-outlined mwallet-credit-icon" aria-hidden="true">credit_card</span>
-                        <span class="mwallet-credit-name" id="mobileCreditName">Tarjeta de crédito</span>
-                        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                    </button>
                     <article class="mcard" id="mcard">
-                        <div class="mcard-brand">Conta <strong>Medina</strong></div>
+                        <div class="mcard-brand">Saldo disponible</div>
                         <div class="mcard-bal" id="mcardBal" role="group" aria-label="Saldo disponible"></div>
                         <button type="button" class="mcard-ic" id="mcardEye" aria-label="Ocultar saldo">
                             <span class="material-symbols-outlined" aria-hidden="true">visibility_off</span>
@@ -316,6 +311,13 @@
                             <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
                         </button>
                     </article>
+                    <!-- Segundo producto: la tarjeta de crédito, como fila de la misma ficha. -->
+                    <button type="button" class="mwallet-credit" id="mobileCreditCard" aria-controls="cardView">
+                        <span class="mwallet-credit-icon" aria-hidden="true"><span class="material-symbols-outlined">credit_card</span></span>
+                        <span class="mwallet-credit-name"><b id="mobileCreditName">Tarjeta</b><small>Tarjeta de crédito</small></span>
+                        <span class="mwallet-credit-debt"><b id="mobileCreditDebt"></b><small>Deuda actual</small></span>
+                        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
                 </div>
 
             </section>
@@ -324,6 +326,54 @@
 
             <!-- Vista de tarjeta: va después del shell móvil para quedar bajo su barra. -->
             <section class="card-view" id="cardView" aria-label="Tarjeta de crédito" aria-live="polite"></section>
+
+            <!-- Últimos movimientos (solo móvil): renderRecent en app.js -->
+            <section class="mrecent" id="mrecent" aria-labelledby="mrecentTitle" hidden>
+                <div class="mrecent-hd">
+                    <h2 id="mrecentTitle">Últimos movimientos</h2>
+                    <button type="button" id="mrecentAll" aria-controls="mhist">Ver todos</button>
+                </div>
+                <div id="mrecentList"></div>
+            </section>
+
+            <section class="yei-day" id="yeiDay" aria-label="Gastos personales del mes" hidden>
+                <button type="button" id="yeiReact" aria-label="Hacer reaccionar a Yei">
+                    <span class="yei-avatar yei-rest" aria-hidden="true"></span>
+                    <span class="yei-avatar yei-happy" aria-hidden="true">
+                        <svg viewBox="0 0 420 420" focusable="false">
+                            <defs>
+                                <linearGradient id="yeiLid" x2="0" y2="1">
+                                    <stop stop-color="#dd9062"/><stop offset=".65" stop-color="#ffbd89"/><stop offset="1" stop-color="#ee9b71"/>
+                                </linearGradient>
+                            </defs>
+                            <g transform="rotate(-8 216 99)">
+                                <path fill="url(#yeiLid)" d="M180 107Q178 86 194 86Q209 86 209 107Q196 112 180 107M226 107Q224 86 238 86Q252 86 252 107Q240 111 226 107"/>
+                                <path d="M184 100Q194 107 205 100M230 100Q238 106 248 100"/>
+                            </g>
+                        </svg>
+                    </span>
+                    <span class="yei-avatar yei-worried" aria-hidden="true">
+                        <svg viewBox="0 0 420 420" focusable="false">
+                            <g transform="rotate(-10 215 107)">
+                                <path fill="url(#yeiLid)" d="M176 115Q176 94 191 94Q206 94 206 115Q192 122 176 115M225 115Q223 94 238 94Q253 94 253 115Q240 122 225 115"/>
+                                <path d="M181 109Q191 115 202 109M229 109Q238 115 248 109"/>
+                            </g>
+                        </svg>
+                    </span>
+                </button>
+                <div class="yei-copy">
+                    <button type="button" id="yeiMonthOpen" aria-haspopup="dialog" aria-controls="yeiMonthModal">
+                        <span class="yei-title">Personal Yei <span id="yeiMonth">Este mes</span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>
+                        <strong><span id="yeiAmount"></span></strong>
+                        <span class="yei-month-count"><span id="yeiCount"></span><span class="yei-left" id="yeiLeft"></span></span>
+                    </button>
+                    <div class="yei-limit">
+                        <span class="yei-bar" role="meter" aria-label="Gasto de hoy respecto al límite" aria-valuemin="0" aria-valuemax="100" id="yeiMeter"><span id="yeiBar"></span><i class="yei-tick" aria-hidden="true"></i></span>
+                        <button id="yeiLimit" type="button"></button>
+                    </div>
+                    <p class="yei-month-pill"><span id="yeiMonthLabel">Este mes</span><b id="yeiCardMonthTotal"></b><span id="yeiCardMonthCount"></span></p>
+                </div>
+            </section>
 
             <!-- CHARTS -->
             <section class="charts-section" id="chartsSection">
@@ -380,44 +430,6 @@
                 </div>
             </section>
 
-            <section class="yei-day" id="yeiDay" aria-label="Gastos personales del mes" hidden>
-                <button type="button" id="yeiReact" aria-label="Hacer reaccionar a Yei">
-                    <span class="yei-avatar yei-rest" aria-hidden="true"></span>
-                    <span class="yei-avatar yei-happy" aria-hidden="true">
-                        <svg viewBox="0 0 420 420" focusable="false">
-                            <defs>
-                                <linearGradient id="yeiLid" x2="0" y2="1">
-                                    <stop stop-color="#dd9062"/><stop offset=".65" stop-color="#ffbd89"/><stop offset="1" stop-color="#ee9b71"/>
-                                </linearGradient>
-                            </defs>
-                            <g transform="rotate(-8 216 99)">
-                                <path fill="url(#yeiLid)" d="M180 107Q178 86 194 86Q209 86 209 107Q196 112 180 107M226 107Q224 86 238 86Q252 86 252 107Q240 111 226 107"/>
-                                <path d="M184 100Q194 107 205 100M230 100Q238 106 248 100"/>
-                            </g>
-                        </svg>
-                    </span>
-                    <span class="yei-avatar yei-worried" aria-hidden="true">
-                        <svg viewBox="0 0 420 420" focusable="false">
-                            <g transform="rotate(-10 215 107)">
-                                <path fill="url(#yeiLid)" d="M176 115Q176 94 191 94Q206 94 206 115Q192 122 176 115M225 115Q223 94 238 94Q253 94 253 115Q240 122 225 115"/>
-                                <path d="M181 109Q191 115 202 109M229 109Q238 115 248 109"/>
-                            </g>
-                        </svg>
-                    </span>
-                </button>
-                <div class="yei-copy">
-                    <button type="button" id="yeiMonthOpen" aria-haspopup="dialog" aria-controls="yeiMonthModal">
-                        <span class="yei-title">Personal Yei <span id="yeiMonth">Este mes</span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>
-                        <strong><span id="yeiAmount"></span></strong>
-                        <span class="yei-month-count"><span id="yeiCount"></span><span class="yei-left" id="yeiLeft"></span></span>
-                    </button>
-                    <div class="yei-limit">
-                        <span class="yei-bar" role="meter" aria-label="Gasto de hoy respecto al límite" aria-valuemin="0" aria-valuemax="100" id="yeiMeter"><span id="yeiBar"></span><i class="yei-tick" aria-hidden="true"></i></span>
-                        <button id="yeiLimit" type="button"></button>
-                    </div>
-                    <p class="yei-month-pill"><span id="yeiMonthLabel">Este mes</span><b id="yeiCardMonthTotal"></b><span id="yeiCardMonthCount"></span></p>
-                </div>
-            </section>
 
             <!-- TOOLBAR -->
             <section class="toolbar">
@@ -1209,7 +1221,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=151"></script>
+    <script src="app.js?v=152"></script>
     <script src="payments.js?v=5"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1218,7 +1230,7 @@
     <script src="receipt-scan.js?v=8"></script>
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=95"></script>
-    <script src="card.js?v=13"></script>
+    <script src="card.js?v=14"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
