@@ -60,6 +60,10 @@ Si la lectura estricta del monto falla, lib/yapeOcr.ts prueba una más tolerante
 
 Desde el 23 de diciembre de 2026 Yape muestra debajo de la constancia un anuncio («Más en Yape … S/10 DSCTO.»). La captura lo incluye y la expresión del monto del atajo también lo encuentra, así que el atajo enviaba «11↵10» y el servidor respondía «Escribe el importe en soles…». parseSeparatedFields toma la primera línea del importe, la fecha, el destinatario y la operación (la de la constancia, que está arriba). La nota sí puede tener varias líneas.
 
+La lista de rubros del atajo empieza con «Automático» (AUTOMATIC_CATEGORY en lib/yapeExpenses.ts). No es un rubro real ni se guarda: el servidor usa la nota y, si no alcanza, el último rubro usado con la misma persona o comercio en Yape, BCP o Plin (lastCategoryFor compara sin signos ni tildes). Sin historial queda en «Por clasificar» y el mensaje lo dice. Los movimientos de BCP y Plin guardan bankRecipient para reconocer a la persona aunque se edite la descripción. Nombres genéricos como «Cargo BCP» no se usan para aprender.
+
+El correo no sirve como fuente única: el usuario indicó que Yape y BCP no avisan los importes pequeños. El atajo es la vía principal.
+
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
 ## Apple Pay (automatización Transacción)

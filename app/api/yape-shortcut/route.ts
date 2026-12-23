@@ -3,7 +3,7 @@ import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { looksLikeYapeReceipt, ocrShape, readYapeOcr, yapeOcrText } from "@/lib/yapeOcr";
-import { appendYapeExpenses, selectableYapeCategories } from "@/lib/yapeExpenses";
+import { appendYapeExpenses, AUTOMATIC_CATEGORY, selectableYapeCategories } from "@/lib/yapeExpenses";
 import { isPlinShortcutReceipt, parseBcpShortcutReceipt, parsePlinShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
@@ -31,7 +31,9 @@ export async function GET(request: Request) {
     if (!response.ok) throw new Error("Unable to read categories");
     const categories = selectableYapeCategories(await response.json());
     if (!categories.length) return error("Crea un rubro en Cuenta y vuelve a hacer el doble toque.", 409);
-    return Response.json({ categories }, { headers: { "Cache-Control": "no-store" } });
+    // «Automático» va primero: repite el rubro usado antes con esa persona o comercio.
+    const options = categories.includes(AUTOMATIC_CATEGORY) ? categories : [AUTOMATIC_CATEGORY, ...categories];
+    return Response.json({ categories: options }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return error("No pude cargar los rubros de Cuenta. Inténtalo de nuevo.", 503);
   }
@@ -86,8 +88,8 @@ export async function POST(request: Request) {
     return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }
   if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
-  const { payment } = receipt;
-  const transaction = payment.bank === "plin" ? "Pago con Plin" : payment.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
+  const { category: requested, ...details } = receipt.payment;
+  const transaction = details.bank === "plin" ? "Pago con Plin" : details.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
@@ -100,7 +102,10 @@ export async function POST(request: Request) {
       if (!response.ok || !etag) throw new Error("Unable to read ledger version");
       const ledger = await response.json();
       if (!matchesStoredKeyHash(ledger?.yapeShortcutKeys?.[key.account], key.hash)) return unauthorized();
-      if (payment.category && !selectableYapeCategories(ledger?.categories).includes(payment.category)) {
+      const available = selectableYapeCategories(ledger?.categories);
+      const automatic = requested === AUTOMATIC_CATEGORY && !available.includes(AUTOMATIC_CATEGORY);
+      const payment = requested && !automatic ? { ...details, category: requested } : details;
+      if (requested && !automatic && !available.includes(requested)) {
         return yapeShortcutReply("Ese rubro ya no está disponible. Vuelve a hacer el doble toque y elige otro.", 409);
       }
       let result = appendYapeExpenses(ledger, [image ? { ...payment, evidence: { url: imageUrl } } : payment]);
@@ -124,12 +129,12 @@ export async function POST(request: Request) {
       await write.body?.cancel();
       if (write.ok) {
         if (attaching) return yapeShortcutReply(result.imported
-          ? `${transaction}: gasto guardado en ${payment.category} con comprobante.` : "Comprobante añadido al gasto en Cuenta.",
+          ? `${transaction}: gasto guardado en ${result.category} con comprobante.${automatic && result.category === "Por clasificar" ? " Elige su rubro en la app y la próxima vez se repetirá." : ""}` : "Comprobante añadido al gasto en Cuenta.",
         result.imported ? 201 : 200);
-        if (result.imported) return yapeShortcutReply(payment.category
-          ? `Yapeo guardado en ${payment.category}.` : "Yapeo guardado en Cuenta.", 201);
+        if (result.imported) return yapeShortcutReply(requested
+          ? `Yapeo guardado en ${result.category}.` : "Yapeo guardado en Cuenta.", 201);
         return yapeShortcutReply(result.categorized
-          ? `Rubro guardado: ${payment.category}.` : "Nota añadida al yapeo de Cuenta.");
+          ? `Rubro guardado: ${requested}.` : "Nota añadida al yapeo de Cuenta.");
       }
       if (write.status !== 412) throw new Error("Unable to save Yape shortcut expense");
     }

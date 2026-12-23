@@ -21,6 +21,7 @@ type Expense = {
   wallet?: string;
   description?: string;
   yapeRecipient?: string;
+  bankRecipient?: string;
   yapeNote?: string;
   imageUrls?: string[];
   imageUrl?: string;
@@ -43,6 +44,28 @@ const normalizedPhrase = (value: string) => value.normalize("NFD").replace(/\p{M
   .toLocaleLowerCase("es-PE").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const genericNotes = new Set(["pago", "compra", "yapeo", "gasto", "transferencia", "gracias"]);
 const containsPhrase = (text: string, phrase: string) => ` ${text} `.includes(` ${phrase} `);
+
+// Opción que el atajo ofrece primero: el servidor elige el rubro por el historial.
+export const AUTOMATIC_CATEGORY = "Automático";
+
+// Nombres que pone el lector cuando la constancia no trae a quién se pagó, y los
+// traslados propios: no identifican a nadie, así que no sirven para aprender el rubro.
+const genericRecipients = new Set(["transferencia bcp", "cargo bcp", "pago con plin", "transferencia entre mis cuentas bcp"]);
+const shortcutWallets = new Set(["yape", "bcp", "plin"]);
+
+// Último rubro usado con la misma persona o comercio, sea por Yape, BCP o Plin.
+// Plin guarda «Persona Prue» y Yape «Persona Prue*»: se compara sin signos ni tildes.
+function lastCategoryFor(name: string, categories: string[], expenses: Expense[]) {
+  const person = normalizedPhrase(name);
+  if (!person || genericRecipients.has(person)) return undefined;
+  return expenses.reduce<Expense | undefined>((latest, expense) => {
+    const known = expense.yapeRecipient ?? expense.bankRecipient ?? expense.description;
+    if (!shortcutWallets.has(expense.wallet ?? "") || !known || normalizedPhrase(known) !== person
+      || expense.category === UNCLASSIFIED || !categories.includes(expense.category)
+      || (latest && latest.date > expense.date)) return latest;
+    return expense;
+  }, undefined)?.category;
+}
 
 export function selectableYapeCategories(value: unknown) {
   const categories = Array.isArray(value) ? value : DEFAULT_CATEGORIES;
@@ -99,6 +122,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
   let imported = 0;
   let updated = 0;
   let categorized = 0;
+  let importedCategory: string | undefined;
   let evidence: "needed" | "attached" | "present" | undefined;
   for (const payment of payments) {
     const name = cleanText(payment.recipient);
@@ -147,19 +171,15 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     }
 
     const recipient = normalizedRecipient(name);
-    const previous = isBcp || chosenCategory ? undefined : expenses.reduce<Expense | undefined>((latest, expense) => {
-      const name = expense.yapeRecipient ?? expense.description;
-      if (expense.wallet !== "yape" || !name || normalizedRecipient(name) !== recipient || expense.category === UNCLASSIFIED
-        || !categories.includes(expense.category) || (latest && latest.date > expense.date)) return latest;
-      return expense;
-    }, undefined);
-    const category = chosenCategory ?? suggestFromNote(note, importCategories, expenses) ?? previous?.category ?? UNCLASSIFIED;
+    const category = chosenCategory ?? suggestFromNote(note, importCategories, expenses)
+      ?? lastCategoryFor(name, categories, expenses) ?? UNCLASSIFIED;
+    importedCategory = category;
     if (!categories.includes(category)) categories.push(category);
     if (receipt) evidence = receipt.url ? "attached" : "needed";
     const expense = {
       id, date: payment.date, category, amount: cents / 100, description: note || name,
       wallet, source: fromEmail ? "yape-email" : isBcp ? bank + "-shortcut" : "yape-shortcut",
-      ...(!isBcp ? { yapeRecipient: recipient } : {}),
+      ...(isBcp ? { bankRecipient: recipient } : { yapeRecipient: recipient }),
       ...(note ? { yapeNote: note } : {}),
       ...(receipt?.url ? { imageUrls: [receipt.url] } : {}),
     };
@@ -170,7 +190,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     imported++;
   }
   return {
-    imported, updated, categorized, ...(evidence ? { evidence } : {}),
+    imported, updated, categorized, ...(importedCategory ? { category: importedCategory } : {}), ...(evidence ? { evidence } : {}),
     data: imported || updated ? {
       ...ledger, expenses, categories, yapeEmailReceipts: yapeReceipts,
       ...(Object.keys(bcpReceipts).length ? { bcpShortcutReceipts: bcpReceipts } : {}),

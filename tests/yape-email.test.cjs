@@ -411,7 +411,7 @@ test('the Yape shortcut uses its own key and shares duplicate detection with Gma
     assert.equal((await list(key.replace('cm_yp1', 'cm_ap1'))).status, 401);
     const listResponse = await list();
     assert.equal(listResponse.headers.get('Cache-Control'), 'no-store');
-    assert.deepEqual(await listResponse.json(), { categories: ['Comida', 'Transporte'] });
+    assert.deepEqual(await listResponse.json(), { categories: ['Automático', 'Comida', 'Transporte'] });
     assert.equal((await share(receipt, key.replace('cm_yp1', 'cm_ap1'))).status, 401);
     assert.equal((await share({ ...receipt, header: receipt.header.replace('Yapeaste', 'Te yapearon') })).status, 400);
     assert.equal((await share({
@@ -582,6 +582,20 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal(ledger.expenses.at(-1).source, 'yape-shortcut');
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
     ledger.expenses.pop();
+    // «Automático»: sin historial queda por clasificar; con historial repite el rubro.
+    const count = ledger.expenses.length;
+    const plinText = op => ['Pagaste con Plin', 'Persona Prue***', 'S/ 5.00', '15 dic. 2026', 'N° de operación', op].join('\n');
+    const unknown = await send({ ...bcp, bcpText: plinText('1111111'), category: 'Automático' });
+    assert.equal(unknown.status, 201);
+    assert.match((await unknown.json()).message, /Por clasificar.*Elige su rubro/);
+    assert.equal(ledger.expenses.at(-1).category, 'Por clasificar');
+    // El usuario lo clasifica y cambia la descripción en la app.
+    Object.assign(ledger.expenses.at(-1), { category: 'Comida', description: 'Almuerzo editado' });
+    const known = await send({ ...bcp, bcpText: plinText('2222222'), category: 'Automático' });
+    assert.match((await known.json()).message, /guardado en Comida/);
+    assert.equal(ledger.expenses.at(-1).category, 'Comida');
+    assert.ok(!ledger.categories.includes('Automático'));
+    ledger.expenses.length = count;
 
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         sharp: { default: require('sharp') },
@@ -786,4 +800,16 @@ test('un yapeo que el atajo manda por la rama BCP («iYapeaste» del OCR) se lee
     assert.equal(amountOf('S/ 2 8.50'), '28.50');
     assert.equal(amountOf('S/ 28'), '28');
     assert.equal(yapeOcr.ocrShape('S/ 28.50 Café'), 'a/ 99.99 aaaa');
+});
+
+test('el rubro automático reconoce a la misma persona entre Yape, Plin y BCP', () => {
+    const history = { id: 'a', date: '2026-12-10', amount: 5, category: 'Viajes', wallet: 'yape', description: 'Pasaje', yapeRecipient: 'persona prue*' };
+    const base = { amount: 28, date: '2026-12-19', recipient: 'Persona Prue', bank: 'plin' };
+    const category = (ledger, payment) => appendYapeExpenses({ categories: ['Viajes', 'Comida'], ...ledger }, [payment]).category;
+    assert.equal(category({ expenses: [history] }, { ...base, operationId: '1234567' }), 'Viajes');
+    assert.equal(category({ expenses: [history] }, { ...base, operationId: '1234567', category: 'Comida' }), 'Comida');
+    assert.equal(category({ expenses: [history] }, { ...base, operationId: '1234567', recipient: 'Otra Persona' }), 'Por clasificar');
+    // Un nombre genérico no identifica a nadie.
+    const generic = { ...history, wallet: 'bcp', yapeRecipient: undefined, bankRecipient: 'cargo bcp', description: 'Cargo BCP' };
+    assert.equal(category({ expenses: [generic] }, { ...base, bank: 'bcp', operationId: '1234567', recipient: 'Cargo BCP' }), 'Por clasificar');
 });
