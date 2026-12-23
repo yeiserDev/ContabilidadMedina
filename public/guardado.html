@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- Confirmación animada del atajo «Guardar gasto». Los datos llegan en el fragmento (#), que
+     el navegador no envía a ningún servidor: e=ok|ya|error, m=monto, p=persona, r=rubro,
+     d=detalle, x=motivo del error. Todo se escribe como texto, nunca como HTML. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B5FB4">
+<title>Conta Medina</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+html { height: 100%; background: #0A2A5E; }
+body { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: calc(24px + env(safe-area-inset-top)) 28px calc(72px + env(safe-area-inset-bottom)); color: #fff; -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+  background: linear-gradient(#1B5FB4, #0A2A5E) fixed; }
+body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(#A3312A, #4A1210); opacity: 0; }
+body[data-state="error"]::before { opacity: 1; transition: opacity .5s ease .35s; }
+body[data-state="ya"] #ring { stroke: #A9C6EE; }
+main { position: relative; width: 100%; max-width: 380px; }
+svg { display: block; width: 176px; height: 176px; margin: 0 auto 26px; overflow: visible; }
+.t { opacity: 0; transform: translateY(14px); }
+.in .t { opacity: 1; transform: none; transition: opacity .45s ease, transform .6s cubic-bezier(.2, .9, .25, 1); transition-delay: calc(.8s + var(--i) * .09s); }
+h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.amount { margin-top: 6px; font-size: min(17vw, 68px, var(--fit, 68px)); line-height: 1.08; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount small { margin-right: .16em; font-size: .46em; font-weight: 600; letter-spacing: 0; vertical-align: .62em; opacity: .8; }
+.person { margin-top: 10px; font-size: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.rubro { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; margin-top: 18px; padding: 10px 17px; border-radius: 99px; background: rgba(255, 255, 255, .13); font-size: 16px; font-weight: 600; }
+.rubro::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 9px; background: #FF8A3D; }
+.detail { margin-top: 16px; font-size: 15px; line-height: 1.4; color: rgba(255, 255, 255, .78); }
+.reason { margin-top: 12px; font-size: 18px; line-height: 1.45; text-wrap: balance; }
+[hidden] { display: none !important; }
+@media (max-height: 560px) { svg { width: 120px; height: 120px; margin-bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .in .t, body::before { transition: none; } }
+</style>
+</head>
+<body>
+<main id="view" role="status">
+  <svg viewBox="224 224 576 576" aria-hidden="true">
+    <defs>
+      <linearGradient id="o" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="774"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F2590C"/></linearGradient>
+      <mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect id="gap"/></mask>
+    </defs>
+    <circle id="wave" cx="512" cy="512" r="242" fill="none" stroke="#FF8A3D" opacity="0"/>
+    <circle cx="512" cy="512" r="242" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="40" id="track" opacity="0"/>
+    <circle id="ring" cx="512" cy="512" r="242" fill="none" stroke="url(#o)" stroke-width="40" stroke-linecap="round" pathLength="100"/>
+    <g mask="url(#k)"><path id="mark" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <circle id="dot" cx="512" cy="636" r="0" fill="#fff"/>
+    <rect id="bar" fill="url(#o)"/>
+  </svg>
+  <h1 class="t" style="--i:0" id="title"></h1>
+  <p class="amount t" style="--i:1" id="amount"><small>S/</small><span id="value"></span></p>
+  <p class="person t" style="--i:2" id="person"></p>
+  <p class="rubro t" style="--i:3" id="rubro"></p>
+  <p class="reason t" style="--i:1" id="reason"></p>
+  <p class="detail t" style="--i:4" id="detail"></p>
+</main>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const TITLES = { ok: 'Guardado', ya: 'Ya estaba guardado', error: 'No se guardó' };
+  // La M del logo y las figuras en que se convierte: cuatro puntos unidos por un trazo.
+  const M = [[270, 716], [270, 436], [474, 612], [700, 406]];
+  const CHECK = [[404, 522], [404, 522], [482, 598], [630, 436]];
+  const ALERT = [[512, 398], [512, 398], [512, 460], [512, 526]];
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const smooth = v => v < .5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2;
+  const out = v => 1 - (1 - v) ** 4;
+  const spring = v => v === 1 ? 1 : 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2;
+  const mix = (a, b, v) => a + (b - a) * v;
+  const money = n => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const attr = (id, values) => { for (const key in values) get(id).setAttribute(key, values[key]); };
+  let frame;
+
+  function draw(ms, state, amount) {
+    const part = (from, length) => clamp((ms - from) / length);
+    const morph = spring(smooth(part(420, 520)));
+    const shape = state === 'error' ? ALERT : CHECK;
+    attr('mark', { d: 'M' + M.map((p, i) => p.map((v, axis) => mix(v, shape[i][axis], morph).toFixed(1)).join(' ')).join('L'), 'stroke-width': mix(112, 62, morph) });
+    attr('dot', { r: state === 'error' ? 38 * spring(part(860, 260)) : 0 });
+    // La barra naranja se encoge hasta un punto y desde ahí se dibuja el aro.
+    const shrink = smooth(part(420, 330));
+    const w = mix(112, 40, shrink), h = mix(520, 40, shrink), gap = 30 * (1 - shrink);
+    const box = (x, y) => ({ x: 754 - x / 2, y: 512 - y / 2, width: x, height: y, rx: x / 2 });
+    attr('bar', { ...box(w, h), opacity: state === 'ya' ? 1 - shrink : ms < 1450 ? 1 : 0 });
+    attr('gap', box(w + 2 * gap, h + 2 * gap));
+    const sweep = 100 * out(part(740, 700));
+    attr('ring', { 'stroke-dasharray': sweep + ' 200', opacity: sweep ? 1 : 0 });
+    attr('track', { opacity: part(740, 300) });
+    const wave = part(1250, 700);
+    attr('wave', { r: mix(242, 372, out(wave)), 'stroke-width': mix(26, 1, wave), opacity: state === 'ok' && wave ? .55 * (1 - wave) : 0 });
+    const shake = state === 'error' ? part(1150, 420) : 0;
+    document.querySelector('svg').style.transform = shake && shake < 1 ? `translateX(${Math.sin(shake * Math.PI * 5) * 7 * (1 - shake)}px)`
+      : `scale(${mix(.86, 1, out(part(0, 380)))})`;
+    document.querySelector('svg').style.opacity = part(0, 220);
+    if (Number.isFinite(amount)) get('value').textContent = money(state === 'ok' ? amount * out(part(900, 850)) : amount);
+    return ms < 2000;
+  }
+
+  window.showSaved = data => {
+    cancelAnimationFrame(frame);
+    const state = TITLES[data.e] ? data.e : 'error';
+    const amount = data.m ? Number(data.m) : NaN;
+    const fill = (id, value) => { get(id).textContent = value || ''; get(id).hidden = !value; };
+    document.body.dataset.state = state;
+    document.querySelector('meta[name=theme-color]').content = state === 'error' ? '#A3312A' : '#1B5FB4';
+    fill('title', TITLES[state]);
+    fill('person', state !== 'error' && data.p);
+    fill('rubro', state !== 'error' && data.r);
+    fill('detail', data.d);
+    fill('reason', state === 'error' && (data.x || 'Vuelve a abrir la constancia e inténtalo de nuevo.'));
+    // Los montos largos se achican para caber en una línea.
+    if (amount) get('amount').style.setProperty('--fit', 148 / (money(amount).length + 1.4) + 'vw');
+    get('amount').hidden = state === 'error' || !Number.isFinite(amount);
+    get('view').classList.remove('in');
+    void get('view').offsetWidth;
+    get('view').classList.add('in');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void draw(2000, state, amount);
+    let start;
+    const step = now => { start ??= now; if (draw(now - start, state, amount)) frame = requestAnimationFrame(step); };
+    draw(0, state, amount);
+    frame = requestAnimationFrame(step);
+  };
+  // Cuadro exacto de la animación, para revisarla.
+  window.drawSaved = draw;
+  const open = () => window.showSaved(Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+  addEventListener('hashchange', open);
+  open();
+})();
+</script>
+</body>
+</html>
