@@ -12,8 +12,20 @@
     <title>Conta Medina — Gestión Financiera</title>
     <meta name="description"
         content="Sistema profesional de gestión de gastos e ingresos personales con control diario.">
-    <link rel="manifest" href="manifest.json?v=2">
+    <link rel="manifest" href="manifest.json?v=3">
     <link rel="apple-touch-icon" href="icon.png?v=2">
+    <!-- Arranque de iOS: primer cuadro del splash (scripts/build-splash.cjs) -->
+    <link rel="apple-touch-startup-image" href="splash/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
     <link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
     <link rel="icon" type="image/png" href="icon.png?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,99 +44,64 @@
     <link rel="stylesheet" href="sidebar.css?v=4">
     <link rel="stylesheet" href="card.css?v=12">
     <style>
-        /* ===== SPLASH SCREEN (rápido y profesional, ~0.6s total) ===== */
+        /* ===== SPLASH SCREEN =====
+           Pantalla completa en el azul de la marca, igual en claro y en oscuro.
+           El primer cuadro (M con la barra baja) es idéntico a la imagen de
+           arranque de iOS. La barra sube, aparece el nombre y entra la app: ~1 s
+           al abrir; al recargar en la misma sesión solo un instante. */
         #splash {
             position: fixed;
             inset: 0;
             z-index: 99999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #FAF8F6;
-            background: radial-gradient(circle at 50% 48%, #FFFFFF 0%, #F5F1EC 100%);
-            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            will-change: opacity, transform;
+            background: #113C7B linear-gradient(#1B5FB4, #0A2A5E);
+            transition: opacity 0.32s ease;
             font-family: 'Sofia Sans', system-ui, -apple-system, sans-serif;
             overflow: hidden;
         }
-        #splash.dark {
-            background: #141413;
-            background: radial-gradient(circle at 50% 48%, #1C1B19 0%, #111110 100%);
-        }
-        #splash.hide {
-            opacity: 0;
-            transform: scale(1.02);
-            pointer-events: none;
-        }
-        #splash .sp-wrap {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-            animation: spEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        #splash .sp-brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        #splash .sp-mark {
-            width: 44px;
-            height: 44px;
-            flex: none;
-            border-radius: 11px;
-            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.2);
-            object-fit: contain;
-        }
-        #splash .sp-word {
-            font-size: 27px;
-            font-weight: 500;
-            letter-spacing: -0.025em;
-            color: #1A1918;
-            line-height: 1;
-        }
-        #splash.dark .sp-word {
-            color: #F5F3EF;
-        }
-        #splash .sp-word b {
-            font-weight: 700;
-            color: #0284C7;
-        }
-        #splash.dark .sp-word b {
-            color: #38BDF8;
-        }
-        #splash .sp-bar {
-            width: 48px;
-            height: 2px;
-            background: rgba(20, 20, 19, 0.08);
-            border-radius: 999px;
-            overflow: hidden;
-            position: relative;
-        }
-        #splash.dark .sp-bar {
-            background: rgba(255, 255, 255, 0.12);
-        }
-        #splash .sp-bar::after {
+        #splash::before {
             content: '';
             position: absolute;
-            top: 0;
+            left: 50%;
+            top: 50%;
+            width: 620px;
+            height: 620px;
+            margin: -310px 0 0 -310px;
+            background: radial-gradient(circle, rgba(120, 180, 255, 0.3), rgba(120, 180, 255, 0) 65%);
+            animation: spGlow 0.8s ease-out both;
+        }
+        #splash .sp-mark {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 112px;
+            height: 97.72px;
+            margin: -48.86px 0 0 -56px;
+            overflow: visible;
+            transition: transform 0.32s cubic-bezier(0.4, 0, 0.6, 1);
+        }
+        #splash .sp-rise { animation: spRise 0.62s cubic-bezier(0.3, 1.25, 0.5, 1) 0.1s both; }
+        #splash .sp-word {
+            position: absolute;
             left: 0;
-            height: 100%;
-            width: 50%;
-            background: linear-gradient(90deg, #0284C7, #38BDF8);
-            border-radius: 999px;
-            animation: spProgress 0.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            right: 0;
+            top: calc(50% + 78px);
+            text-align: center;
+            font-size: 26px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            color: #FFFFFF;
+            animation: spWord 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both;
         }
-        @keyframes spEnter {
-            from { opacity: 0; transform: translateY(4px) scale(0.97); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes spProgress {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(220%); }
-        }
+        #splash .sp-word b { font-weight: 700; }
+        #splash.hide { opacity: 0; pointer-events: none; }
+        #splash.hide .sp-mark { transform: scale(1.18); }
+        #splash.quick *, #splash.quick::before { animation: none; }
+        @keyframes spRise { from { transform: translateY(330px); } to { transform: translateY(0); } }
+        @keyframes spWord { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes spGlow { from { opacity: 0; } to { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {
-            #splash * { animation: none !important; }
+            #splash *, #splash::before { animation: none !important; transition: none !important; }
             #splash { transition: opacity 0.15s ease !important; }
         }
     </style>
@@ -132,32 +109,35 @@
 
 <body>
     <!-- SPLASH SCREEN -->
-    <div id="splash">
-        <div class="sp-wrap">
-            <div class="sp-brand">
-                <img src="icon.svg?v=2" alt="Conta Medina" class="sp-mark" width="44" height="44">
-                <div class="sp-word">Conta <b>Medina</b></div>
-            </div>
-            <div class="sp-bar"></div>
-        </div>
+    <div id="splash" role="img" aria-label="Conta Medina">
+        <svg class="sp-mark" viewBox="214 252 596 520" aria-hidden="true">
+            <defs>
+                <linearGradient id="spBar" gradientUnits="userSpaceOnUse" x1="0" y1="252" x2="0" y2="772"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F2590C"/></linearGradient>
+                <mask id="spGap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="668" y="222" width="172" height="600" rx="86"/></mask>
+                <clipPath id="spClip"><path d="M698 100H810V716A56 56 0 0 1 698 716Z"/></clipPath>
+            </defs>
+            <path mask="url(#spGap)" d="M270 716V436L474 612 700 406" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+            <g clip-path="url(#spClip)"><rect class="sp-rise" x="698" y="252" width="112" height="620" rx="56" fill="url(#spBar)"/></g>
+        </svg>
+        <div class="sp-word" aria-hidden="true">Conta <b>Medina</b></div>
     </div>
     <script>(function(){
         var s = document.getElementById('splash');
         if (!s) return;
+        // La animación completa solo al abrir; al recargar no hace esperar.
+        var again = false;
         try {
-            var theme = localStorage.getItem('ct_theme');
-            if (theme === 'dark' || (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                s.classList.add('dark');
-            }
+            again = sessionStorage.getItem('ct_splash') === '1';
+            sessionStorage.setItem('ct_splash', '1');
         } catch(e){}
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var displayTime = reduce ? 60 : 380;
+        if (again) s.classList.add('quick');
         setTimeout(function(){
             s.classList.add('hide');
             setTimeout(function(){
-                if (s && s.parentNode) s.parentNode.removeChild(s);
-            }, 300);
-        }, displayTime);
+                if (s.parentNode) s.parentNode.removeChild(s);
+            }, 340);
+        }, again || reduce ? 120 : 980);
     })();</script>
 
     <!-- HEADER -->

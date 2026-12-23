@@ -44,6 +44,12 @@ viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.j
 - El botón Guardar es negro (claro en modo oscuro), muestra el monto («Guardar S/ 600.00») y se apaga sin monto. Al guardar dibuja un check con «Depósito guardado», el monto late y la hoja se cierra sola; ya no hay banner. Sin monto o fecha, el monto se sacude y el aviso aparece en rojo sobre él.
 - Al abrir (nuevo o editar), un MutationObserver sincroniza frecuencia, fecha, botón y cierra el calendario.
 
+## Icono y pantalla de carga
+
+El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) es azul a pantalla completa en claro y en oscuro: la barra sube, aparece el nombre y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.
+
+Las imágenes de public/splash/ son el arranque de iOS y deben coincidir con el primer cuadro del splash. Si cambia la marca, el degradado o el tamaño, ajusta scripts/build-splash.cjs, ejecútalo y copia las etiquetas que imprime. iOS toma el icono y esas imágenes al agregar la app a inicio: para verlas hay que quitarla y volver a agregarla.
+
 ## Atajo de comprobantes
 
 El atajo de iPhone «Guardar en Cuenta con comprobante» se usa mediante doble toque o la hoja de compartir para registrar gastos de Yape y BCP con comprobante y elegir rubro. Es una interacción iniciada por el usuario.
