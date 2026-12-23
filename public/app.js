@@ -15,6 +15,17 @@ const DEF_REMINDERS = [
 
 const loadLocal = (k,fb) => { try { const d=localStorage.getItem(k); return d?JSON.parse(d):fb; } catch{ return fb; } };
 const saveLocal = (k,v) => localStorage.setItem(k,JSON.stringify(v));
+// Las descripciones, rubros y nombres pueden venir de comprobantes y correos:
+// todo texto del registro pasa por esc() antes de entrar en una plantilla HTML.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valor como argumento de un onclick en línea. Ahí esc() solo no basta: el
+// navegador decodifica las entidades antes de ejecutar el código. Incluye las comillas.
+const jsArg = v => esc(JSON.stringify(String(v ?? '')));
+// Escapa y luego resalta los #hashtags. La primera alternativa salta entidades
+// como &#39;, que también contienen «#».
+const styleHashtags = text => esc(text).replace(/&#\d+;|(#[a-zA-Z0-9_]+)/g, (match, tag) => tag
+    ? `<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">${tag}</span>`
+    : match);
 const uid = () => Date.now().toString(36)+Math.random().toString(36).substr(2,5);
 const stripBase64 = arr => arr.map(e => ({ ...e, imageUrls: (e.imageUrls||[]).filter(u=>!u.startsWith('data:')) }));
 
@@ -392,7 +403,7 @@ function toast(msg,type='ok'){
     let box=document.querySelector('.toast-box');
     if(!box){box=document.createElement('div');box.className='toast-box';document.body.appendChild(box);}
     const el=document.createElement('div');el.className=`toast ${type}`;
-    el.innerHTML=`<span class="material-symbols-outlined">${type==='ok'?'check_circle':'error'}</span><span>${msg}</span>`;
+    el.innerHTML=`<span class="material-symbols-outlined">${type==='ok'?'check_circle':'error'}</span><span>${esc(msg)}</span>`;
     box.appendChild(el);
     setTimeout(()=>{el.style.animation='tOut .25s ease forwards';setTimeout(()=>el.remove(),250);},2800);
 }
@@ -988,7 +999,7 @@ function renderCatBreakdown(){
         });
         const sparkHtml = `<svg width="${w}" height="${h}" style="margin-left:auto; opacity:0.8; flex-shrink:0;"><path d="${pathD}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         
-        el.innerHTML+=`<div class="cat-item"><div class="cat-accent" style="background:${col}"></div><div class="cat-info"><div class="cat-top" style="display:flex;align-items:center;"><span class="cat-name">${c}</span>${sparkHtml}${amt>0?`<span class="cat-pct" style="margin-left:8px;">${pctOfTotal}%</span>`:''}</div><div class="cat-bar-bg"><div class="cat-bar" style="width:${pct}%;background:${col}"></div></div><span class="cat-amount">${amt>0?money(amt):'<span class="cat-empty">Sin gastos</span>'}</span>${bgtBar}</div></div>`;
+        el.innerHTML+=`<div class="cat-item"><div class="cat-accent" style="background:${col}"></div><div class="cat-info"><div class="cat-top" style="display:flex;align-items:center;"><span class="cat-name">${esc(c)}</span>${sparkHtml}${amt>0?`<span class="cat-pct" style="margin-left:8px;">${pctOfTotal}%</span>`:''}</div><div class="cat-bar-bg"><div class="cat-bar" style="width:${pct}%;background:${col}"></div></div><span class="cat-amount">${amt>0?money(amt):'<span class="cat-empty">Sin gastos</span>'}</span>${bgtBar}</div></div>`;
         // AI Analysis for "Gastos Diarios"
         if(c === 'Gastos Diarios' && amt > 0) {
             const dailyExpenses = expenses.filter(e => e.category === 'Gastos Diarios');
@@ -1014,7 +1025,7 @@ function renderCatBreakdown(){
                     const rankClass = idx === 0 ? 'ai-rank-1' : idx === 1 ? 'ai-rank-2' : idx === 2 ? 'ai-rank-3' : '';
                     analysisHtml += `<div class="ai-item ${rankClass}">`;
                     const rankBadge=idx<3?`<span class="ai-rank-badge ai-rank-badge-${idx+1}">${idx+1}</span>`:`<span class="ai-rank-num">${idx+1}</span>`;
-                    analysisHtml += `<div class="ai-item-head">${rankBadge}<span class="ai-item-name">${item.label}</span><span class="ai-item-pct">${pctItem}%</span></div>`;
+                    analysisHtml += `<div class="ai-item-head">${rankBadge}<span class="ai-item-name">${esc(item.label)}</span><span class="ai-item-pct">${pctItem}%</span></div>`;
                     analysisHtml += `<div class="ai-item-bar-bg"><div class="ai-item-bar" style="width:${barW}%"></div></div>`;
                     analysisHtml += `<div class="ai-item-detail"><span>${money(item.total)}</span><span>${item.count} gasto${item.count > 1 ? 's' : ''}</span></div>`;
                     analysisHtml += `</div>`;
@@ -1027,7 +1038,7 @@ function renderCatBreakdown(){
                 // Summary insight
                 if(sorted.length >= 2) {
                     const topPct = (sorted[0].total / amt * 100).toFixed(0);
-                    analysisHtml += `<div class="ai-insight"><span class="material-symbols-outlined">lightbulb</span><span>"${sorted[0].label}" es tu mayor gasto diario, representando el <strong>${topPct}%</strong> del total.</span></div>`;
+                    analysisHtml += `<div class="ai-insight"><span class="material-symbols-outlined">lightbulb</span><span>"${esc(sorted[0].label)}" es tu mayor gasto diario, representando el <strong>${topPct}%</strong> del total.</span></div>`;
                 }
                 analysisHtml += `</div></div>`;
                 el.innerHTML += analysisHtml;
@@ -1181,7 +1192,7 @@ function renderMonthFilter(){
     const cycles=getCycles();
     
     let html = '<option value="all">Todos los ciclos</option>';
-    cycles.forEach(c=>{ html += `<option value="${c.id}">${c.name}</option>`; });
+    cycles.forEach(c=>{ html += `<option value="${esc(c.id)}">${esc(c.name)}</option>`; });
     
     sel.innerHTML=html;
     if(mobSel) mobSel.innerHTML=html;
@@ -1332,20 +1343,20 @@ function renderDaily(){
         const dc = DAY_COLORS[dayOfWeek];
         const card=document.createElement('div');card.className='day-card';card.dataset.date=dt;card.style.animationDelay=`${idx*.04}s`;
         const totalItems = deps.length + exps.length;
-        let h=`<div class="day-head" onclick="toggleDay('${dt}')" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${weekday(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
-        deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit','${dep.id}')" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${dep.type}</div>${dep.description?`<div class="dep-desc">${dep.description}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
+        let h=`<div class="day-head" onclick="toggleDay(${jsArg(dt)})" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${weekday(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
+        deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit',${jsArg(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
             const expRow=(exp,cls='')=>{
                 const ci=categories.indexOf(exp.category),col=COLORS[(ci>=0?ci:0)%COLORS.length];
                 const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);
-                const imgBtn=`<button class="exp-img-btn" onclick="event.stopPropagation(); viewRecord('expense','${exp.id}')">
+                const imgBtn=`<button class="exp-img-btn" onclick="event.stopPropagation(); viewRecord('expense',${jsArg(exp.id)})">
                     <span class="material-symbols-outlined hide-on-mobile" ${imgs.length?'':'style="display:none;"'}>${imgs.length>1?'photo_library':'image'}</span>
                     <span class="material-symbols-outlined show-on-mobile" style="color:var(--signal-orange); font-size:18px;">visibility</span>
                 </button>`;
-                let styledDesc = (exp.description||'—').replace(/(#[a-zA-Z0-9_]+)/g, '<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">$1</span>');
+                let styledDesc = styleHashtags(exp.description||'—');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
-                return `<div class="row-expense${cls}" onclick="viewRecord('expense','${exp.id}')" onmouseenter="window.preloadExpenseReceipts('${exp.id}')" ontouchstart="window.preloadExpenseReceipts('${exp.id}')" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${exp.category}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
+                return `<div class="row-expense${cls}" onclick="viewRecord('expense',${jsArg(exp.id)})" onmouseenter="window.preloadExpenseReceipts(${jsArg(exp.id)})" ontouchstart="window.preloadExpenseReceipts(${jsArg(exp.id)})" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${esc(exp.category)}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
             };
             // Los gastos personales del día (PERSONAL_CATS) se resumen en una fila
             // "Personal" que se despliega con cada gasto en una línea. Al buscar,
@@ -1362,8 +1373,8 @@ function renderDaily(){
                 // Cómo se pagó: cada método con cuántas veces se usó, del más usado al menos.
                 const byWallet={};
                 personal.forEach(e=>{const w=e.wallet||'efectivo';byWallet[w]=(byWallet[w]||0)+1;});
-                const methods=Object.entries(byWallet).sort((a,b)=>b[1]-a[1]).map(([w,n])=>`<span class="grp-m" title="${window.getWalletName?window.getWalletName(w):w}">${window.getWalletIcon(w,16)}<b>×${n}</b></span>`).join('');
-                h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${key}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
+                const methods=Object.entries(byWallet).sort((a,b)=>b[1]-a[1]).map(([w,n])=>`<span class="grp-m" title="${esc(window.getWalletName?window.getWalletName(w):w)}">${window.getWalletIcon(w,16)}<b>×${n}</b></span>`).join('');
+                h+=`<div class="row-expense row-group${open?' is-open':''}" data-group="${esc(key)}" onclick="toggleExpGroup(this)" role="button" aria-expanded="${open}" style="cursor:pointer">
                     <span class="exp-badge">${personal.length} gastos · prom. ${money(total/personal.length)}</span>
                     <span class="wallet-icon grp-avatar" aria-hidden="true"></span>
                     <div class="exp-desc"><span>Personal Yei</span></div>
@@ -1391,7 +1402,7 @@ function renderDaily(){
 // monto y por debajo del mínimo táctil. Ahora es un solo objetivo de 44px.
 function rowMenu(type, id){
     return `<button class="row-menu-btn" aria-label="Acciones del movimiento" aria-haspopup="menu"`
-        + ` onclick="event.stopPropagation(); openRowMenu(this,'${type}','${id}')">`
+        + ` onclick="event.stopPropagation(); openRowMenu(this,'${type}',${jsArg(id)})">`
         + `<span class="material-symbols-outlined">more_horiz</span></button>`;
 }
 
@@ -2159,9 +2170,9 @@ function renderReminders(){
         const div=document.createElement('div');
         div.className=`rem-item is-${f.estado}`;
         div.innerHTML=`<div class="rem-icon ${f.estado}"><span class="material-symbols-outlined">${ic}</span></div>`
-            + `<div class="rem-info"><div class="rem-desc">${f.rem.desc}</div><div class="rem-when">${f.cuando}</div></div>`
+            + `<div class="rem-info"><div class="rem-desc">${esc(f.rem.desc)}</div><div class="rem-when">${esc(f.cuando)}</div></div>`
             + (f.monto!==null?`<div class="rem-amt">${money(f.monto)}</div>`:'')
-            + `<button class="rem-del" onclick="deleteReminder('${f.rem.id}')" aria-label="Eliminar recordatorio"><span class="material-symbols-outlined">close</span></button>`;
+            + `<button class="rem-del" onclick="deleteReminder(${jsArg(f.rem.id)})" aria-label="Eliminar recordatorio"><span class="material-symbols-outlined">close</span></button>`;
         list.appendChild(div);
     });
 }
@@ -2809,9 +2820,9 @@ function renderLoans() {
         html += `<div class="loan-group" style="--i:${personIdx};border:1px solid ${pSettled?'rgba(22,163,74,0.2)':'rgba(220,38,38,0.12)'};border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px;">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};">
                 <div style="display:flex;align-items:center;gap:8px;">
-                    <div style="width:32px;height:32px;border-radius:50%;background:${pSettled?'#dcfce7':'#fef2f2'};border:1.5px solid ${pSettled?'#bbf7d0':'#fecaca'};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:${pSettled?'#16a34a':'#dc2626'};flex-shrink:0;">${person.charAt(0).toUpperCase()}</div>
+                    <div style="width:32px;height:32px;border-radius:50%;background:${pSettled?'#dcfce7':'#fef2f2'};border:1.5px solid ${pSettled?'#bbf7d0':'#fecaca'};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:${pSettled?'#16a34a':'#dc2626'};flex-shrink:0;">${esc(person.charAt(0).toUpperCase())}</div>
                     <div>
-                        <div style="font-size:14px;font-weight:800;color:var(--ink-black);">${person}</div>
+                        <div style="font-size:14px;font-weight:800;color:var(--ink-black);">${esc(person)}</div>
                         <div style="font-size:10px;color:var(--slate-gray);">${pLoans.length} préstamo${pLoans.length>1?'s':''}</div>
                     </div>
                 </div>
@@ -2822,7 +2833,7 @@ function renderLoans() {
             </div>
             ${!pSettled?`<div style="padding:0 14px 6px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};"><div style="height:3px;background:rgba(20,20,19,0.06);border-radius:2px;overflow:hidden;"><div style="height:100%;width:${pPct.toFixed(1)}%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:2px;transition:width 0.6s;"></div></div></div>`:''}
             ${!pSettled?`<div style="padding:6px 14px 10px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};">
-                <button onclick="openAddDevolution('${person.replace(/'/g,"\\'")}')" style="width:100%;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:var(--radius-md);padding:8px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:background 0.15s;"><span class="material-symbols-outlined" style="font-size:15px;">payments</span>Registrar devolución de ${person}</button>
+                <button onclick="openAddDevolution(${jsArg(person)})" style="width:100%;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:var(--radius-md);padding:8px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:background 0.15s;"><span class="material-symbols-outlined" style="font-size:15px;">payments</span>Registrar devolución de ${esc(person)}</button>
             </div>`:''}
 
             <div style="border-top:1px solid rgba(20,20,19,0.06);">`;
@@ -2840,8 +2851,8 @@ function renderLoans() {
             const isLoan = ev.t === 'loan';
             running = Math.max(0, running + (isLoan ? ev.amount : -ev.amount));
             const acts = isLoan
-                ? `<button class="loan-tl-act" onclick="editLoan('${ev.id}')" title="Editar"><span class="material-symbols-outlined">edit</span></button><button class="loan-tl-act loan-tl-act--del" onclick="deleteLoan('${ev.id}')" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>`
-                : `<button class="loan-tl-act loan-tl-act--del" onclick="deleteDevolution('${ev.loanId}','${ev.devId}')" title="Eliminar devolución"><span class="material-symbols-outlined">close</span></button>`;
+                ? `<button class="loan-tl-act" onclick="editLoan(${jsArg(ev.id)})" title="Editar"><span class="material-symbols-outlined">edit</span></button><button class="loan-tl-act loan-tl-act--del" onclick="deleteLoan(${jsArg(ev.id)})" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>`
+                : `<button class="loan-tl-act loan-tl-act--del" onclick="deleteDevolution(${jsArg(ev.loanId)},${jsArg(ev.devId)})" title="Eliminar devolución"><span class="material-symbols-outlined">close</span></button>`;
             html += `<div class="loan-tl-item${i===events.length-1?' is-last':''}">
                 <div class="loan-tl-dot loan-tl-dot--${isLoan?'in':'out'}"><span class="material-symbols-outlined">${isLoan?'south_west':'check'}</span></div>
                 <div class="loan-tl-content">
@@ -2849,7 +2860,7 @@ function renderLoans() {
                         <span class="loan-tl-label">${isLoan?'Prestado':'Devuelto'}</span>
                         <span class="loan-tl-amt loan-tl-amt--${isLoan?'in':'out'}">${isLoan?'+':'−'}${money(ev.amount)}</span>
                     </div>
-                    <div class="loan-tl-meta">${fmtDate(ev.date)}${ev.desc?' · '+ev.desc:''}</div>
+                    <div class="loan-tl-meta">${fmtDate(ev.date)}${ev.desc?' · '+esc(ev.desc):''}</div>
                     <div class="loan-tl-bottom">
                         <span class="loan-tl-bal">Debe ${money(running)}</span>
                         <span class="loan-tl-actions">${acts}</span>
@@ -2888,7 +2899,7 @@ function renderLendersModal() {
                     ? `<p style="font-size:12px;color:var(--slate-gray);padding:8px 0;">Sin prestadores aún.</p>`
                     : lenders.map((name,i) => `
                         <div style="display:inline-flex;align-items:center;gap:3px;background:var(--canvas-cream);border:1px solid rgba(20,20,19,0.09);border-radius:999px;padding:4px 8px 4px 12px;font-size:12px;font-weight:600;color:var(--ink-black);">
-                            ${name}
+                            ${esc(name)}
                             <button onclick="deleteLender(${i})" style="background:none;border:none;cursor:pointer;color:rgba(20,20,19,0.3);padding:0;margin-left:2px;display:flex;line-height:1;" title="Eliminar">
                                 <span class="material-symbols-outlined" style="font-size:13px;">close</span>
                             </button>
@@ -2946,7 +2957,7 @@ window.openAddDevolution = requireAuth(function(person) {
 
     currentDevLoanId = target.id;
     const info = document.getElementById('devLoanInfo');
-    if (info) info.innerHTML = `<span style="font-weight:400;color:var(--slate-gray);font-size:11px;">Devolución a</span> <strong>${person}</strong> &nbsp;·&nbsp; <span style="color:#dc2626;font-weight:700;">Total pendiente: ${money(remaining)}</span>`;
+    if (info) info.innerHTML = `<span style="font-weight:400;color:var(--slate-gray);font-size:11px;">Devolución a</span> <strong>${esc(person)}</strong> &nbsp;·&nbsp; <span style="color:#dc2626;font-weight:700;">Total pendiente: ${money(remaining)}</span>`;
     document.getElementById('devDate').value   = today();
     document.getElementById('devAmount').value = '';
     document.getElementById('devDesc').value   = '';
