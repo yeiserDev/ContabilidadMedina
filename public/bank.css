@@ -1,0 +1,217 @@
+/* Tema «banca»: azul de la marca para la cabecera, superficies blancas y naranja solo para
+   actuar. Va después de los demás estilos y no cambia estructura: sin este archivo la app
+   vuelve al tema anterior. */
+
+:root {
+    --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Arial, sans-serif;
+    --brand: #1B5FB4;
+    --brand-deep: #0A2A5E;
+    --brand-soft: #E8F0FB;
+    --action: #1B5FB4;
+    --action-down: #154C92;
+
+    --ink-black: #0B2347;
+    --charcoal: #21365A;
+    --granite: #44546E;
+    --graphite: #4B5B75;
+    --slate-gray: #5A6A83;
+    --dust-taupe: #C2CDDC;
+    --canvas-cream: #F1F4F9;
+    --lifted-cream: #F8FAFD;
+    --signal-orange: #D1480A;
+    --light-signal-orange: #F2590C;
+    --link-blue: var(--brand);
+
+    --line-faint: rgba(11, 35, 71, .06);
+    --line: rgba(11, 35, 71, .10);
+    --line-strong: rgba(11, 35, 71, .17);
+    --shadow-flat: 0 1px 2px rgba(11, 35, 71, .05), 0 4px 14px -6px rgba(11, 35, 71, .08);
+    --shadow-raised: 0 2px 4px rgba(11, 35, 71, .05), 0 10px 22px -10px rgba(11, 35, 71, .16);
+    --shadow-float: 0 2px 6px rgba(11, 35, 71, .06), 0 16px 32px -12px rgba(11, 35, 71, .20);
+    --shadow-over: 0 8px 20px rgba(11, 35, 71, .12), 0 40px 80px -20px rgba(11, 35, 71, .34);
+}
+
+[data-theme="dark"] {
+    --brand: #7FB0F5;
+    --brand-soft: #1B3357;
+    --action: #2A6CC2;
+    --action-down: #3A7FD9;
+    --ink-black: #EDF3FC;
+    --charcoal: #D3DEEE;
+    --granite: #B1BFD4;
+    --graphite: #A8B7CD;
+    --slate-gray: #94A5BF;
+    --dust-taupe: #45577A;
+    --canvas-cream: #1A2A45;
+    --lifted-cream: #213454;
+    --white: #121F37;
+    --signal-orange: #FF8A4C;
+    --light-signal-orange: #FFA570;
+    --line-faint: rgba(190, 212, 245, .07);
+    --line: rgba(190, 212, 245, .12);
+    --line-strong: rgba(190, 212, 245, .20);
+}
+html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
+
+/* ---- Botones y campos ---- */
+:is(.mb--green, .mb--blue, #doLoginBtn):not(#viewRecordModal *) { background: var(--action); color: #fff; }
+:is(.mb--green, .mb--blue, #doLoginBtn):not(#viewRecordModal *):is(:hover, :active) { background: var(--action-down); box-shadow: none; transform: none; }
+#loginModal .modal { background: var(--white); border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#loginModal .modal-hd h2 .material-symbols-outlined { color: var(--brand) !important; }
+#loginModal .mi { background: var(--canvas-cream); border-color: transparent; }
+#loginModal .mi:focus { background: var(--white); border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+.tbtn.tbtn--g { background: var(--action); border-color: transparent; color: #fff; box-shadow: none; }
+.tbtn.tbtn--g:hover { background: var(--action-down); }
+.tbtn.tbtn--r { box-shadow: none; }
+.acct-switch button.on, .mbus .mbus-btn, .cc-act.cc-act--main { background: var(--action); color: #fff; }
+.dist-cycle, #distributionDetails { color: var(--brand); font-weight: 600; }
+.mbus-ic, .mbus-lbl { color: var(--brand) !important; }
+[data-theme="dark"] .dep-seg button[aria-checked="true"] { background: #33507F; }
+
+/* ---- Cabecera de escritorio ---- */
+@media (min-width: 769px) {
+    .header, [data-theme="dark"] .header { border: 0; background: linear-gradient(100deg, #1B5FB4, #0D3A7D); box-shadow: 0 14px 30px -16px rgba(11, 35, 71, .5); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .header :is(.brand-name, .brand-accent, .brand-sub, .hdr-btn, .hdr-btn .material-symbols-outlined) { color: #fff; }
+    .header .brand-name * { background: none; -webkit-text-fill-color: currentColor; color: #fff !important; }
+    .toolbar, [data-theme="dark"] .toolbar { background: transparent; }
+    .header .brand-mark { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); }
+    .header .hdr-btn:hover { background: rgba(255, 255, 255, .16); }
+    .header .bal-pill, [data-theme="dark"] .header .bal-pill { background: rgba(255, 255, 255, .14); border-color: transparent; box-shadow: none; }
+    .header .bal-label { color: rgba(255, 255, 255, .82); }
+    .header .bal-val { color: #fff; }
+}
+
+/* ---- Resumen y rubros ---- */
+.sidebar-left {
+    --drawer-surface: #F1F4F9; --drawer-ink: var(--ink-black); --drawer-muted: var(--slate-gray);
+    --drawer-line: var(--line); --drawer-accent: var(--action);
+}
+[data-theme="dark"] .sidebar-left { --drawer-surface: #1A2A45; --drawer-card: #121F37; --drawer-accent: var(--brand); }
+
+/* ---- Depósito ---- */
+#depositModal .modal { --dep-bg: #F1F4F9; --dep-muted: #5A6A83; --dep-green: #1B5FB4; --dep-green-soft: #E8F0FB; }
+[data-theme="dark"] #depositModal .modal { --dep-paper: #1A2A45; --dep-bg: #121F37; --dep-muted: #A8B7CD; --dep-green: #7FB0F5; --dep-green-soft: #1B3357; }
+#depositModal .dep-hero { background: linear-gradient(135deg, #1B5FB4, #0D3A7D); }
+#depositModal .dep-hero::before { display: none; }
+#depositModal .dep-hero-ic { color: #fff; }
+#depositModal :is(.dep-money, .dep-number) { color: #CFE0F7; }
+#depositModal #saveDeposit, #depDone { background: var(--action); }
+#depositModal #saveDeposit.is-empty { background: #A9BAD2; }
+[data-theme="dark"] #depositModal #saveDeposit.is-empty { background: #2B3F62; color: #A8B7CD; }
+
+/* ---- Personal Yei: días del mes ---- */
+.yei-day-heading time, [data-theme="dark"] .yei-day-heading time { background: var(--brand-soft); color: var(--brand); }
+
+@media (max-width: 768px) {
+    /* El detalle de gasto en móvil se queda como estaba (pedido del usuario). */
+    #viewRecordModal {
+        --font-family: Arial, sans-serif;
+        --ink-black: #141413; --charcoal: #262627; --slate-gray: #696969; --granite: #555555; --graphite: #565656;
+        --dust-taupe: #D1CDC7; --canvas-cream: #F3F0EE; --lifted-cream: #FCFBFA; --signal-orange: #CF4500;
+        --light-signal-orange: #F37338; --link-blue: #3860BE;
+        --line-faint: rgba(20, 20, 19, .055); --line: rgba(20, 20, 19, .09); --line-strong: rgba(20, 20, 19, .16);
+        color: var(--ink-black);
+        font-family: var(--font-family);
+    }
+    [data-theme="dark"] #viewRecordModal {
+        --ink-black: #ECEAE6; --charcoal: #DAD7D1; --slate-gray: #9C988E; --granite: #B6B2A8; --graphite: #ADA99F;
+        --dust-taupe: #524E46; --canvas-cream: #2A2825; --lifted-cream: #332F2B; --white: #201E1C;
+        --signal-orange: #F2783C; --light-signal-orange: #FF9C6B; --link-blue: #6E97F2;
+        --line-faint: rgba(255, 255, 255, .055); --line: rgba(255, 255, 255, .09); --line-strong: rgba(255, 255, 255, .17);
+    }
+
+    /* ---- Cabecera azul ---- */
+    body.is-mshell::before {
+        content: '';
+        position: absolute;
+        z-index: 0;
+        inset: 0 0 auto;
+        height: calc(234px + env(safe-area-inset-top));
+        border-radius: 0 0 28px 28px;
+        background: linear-gradient(168deg, #1B5FB4, #0D3A7D 78%);
+        pointer-events: none;
+    }
+    body.is-mshell.card-mode::before { height: calc(112px + env(safe-area-inset-top)); }
+    [data-theme="dark"] body.is-mshell::before { background: linear-gradient(168deg, #174E96, #0C2A59 80%); }
+    body.is-mshell .center { position: relative; z-index: 1; }
+
+    .mshell-hi { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .8); }
+    .mshell-name { font-size: 17px; font-weight: 700; letter-spacing: -.015em; color: #fff; }
+    .mshell-actions .hdr-btn, [data-theme="dark"] .mshell-actions .hdr-btn { border: 0; background: rgba(255, 255, 255, .15); box-shadow: none; color: #fff; }
+    .mshell-actions .hdr-btn .material-symbols-outlined { color: #fff; }
+    .mshell-actions .hdr-btn:active { background: rgba(255, 255, 255, .28); }
+    .acct-mini, [data-theme="dark"] .acct-mini { border: 0; background: rgba(255, 255, 255, .15); box-shadow: none; }
+    .acct-mini button { color: rgba(255, 255, 255, .85); }
+    .acct-mini button.on, .acct-mini button[data-mode="tarjeta"].on { background: #fff; color: #0D3A7D; }
+    .mshell :focus-visible { outline-color: #fff; }
+
+    /* ---- Saldo ---- */
+    .mwallet-credit { border: 0; border-radius: 18px 18px 12px 12px; background: #C4141F; box-shadow: none; font-weight: 600; color: #fff; }
+    .mwallet-credit .mwallet-credit-icon { color: #fff; }
+    .mwallet-credit:active { background: #A50F19; }
+    #mcard {
+        border: 0;
+        border-radius: 20px;
+        color: var(--ink-black);
+        background: var(--white);
+        box-shadow: 0 -1px 0 rgba(255, 255, 255, .5), 0 14px 30px -14px rgba(11, 35, 71, .34);
+    }
+    [data-theme="dark"] #mcard { background: #16294A; box-shadow: 0 14px 30px -14px #000; }
+    #mcard::before { display: none; }
+    #mcard .mcard-brand { color: var(--slate-gray); }
+    #mcard .mcard-brand strong { color: var(--ink-black); }
+    #mcard .bal-label { color: var(--slate-gray); font-weight: 500; }
+    #mcard .bal-val { color: var(--ink-black); font-weight: 700; letter-spacing: -.035em; }
+    #mcard :is(.mcard-ic, .mcard-cycle) { border: 0; background: var(--brand-soft); color: var(--brand); }
+    #mcard .mcard-cycle .material-symbols-outlined { color: inherit; }
+    #mcard :is(.mcard-ic, .mcard-cycle):active { background: #D3E2F7; }
+    [data-theme="dark"] #mcard :is(.mcard-ic, .mcard-cycle):active { background: #274673; }
+    #mcard :is(.mcard-ic, .mcard-cycle):focus-visible { outline-color: var(--brand); }
+    #mcard .bal-val.is-decreasing { animation-name: bankBalance; }
+    @keyframes bankBalance { 0% { transform: translateY(-4px); } 34% { transform: translateY(4px); color: var(--signal-orange); } }
+
+    /* ---- Tarjetas ---- */
+    .charts-section > .chart-card { border-radius: 20px; }
+    .yei-day:not([hidden]) {
+        --yei-halo: rgba(27, 95, 180, .10);
+        border-radius: 20px;
+        font-family: var(--font-family);
+        background: linear-gradient(112deg, #fff 30%, #DCE9FA);
+        box-shadow: var(--shadow-flat);
+    }
+    [data-theme="dark"] .yei-day { --yei-halo: rgba(127, 176, 245, .12); background: linear-gradient(112deg, #121F37 30%, #1D3A66); }
+    .yei-day #yeiMonth, [data-theme="dark"] .yei-day #yeiMonth { background: var(--brand-soft); color: var(--brand); }
+    [data-theme="dark"] .yei-day p { color: var(--slate-gray); }
+    .yei-bar, [data-theme="dark"] .yei-bar { background: var(--line); box-shadow: none; }
+    .yei-month-pill, [data-theme="dark"] .yei-month-pill { background: var(--white); color: var(--ink-black) !important; box-shadow: inset 0 0 0 1px var(--line); }
+    .yei-month-pill #yeiMonthLabel, [data-theme="dark"] .yei-month-pill #yeiMonthLabel { color: var(--brand); }
+    .mdot.is-on::before, .mdot.is-on::after { background: var(--brand); }
+
+    .sidebar-left { background: var(--drawer-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    [data-theme="dark"] .sidebar-left { background: #0D182C; }
+
+    /* ---- Historial ---- */
+    .mhist .day-weekday, #dailyView .day-weekday { background: var(--brand-soft) !important; color: var(--slate-gray) !important; }
+
+    /* ---- Barra inferior ---- */
+    [data-theme="dark"] #bottomNav .bnav-actions { background: rgba(20, 34, 58, .94); border-color: rgba(190, 212, 245, .14); }
+    [data-theme="dark"] #bottomNav .bnav-btn { color: #B1BFD4; }
+    [data-theme="dark"] #bottomNav :is(.bnav-btn.is-selected, .bnav-btn:active) { background: #21406E; color: #fff; }
+    .bnav-goo-barra { background: #E1E9F4; }
+    [data-theme="dark"] .bnav-goo-barra { background: #16253F; }
+    [data-theme="dark"] .bnav-goo-gota { background: #3A5480; }
+    #bottomNav .bnav-label { font-family: var(--font-family); }
+    #bottomNav .bnav-history { border: 0; background: linear-gradient(#FF7A2B, #F2590C); box-shadow: 0 10px 20px -8px rgba(242, 89, 12, .65); }
+
+    /* ---- Movimiento: entra una vez, en orden y sin rebotes ---- */
+    @media (prefers-reduced-motion: no-preference) {
+        body.is-mshell:not(.card-mode) :is(.mshell-top, .mwallet, #chartsSection, .mdots, .yei-day) { animation: bankIn .48s cubic-bezier(.2, .8, .2, 1) backwards; }
+        body.is-mshell:not(.card-mode) .mwallet { animation-delay: .06s; }
+        body.is-mshell:not(.card-mode) :is(#chartsSection, .mdots) { animation-delay: .13s; }
+        body.is-mshell:not(.card-mode) .yei-day { animation-delay: .2s; }
+        /* Espera a que la pantalla de carga se vaya para que la entrada se vea. */
+        body:has(#splash:not(.hide)) :is(.mshell-top, .mwallet, #chartsSection, .mdots, .yei-day) { animation-play-state: paused !important; }
+    }
+    @keyframes bankIn { from { opacity: 0; transform: translateY(12px); } }
+}

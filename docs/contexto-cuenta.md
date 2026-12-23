@@ -44,6 +44,14 @@ viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.j
 - El botón Guardar es negro (claro en modo oscuro), muestra el monto («Guardar S/ 600.00») y se apaga sin monto. Al guardar dibuja un check con «Depósito guardado», el monto late y la hoja se cierra sola; ya no hay banner. Sin monto o fecha, el monto se sacude y el aviso aparece en rojo sobre él.
 - Al abrir (nuevo o editar), un MutationObserver sincroniza frecuencia, fecha, botón y cierra el calendario.
 
+## Tema visual
+
+public/bank.css es el tema azul (el usuario pidió que la app se vea profesional, como la de un banco) y se carga después de los demás estilos: redefine los colores y la letra, y no cambia estructura. Quitar su <link> devuelve el tema crema anterior. Azul para la marca y las acciones, naranja solo para gastar y para abrir el historial, blanco para las superficies. En móvil la cabecera azul es body.is-mshell::before.
+
+Excepción: #viewRecordModal en móvil conserva sus colores y letra anteriores porque el usuario pidió no tocarlo.
+
+La letra es la del sistema. Antes se pedía Sofia Sans con un eje que Google no ofrece (respondía 400), así que nunca cargó y se veía Arial.
+
 ## Icono y pantalla de carga
 
 El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) es azul a pantalla completa en claro y en oscuro: la barra sube, aparece el nombre y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.
