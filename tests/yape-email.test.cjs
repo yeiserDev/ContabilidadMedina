@@ -596,6 +596,39 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal(ledger.expenses.at(-1).category, 'Comida');
     assert.ok(!ledger.categories.includes('Automático'));
     ledger.expenses.length = count;
+    // Atajo de un solo gesto (versión 8): guarda solo si está seguro del rubro; si no, pregunta sin guardar.
+    const oneTap = (text, category) => send({ version: '8', text, image: jpeg.toString('base64'), ...(category ? { category } : {}) });
+    const yapeText = (name, op) => ['¡Yapeaste!  Compartir', 'S/ 11', name, '23 dic. 2026 | 1:42 p.m.', 'CÓDIGO DE SEGURIDAD', '8 5 2',
+        'DATOS DE LA TRANSACCIÓN', 'Nro. de operación', op, 'Nuevo Yapeo', 'Más en Yape Nuevo', 'S/10 DSCTO.'].join('\n');
+    const uploads = uploadCount;
+    const ask = await oneTap(yapeText('Vecina Nue*', '3333331'));
+    assert.equal(ask.status, 200);
+    assert.deepEqual(await ask.json(), { message: '¿Rubro para S/ 11.00 · Vecina Nue?', categories: ['Comida', 'Otros', 'Por clasificar'] });
+    assert.equal(ledger.expenses.length, count);
+    assert.equal(uploadCount, uploads);
+    const chosen = await oneTap(yapeText('Vecina Nue*', '3333331'), 'Comida');
+    assert.equal(chosen.status, 201);
+    assert.deepEqual(await chosen.json(), { message: 'Guardado en Comida: S/ 11.00 · Vecina Nue' });
+    assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
+    const direct = await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'));
+    assert.deepEqual([direct.status, await direct.json()], [201, { message: 'Guardado en Comida: S/ 5.00 · Vecina Nue' }]);
+    assert.equal(ledger.expenses.at(-1).wallet, 'plin');
+    const again = await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json();
+    assert.match(again.message, /ya tiene comprobante/);
+    assert.equal(again.categories, undefined);
+    // Con rubros distintos en sus últimos pagos vuelve a preguntar, y se puede dejar para después.
+    assert.equal((await oneTap(yapeText('Vecina Nue*', '3333332'), 'Otros')).status, 201);
+    assert.ok((await (await oneTap(yapeText('Vecina Nue*', '3333333'))).json()).categories);
+    assert.equal((await oneTap(yapeText('Vecina Nue*', '3333333'), 'Por clasificar')).status, 201);
+    assert.equal(ledger.expenses.at(-1).category, 'Por clasificar');
+    assert.ok((await (await oneTap(yapeText('Vecina Nue*', '3333333'))).json()).categories, 'uno por clasificar vuelve a preguntar');
+    assert.equal((await oneTap(yapeText('Vecina Nue*', '3333333'), 'Comida')).status, 200);
+    assert.equal(ledger.expenses.at(-1).category, 'Comida');
+    assert.equal((await oneTap(yapeText('Vecina Nue*', '3333334'), 'Inventado')).status, 409);
+    const strange = await oneTap('Hola\nesto no es una constancia');
+    assert.equal(strange.status, 400);
+    assert.match((await strange.json()).message, /No reconocí la constancia/);
+    ledger.expenses.length = count;
 
     const proxy = load('app/api/comprobantes/[id]/route.ts', {
         sharp: { default: require('sharp') },
@@ -812,4 +845,21 @@ test('el rubro automático reconoce a la misma persona entre Yape, Plin y BCP', 
     // Un nombre genérico no identifica a nadie.
     const generic = { ...history, wallet: 'bcp', yapeRecipient: undefined, bankRecipient: 'cargo bcp', description: 'Cargo BCP' };
     assert.equal(category({ expenses: [generic] }, { ...base, bank: 'bcp', operationId: '1234567', recipient: 'Cargo BCP' }), 'Por clasificar');
+});
+
+test('el atajo de un solo gesto enlaza bien sus acciones y no trae ninguna clave', () => {
+    const flow = JSON.parse(require('node:child_process').execFileSync('python3', ['-I', '-c',
+        'import json,runpy;print(json.dumps(runpy.run_path("scripts/build-one-tap-shortcut.py",run_name="x")["workflow"]()))'], { encoding: 'utf8' }));
+    const actions = flow.WFWorkflowActions;
+    const seen = new Set();
+    for (const { WFWorkflowActionParameters: parameters } of actions) {
+        const used = [...JSON.stringify(parameters).matchAll(/"OutputUUID": ?"([^"]+)"/g)].map(match => match[1]);
+        assert.ok(used.every(id => seen.has(id)), 'solo usa resultados de acciones anteriores');
+        if (parameters.UUID) seen.add(parameters.UUID);
+    }
+    const question = flow.WFWorkflowImportQuestions[0];
+    assert.equal(actions[question.ActionIndex].WFWorkflowActionParameters.WFTextActionText, 'PEGA_AQUI_LA_CLAVE_DE_GUARDAR_EN_CUENTA');
+    assert.ok(!/cm_yp1\./.test(JSON.stringify(flow)));
+    const depth = actions.map(a => a.WFWorkflowActionParameters.WFControlFlowMode).filter(mode => mode !== undefined);
+    assert.deepEqual(depth, [0, 1, 2, 0, 1, 2]);
 });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isValidDate } from "./cardEmails";
 
-const UNCLASSIFIED = "Por clasificar";
+export const UNCLASSIFIED = "Por clasificar";
 const DEFAULT_CATEGORIES = ["Devolución Dinero Prestado", "Gastos Diarios", "Petróleo Eduardo", "Viático Eduardo"];
 
 type YapePaymentDetails = {
@@ -54,17 +54,18 @@ const genericRecipients = new Set(["transferencia bcp", "cargo bcp", "pago con p
 const shortcutWallets = new Set(["yape", "bcp", "plin"]);
 
 // Último rubro usado con la misma persona o comercio, sea por Yape, BCP o Plin.
+// `mixed` avisa que en sus últimos pagos hubo rubros distintos: no es seguro repetirlo.
 // Plin guarda «Persona Prue» y Yape «Persona Prue*»: se compara sin signos ni tildes.
 function lastCategoryFor(name: string, categories: string[], expenses: Expense[]) {
   const person = normalizedPhrase(name);
   if (!person || genericRecipients.has(person)) return undefined;
-  return expenses.reduce<Expense | undefined>((latest, expense) => {
+  const history = expenses.filter(expense => {
     const known = expense.yapeRecipient ?? expense.bankRecipient ?? expense.description;
-    if (!shortcutWallets.has(expense.wallet ?? "") || !known || normalizedPhrase(known) !== person
-      || expense.category === UNCLASSIFIED || !categories.includes(expense.category)
-      || (latest && latest.date > expense.date)) return latest;
-    return expense;
-  }, undefined)?.category;
+    return shortcutWallets.has(expense.wallet ?? "") && known && normalizedPhrase(known) === person
+      && expense.category !== UNCLASSIFIED && categories.includes(expense.category);
+  }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(-4);
+  const category = history.at(-1)?.category;
+  return category ? { category, mixed: history.some(expense => expense.category !== category) } : undefined;
 }
 
 export function selectableYapeCategories(value: unknown) {
@@ -123,6 +124,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
   let updated = 0;
   let categorized = 0;
   let importedCategory: string | undefined;
+  let needsCategory = false;
   let evidence: "needed" | "attached" | "present" | undefined;
   for (const payment of payments) {
     const name = cleanText(payment.recipient);
@@ -136,7 +138,8 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     const receipts = isBcp ? bcpReceipts : yapeReceipts;
     const idPrefix = bank === "plin" ? "pl_" : isBcp ? "bcp_" : "yp_";
     const receipt = fromEmail ? undefined : payment.evidence;
-    const chosenCategory = !fromEmail && payment.category && importCategories.includes(payment.category) ? payment.category : undefined;
+    const chosenCategory = !fromEmail && payment.category
+      && (payment.category === UNCLASSIFIED || importCategories.includes(payment.category)) ? payment.category : undefined;
     if (!(fromEmail ? payment.emailId : payment.operationId) || !name || !isValidDate(payment.date) || !Number.isSafeInteger(cents)
       || cents <= 0 || cents >= 1e10 || Math.abs(payment.amount - cents / 100) > 1e-7) continue;
 
@@ -154,7 +157,8 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
       if (existing.wallet !== wallet || existing.amount !== payment.amount) continue;
       const addNote = note && !existing.yapeNote && existing.yapeRecipient
         && normalizedRecipient(existing.description ?? "") === existing.yapeRecipient;
-      const manualCategory = existing.category === UNCLASSIFIED ? chosenCategory : undefined;
+      const manualCategory = existing.category === UNCLASSIFIED && chosenCategory !== UNCLASSIFIED ? chosenCategory : undefined;
+      if (!fromEmail && !chosenCategory && existing.category === UNCLASSIFIED) needsCategory = true;
       const hasImage = existing.imageUrls?.length || existing.imageUrl;
       const imageUrl = hasImage ? undefined : receipt?.url;
       if (receipt) evidence = hasImage ? "present" : imageUrl ? "attached" : "needed";
@@ -171,8 +175,10 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     }
 
     const recipient = normalizedRecipient(name);
-    const category = chosenCategory ?? suggestFromNote(note, importCategories, expenses)
-      ?? lastCategoryFor(name, categories, expenses) ?? UNCLASSIFIED;
+    const known = chosenCategory ?? suggestFromNote(note, importCategories, expenses);
+    const last = known ? undefined : lastCategoryFor(name, categories, expenses);
+    const category = known ?? last?.category ?? UNCLASSIFIED;
+    if (!fromEmail && !known && (!last || last.mixed)) needsCategory = true;
     importedCategory = category;
     if (!categories.includes(category)) categories.push(category);
     if (receipt) evidence = receipt.url ? "attached" : "needed";
@@ -190,7 +196,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     imported++;
   }
   return {
-    imported, updated, categorized, ...(importedCategory ? { category: importedCategory } : {}), ...(evidence ? { evidence } : {}),
+    imported, updated, categorized, ...(importedCategory ? { category: importedCategory } : {}), ...(needsCategory ? { needsCategory } : {}), ...(evidence ? { evidence } : {}),
     data: imported || updated ? {
       ...ledger, expenses, categories, yapeEmailReceipts: yapeReceipts,
       ...(Object.keys(bcpReceipts).length ? { bcpShortcutReceipts: bcpReceipts } : {}),

@@ -3,7 +3,7 @@ import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { looksLikeYapeReceipt, ocrShape, readYapeOcr, yapeOcrText } from "@/lib/yapeOcr";
-import { appendYapeExpenses, AUTOMATIC_CATEGORY, selectableYapeCategories } from "@/lib/yapeExpenses";
+import { appendYapeExpenses, AUTOMATIC_CATEGORY, UNCLASSIFIED, selectableYapeCategories } from "@/lib/yapeExpenses";
 import { isPlinShortcutReceipt, parseBcpShortcutReceipt, parsePlinShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
@@ -45,6 +45,9 @@ export async function POST(request: Request) {
   if (!ledgerDatabaseConfigured()) return yapeShortcutReply("Cuenta no está disponible en este momento.", 503);
 
   let receipt;
+  // Versión 8: el atajo de un solo gesto manda texto e imagen, y aquí se decide todo.
+  let oneTap = false;
+  let canAsk = false;
   let image: Buffer | null = null;
   try {
     const chunks: Uint8Array[] = [];
@@ -65,7 +68,13 @@ export async function POST(request: Request) {
     } finally {
       reader.releaseLock();
     }
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    let body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (body?.version === "8") {
+      // Se lee como la rama BCP (versión 7), que ya reconoce Yape, Plin y BCP por su texto.
+      oneTap = true;
+      canAsk = typeof body.category !== "string" || !body.category.trim();
+      body = { version: "7", bcpText: body.text, image: body.image, category: canAsk ? AUTOMATIC_CATEGORY : body.category };
+    }
     if (body?.version === "6" || body?.version === "7") {
       image = decodeYapeImage(body.image);
       if (!image) return yapeShortcutReply("No pude leer la imagen del comprobante. Vuelve a abrir la constancia y reintenta.", 400);
@@ -81,15 +90,17 @@ export async function POST(request: Request) {
         : parseBcpShortcutReceipt(body);
     // Sin nombres ni montos: solo la forma del texto, para diagnosticar en Vercel → Logs.
     if ("error" in receipt) console.warn("yape_shortcut_rejected", {
-      version: String(body?.version ?? ""), branch: yapeViaBcp ? "yape-via-bcp" : body?.version === "7" ? "bcp" : "yape",
+      version: oneTap ? "8" : String(body?.version ?? ""), branch: yapeViaBcp ? "yape-via-bcp" : body?.version === "7" ? "bcp" : "yape",
       reason: receipt.error, ...(ocrText ? { shape: ocrShape(ocrText) } : {}),
     });
   } catch {
     return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }
-  if ("error" in receipt) return yapeShortcutReply(receipt.error, 400);
+  if ("error" in receipt) return yapeShortcutReply(oneTap && receipt.error.startsWith("Abre una constancia BCP")
+    ? "No reconocí la constancia. Ábrela completa e inténtalo de nuevo. Por ahora leo Yape, BCP y Plin de Scotiabank." : receipt.error, 400);
   const { category: requested, ...details } = receipt.payment;
   const transaction = details.bank === "plin" ? "Pago con Plin" : details.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
+  const summary = `S/ ${details.amount.toFixed(2)} · ${details.recipient.replace(/[\s*]+$/, "")}`;
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
@@ -105,10 +116,15 @@ export async function POST(request: Request) {
       const available = selectableYapeCategories(ledger?.categories);
       const automatic = requested === AUTOMATIC_CATEGORY && !available.includes(AUTOMATIC_CATEGORY);
       const payment = requested && !automatic ? { ...details, category: requested } : details;
-      if (requested && !automatic && !available.includes(requested)) {
+      if (requested && !automatic && !available.includes(requested) && !(oneTap && requested === UNCLASSIFIED)) {
         return yapeShortcutReply("Ese rubro ya no está disponible. Vuelve a hacer el doble toque y elige otro.", 409);
       }
       let result = appendYapeExpenses(ledger, [image ? { ...payment, evidence: { url: imageUrl } } : payment]);
+      // Persona nueva o con rubros distintos: se pregunta antes de subir o guardar nada.
+      if (canAsk && result.needsCategory) {
+        return Response.json({ message: `¿Rubro para ${summary}?`, categories: [...available, UNCLASSIFIED] },
+          { headers: { "Cache-Control": "no-store" } });
+      }
       if (image && result.evidence === "needed") {
         const evidenceId = newYapeEvidenceId();
         const name = `${yapeEvidenceFilePrefix(evidenceId)}${payment.date}_${Date.now()}.jpg`;
@@ -128,6 +144,7 @@ export async function POST(request: Request) {
       if (attaching && !write.ok) discardUpload = write.status >= 400 && write.status < 500;
       await write.body?.cancel();
       if (write.ok) {
+        if (oneTap && result.imported) return yapeShortcutReply(`Guardado en ${result.category}: ${summary}`, 201);
         if (attaching) return yapeShortcutReply(result.imported
           ? `${transaction}: gasto guardado en ${result.category} con comprobante.${automatic && result.category === "Por clasificar" ? " Elige su rubro en la app y la próxima vez se repetirá." : ""}` : "Comprobante añadido al gasto en Cuenta.",
         result.imported ? 201 : 200);
