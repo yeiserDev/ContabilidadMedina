@@ -80,7 +80,7 @@ Un banco nuevo o un cambio de diseño se arregla en el servidor, sin firmar otra
 
 Un pago ya registrado responde en qué rubro, fecha y monto está. Si se registró pero ya no está en el historial (se borró en la app), los correos y el atajo anterior no lo reviven; «Guardar gasto» lo avisa y lo vuelve a guardar solo si se elige un rubro (`restore`).
 
-Desde la v2 del archivo, la respuesta trae además `url`: public/guardado.html con los datos tras el # (e=ok|ya|error|duda, m, p, r, d, x), que no viajan a ningún servidor. El atajo la abre con «Mostrar página web»; si no hay `url` muestra `message` como notificación, así que quitarla en la ruta devuelve el aviso anterior sin reinstalar. La M del logo se convierte en el check y su barra dibuja el aro. sw.js ignora esa página para no guardarla como si fuera el inicio de la app.
+Desde la v2 del archivo, si la respuesta trae `url` el atajo la abre: public/guardado.html con los datos tras el # (e=ok|ya|error|duda, m, p, r, d, x), que no viajan a ningún servidor. iOS no deja que esa ventana se cierre sola y al usuario le pesaba cerrarla en cada pago, así que la ruta la manda solo cuando falla (error, o duda en un 5xx); lo guardado y lo repetido van como notificación, que desaparece sola. El atajo la abre con «Mostrar página web»; si no hay `url` muestra `message` como notificación, así que se elige desde la ruta, sin reinstalar. La M del logo se convierte en el check y su barra dibuja el aro. sw.js ignora esa página para no guardarla como si fuera el inicio de la app.
 
 Los .shortcut no pasan por sw.js y next.config.ts los envía como descarga (attachment, nosniff): dentro de la app instalada, el iPhone los guardaba como «Guardar gasto.shortcut.html» y Atajos no los abría.
 

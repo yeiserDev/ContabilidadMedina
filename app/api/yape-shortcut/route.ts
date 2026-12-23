@@ -39,12 +39,6 @@ export async function GET(request: Request) {
   }
 }
 
-// Pantalla animada (public/guardado.html) que abre «Guardar gasto». Los datos van tras el #,
-// que no viaja a ningún servidor. Sin `url` el atajo muestra el mensaje como notificación.
-type Screen = { e: "ok" | "ya" | "error" | "duda"; m?: string; p?: string; r?: string; d?: string; x?: string };
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-const shortDate = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
-
 export async function POST(request: Request) {
   const key = readYapeShortcutKey(request.headers.get("authorization"));
   if (!key) return unauthorized();
@@ -55,9 +49,12 @@ export async function POST(request: Request) {
   let oneTap = false;
   let canAsk = false;
   let image: Buffer | null = null;
-  // Un 5xx no asegura que el gasto se haya quedado sin guardar: la pantalla lo dice así.
-  const reply = (message: string, status = 200, screen: Screen = { e: status >= 500 ? "duda" : "error", x: message }) => oneTap
-    ? Response.json({ message, url: `${new URL("/guardado.html", request.url)}#${new URLSearchParams(screen)}` },
+  // «Guardar gasto» abre `url` a pantalla completa (public/guardado.html) y hay que cerrarla a
+  // mano, así que solo va con los fallos; sin ella muestra una notificación que se va sola.
+  // El motivo viaja tras el #, que no llega a ningún servidor. Un 5xx no asegura que el gasto
+  // se haya quedado sin guardar: la pantalla lo dice así.
+  const reply = (message: string, status = 200) => oneTap && status >= 400
+    ? Response.json({ message, url: `${new URL("/guardado.html", request.url)}#${new URLSearchParams({ e: status >= 500 ? "duda" : "error", x: message })}` },
       { status, headers: { "Cache-Control": "no-store" } })
     : yapeShortcutReply(message, status);
   try {
@@ -113,7 +110,6 @@ export async function POST(request: Request) {
   const transaction = details.bank === "plin" ? "Pago con Plin" : details.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
   const person = details.recipient.replace(/[\s*]+$/, "");
   const summary = `S/ ${details.amount.toFixed(2)} · ${person}`;
-  const origin = `${details.bank === "plin" ? "Plin" : details.bank === "bcp" ? "BCP" : "Yape"} · ${shortDate(details.date)}`;
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
@@ -150,8 +146,7 @@ export async function POST(request: Request) {
       }
       if (!result.data && oneTap && result.duplicate) {
         const { date, category, amount } = result.duplicate;
-        return reply(`Ya estaba en ${category}, ${date.slice(8)}/${date.slice(5, 7)}: S/ ${Number(amount).toFixed(2)} · ${person}`, 200,
-          { e: "ya", m: Number(amount).toFixed(2), p: person, r: category, d: `Búscalo el ${shortDate(date)}` });
+        return reply(`S/ ${Number(amount).toFixed(2)} · ${person}\nYa estaba en ${category}, ${date.slice(8)}/${date.slice(5, 7)}`);
       }
       if (!result.data) return reply(result.evidence === "present"
         ? `${transaction} ya tiene comprobante en Cuenta.` : `${transaction} ya se registró en Cuenta.`);
@@ -165,10 +160,8 @@ export async function POST(request: Request) {
       await write.body?.cancel();
       if (write.ok) {
         if (oneTap) {
-          const saved: Screen = { e: "ok", m: details.amount.toFixed(2), p: person, r: result.category ?? result.duplicate?.category ?? "" };
-          if (result.imported) return reply(`Guardado en ${result.category}: ${summary}`, 201, { ...saved, d: `${origin} · con captura` });
-          return reply(result.categorized ? `Rubro guardado: ${requested}. ${summary}` : `Comprobante añadido: ${summary}`, 200,
-            { ...saved, d: `${origin} · ${result.categorized ? "rubro actualizado" : "captura añadida"}` });
+          if (result.imported) return reply(`✅ ${summary}\nGuardado en ${result.category}`, 201);
+          return reply(`✅ ${summary}\n${result.categorized ? `Rubro actualizado: ${requested}` : "Captura añadida"}`);
         }
         if (attaching) return reply(result.imported
           ? `${transaction}: gasto guardado en ${result.category} con comprobante.${automatic && result.category === "Por clasificar" ? " Elige su rubro en la app y la próxima vez se repetirá." : ""}` : "Comprobante añadido al gasto en Cuenta.",
