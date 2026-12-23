@@ -55,18 +55,25 @@ function validReceipt(amount: number, rawRecipient: string, date: string, rawOpe
   return { payment: { amount, recipient, date, operationId, ...(note ? { note } : {}) } };
 }
 
+// El atajo lee la pantalla entera y junta todas las coincidencias, una por línea.
+// Desde diciembre de 2026 Yape muestra debajo un anuncio («S/10 DSCTO.») que
+// también parece un monto: «11↵10». Vale la primera, la de la constancia.
+function firstLine(value: unknown) {
+  return normalized(value).split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? "";
+}
+
 function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
-  const amountText = normalized(fields.amount).replace(/[ \t]/g, "");
+  const amountText = firstLine(fields.amount).replace(/[ \t]/g, "");
   if (!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(amountText)) {
     return { error: "Escribe el importe en soles con un máximo de dos decimales." };
   }
   const amount = Number(amountText.replace(",", "."));
   if (!(amount > 0)) return { error: "El importe de la constancia debe ser mayor que cero." };
-  const dateText = normalized(fields.date);
+  const dateText = firstLine(fields.date);
   const parsedDate = readDate(dateText);
   if (!parsedDate || parsedDate.match !== dateText) return { error: "Escribe la fecha de la constancia en formato día/mes/año." };
   const note = fields.version === "3" ? "" : cleanYapeNote(normalized(fields.note));
-  const receipt = validReceipt(amount, normalized(fields.recipient), parsedDate.date, normalized(fields.operation), note);
+  const receipt = validReceipt(amount, firstLine(fields.recipient), parsedDate.date, firstLine(fields.operation), note);
   if ((fields.version !== "5" && fields.version !== "6") || "error" in receipt) return receipt;
   if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro antes de guardar el yapeo." };
   return { payment: { ...receipt.payment, category: fields.category } };

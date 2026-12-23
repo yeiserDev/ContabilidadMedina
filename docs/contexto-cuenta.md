@@ -58,6 +58,8 @@ Desde el 20 de diciembre de 2026 el servidor también rescata los yapeos que el 
 
 Si la lectura estricta del monto falla, lib/yapeOcr.ts prueba una más tolerante: decimales separados por espacio («S/ 28 50»), la S leída como «$» y dígitos partidos («2 8.50»). Los decimales en superíndice («28⁵⁰») se convierten en «28.50» antes de normalizar con NFKC, que los volvería «2850». Cada constancia rechazada deja en Vercel → Logs una línea yape_shortcut_rejected con la rama, el motivo y la forma del texto (letras como «a», dígitos como «9»), sin nombres ni montos.
 
+Desde el 23 de diciembre de 2026 Yape muestra debajo de la constancia un anuncio («Más en Yape … S/10 DSCTO.»). La captura lo incluye y la expresión del monto del atajo también lo encuentra, así que el atajo enviaba «11↵10» y el servidor respondía «Escribe el importe en soles…». parseSeparatedFields toma la primera línea del importe, la fecha, el destinatario y la operación (la de la constancia, que está arriba). La nota sí puede tener varias líneas.
+
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
 ## Apple Pay (automatización Transacción)

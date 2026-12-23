@@ -284,7 +284,10 @@ test('a separated amount can be entered without changing the date, recipient or 
     const expected = { amount: 3.5, recipient: input.recipient, date: '2026-12-14', operationId: '00000123' };
     assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt(input), { payment: expected });
     assert.deepEqual(yapeShortcut.parseYapeShortcutReceipt({ ...input, date: '14/12/2026' }), { payment: expected });
-    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: '3\n4' }).error, /importe/);
+    // El anuncio «S/10 DSCTO.» de Yape añade un segundo monto: vale el primero.
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: '11\n10' }).payment.amount, 11);
+    assert.equal(yapeShortcut.parseYapeShortcutReceipt({ ...input, operation: '00000123\n00000999' }).payment.operationId, '00000123');
+    assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: 'once' }).error, /importe/);
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, amount: '0' }).error, /mayor que cero/);
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, date: '31/11/2026' }).error, /fecha/);
     assert.match(yapeShortcut.parseYapeShortcutReceipt({ ...input, operation: '123' }).error, /operación/);
