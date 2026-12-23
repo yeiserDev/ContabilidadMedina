@@ -46,7 +46,7 @@ viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.j
 
 ## Tema visual
 
-public/bank.css es el tema azul (el usuario pidió que la app se vea profesional, como la de un banco) y se carga después de los demás estilos: redefine los colores, la letra y la portada móvil. Azul para la marca y las acciones, naranja solo para gastar y para abrir el historial, blanco para las superficies. En móvil la cabecera azul es body.is-mshell::before y la barra inferior va anclada al borde.
+public/bank.css es el tema azul (el usuario pidió que la app se vea profesional, como la de un banco) y se carga después de los demás estilos: redefine los colores, la letra y la portada móvil. Azul para la marca y las acciones, naranja solo para gastar y para abrir el historial, blanco para las superficies. En móvil la cabecera azul es body.is-mshell::before y .mcap pinta la franja de la hora (Safari desde iOS 26 ignora theme-color y toma el color de un elemento fijo y opaco pegado arriba). La barra inferior es una cápsula flotante de cristal: el usuario probó una anclada al borde y no le gustó. lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro.
 
 La portada móvil va en este orden: la ficha con el saldo y la tarjeta de crédito como fila (card.js escribe la deuda), los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo), Personal Yei y los gráficos.
 

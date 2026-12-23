@@ -520,6 +520,70 @@
         hoja.addEventListener('touchcancel', soltar, { passive: true });
     }
 
+    /* Lente de cristal: aparece bajo el dedo y lo sigue. Se puede apoyar en un
+       botón, deslizar a otro y soltar ahí, como en las barras de iOS; soltar
+       lejos de la barra no hace nada. */
+    function lente(barra) {
+        if (!barra) return;
+        var gota = document.createElement('span');
+        gota.className = 'bnav-lens';
+        gota.setAttribute('aria-hidden', 'true');
+        barra.appendChild(gota);
+        var botones = Array.prototype.slice.call(barra.querySelectorAll('.bnav-btn'));
+        var inicio = null, actual = null, dedo = null, omitir = 0;
+
+        function apuntar(boton) {
+            if (actual) actual.classList.remove('is-aim');
+            actual = boton;
+            barra.classList.toggle('is-held', !!boton);
+            if (!boton) return;
+            boton.classList.add('is-aim');
+            barra.style.setProperty('--lens-x', boton.offsetLeft + 'px');
+            barra.style.setProperty('--lens-w', boton.offsetWidth + 'px');
+        }
+        function soltar() { apuntar(null); inicio = dedo = null; }
+
+        barra.addEventListener('pointerdown', function (e) {
+            var boton = e.target.closest('.bnav-btn');
+            if (!boton || dedo !== null || e.button > 0) return;
+            dedo = e.pointerId;
+            inicio = boton;
+            // La primera vez aparece ya en su sitio, sin venir de otro botón.
+            gota.style.transition = 'none';
+            barra.style.setProperty('--lens-x', boton.offsetLeft + 'px');
+            barra.style.setProperty('--lens-w', boton.offsetWidth + 'px');
+            void gota.offsetWidth;
+            gota.style.transition = '';
+            barra.style.setProperty('--glint', (e.clientX - barra.getBoundingClientRect().left) + 'px');
+            apuntar(boton);
+        });
+        // En window: con ratón el puntero puede soltarse fuera de la barra.
+        window.addEventListener('pointermove', function (e) {
+            if (e.pointerId !== dedo) return;
+            var r = barra.getBoundingClientRect();
+            barra.style.setProperty('--glint', (e.clientX - r.left) + 'px');
+            var fuera = e.clientY < r.top - 44 || e.clientY > r.bottom + 44 || e.clientX < r.left - 20 || e.clientX > r.right + 20;
+            var boton = fuera ? null : botones.reduce(function (cerca, b) {
+                var c = b.getBoundingClientRect(), d = Math.abs(e.clientX - c.left - c.width / 2);
+                return !cerca || d < cerca.d ? { b: b, d: d } : cerca;
+            }, null).b;
+            if (boton !== actual) apuntar(boton);
+        }, { passive: true });
+        window.addEventListener('pointerup', function (e) {
+            if (e.pointerId !== dedo) return;
+            var destino = actual, desde = inicio;
+            soltar();
+            if (destino === desde) return;   // toque normal: lo resuelve el click del navegador
+            omitir = Date.now() + 400;
+            if (destino) destino.click();
+        });
+        window.addEventListener('pointercancel', function (e) { if (e.pointerId === dedo) soltar(); });
+        // Tras deslizar, el click que pueda llegar al botón de partida sobra.
+        barra.addEventListener('click', function (e) {
+            if (e.isTrusted && e.detail !== 0 && Date.now() < omitir) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+    }
+
     // These are actions, not pages: selection follows the open sheet.
     function navigationState() {
         var nav = document.getElementById('bottomNav');
@@ -543,6 +607,7 @@
         }
         nav.addEventListener('pointerdown', animateIcon);
         nav.addEventListener('click', function (event) { if (event.detail === 0) animateIcon(event); });
+        lente(nav.querySelector('.bnav-actions'));
         var targets = { bnavMenu: 'sidebar', bnavDeposit: 'depositModal',
             bnavExpense: 'expenseModal', bnavScan: 'scanModal' };
         Object.keys(targets).forEach(function (id) {

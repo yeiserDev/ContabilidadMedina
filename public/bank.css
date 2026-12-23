@@ -113,7 +113,7 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
 /* ---- Personal Yei: días del mes ---- */
 .yei-day-heading time, [data-theme="dark"] .yei-day-heading time { background: var(--brand-soft); color: var(--brand); }
 
-.mrecent { display: none; }
+.mrecent, .mcap { display: none; }
 
 @media (max-width: 768px) {
     /* El detalle de gasto en móvil se queda como estaba (pedido del usuario). */
@@ -134,17 +134,24 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
     }
 
     /* ---- Cabecera azul ---- */
+    body { --cap: max(6px, env(safe-area-inset-top)); }
+    /* Franja de la hora y la batería. Safari (desde iOS 26) ya no mira theme-color: toma
+       el color de un elemento fijo, opaco y pegado al borde. En la app instalada cubre la
+       zona segura, así la hora sigue legible al desplazar. */
+    .mcap { display: block; position: fixed; z-index: 90; inset: 0 0 auto; height: var(--cap); background-color: #1B5FB4; }
+    [data-theme="dark"] .mcap { background-color: #174E96; }
     body.is-mshell::before {
         content: '';
         position: absolute;
         z-index: 0;
         inset: 0 0 auto;
         height: calc(152px + env(safe-area-inset-top));
-        background: linear-gradient(168deg, #1B5FB4, #0D3A7D 78%);
+        /* El degradado empieza donde acaba la franja de la hora, para que no se note la unión. */
+        background: linear-gradient(#1B5FB4, #0D3A7D) 0 var(--cap) no-repeat #1B5FB4;
         pointer-events: none;
     }
     body.is-mshell.card-mode::before { height: calc(152px + env(safe-area-inset-top)); }
-    [data-theme="dark"] body.is-mshell::before { background: linear-gradient(168deg, #174E96, #0C2A59 80%); }
+    [data-theme="dark"] body.is-mshell::before { background: linear-gradient(#174E96, #0C2A59) 0 var(--cap) no-repeat #174E96; }
     body.is-mshell .center { position: relative; z-index: 1; }
 
     .mshell-hi { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .8); }
@@ -258,15 +265,93 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
     .mhist:not(.is-open) { box-shadow: none; }
     .mhist .day-weekday, #dailyView .day-weekday { background: var(--brand-soft) !important; color: var(--slate-gray) !important; }
 
-    /* ---- Barra inferior: anclada, de borde a borde ---- */
-    #bottomNav { width: 100%; max-width: none; bottom: 0; gap: 4px; padding: 6px 14px calc(6px + env(safe-area-inset-bottom)) 6px; }
-    #bottomNav::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--white); box-shadow: 0 -1px 0 var(--line), 0 -10px 24px -14px rgba(11, 35, 71, .22); }
-    #bottomNav .bnav-actions, [data-theme="dark"] #bottomNav .bnav-actions { padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
-    #bottomNav .bnav-btn, [data-theme="dark"] #bottomNav .bnav-btn { border-radius: 14px; color: var(--granite); }
-    #bottomNav :is(.bnav-btn.is-selected, .bnav-btn:active), [data-theme="dark"] #bottomNav :is(.bnav-btn.is-selected, .bnav-btn:active) { background: var(--brand-soft); color: var(--brand); }
-    #bottomNav .bnav-label { font-family: var(--font-family); font-size: 11px; font-weight: 500; }
-    #bottomNav .bnav-history { width: 50px; border: 0; background: #F2590C; box-shadow: none; }
-    .center { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    /* ---- Barra inferior: cápsula de cristal que flota sobre el contenido ----
+       El cristal va en .bnav-actions; .bnav-lens (mobile-shell.js) es la gota que
+       aparece bajo el dedo y viaja con él de un botón a otro. */
+    #bottomNav {
+        --glass: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .36));
+        --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .8), inset 0 1.5px 1px -.5px #fff, inset 0 -1.5px 1px -.5px rgba(255, 255, 255, .75), inset 0 0 16px rgba(255, 255, 255, .4);
+        --glass-drop: 0 0 0 .5px rgba(11, 35, 71, .13), 0 2px 6px rgba(11, 35, 71, .08), 0 14px 30px -8px rgba(11, 35, 71, .34);
+        --lens: rgba(11, 35, 71, .075);
+        width: calc(100% - 28px);
+        gap: 10px;
+        bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+    }
+    [data-theme="dark"] #bottomNav {
+        --glass: linear-gradient(180deg, rgba(58, 82, 124, .56), rgba(24, 39, 68, .5));
+        --glass-edge: inset 0 0 0 .5px rgba(200, 220, 255, .2), inset 0 1.5px 1px -.5px rgba(214, 229, 255, .5), inset 0 -1.5px 1px -.5px rgba(214, 229, 255, .2);
+        --glass-drop: 0 0 0 .5px rgba(0, 0, 0, .4), 0 14px 32px -8px rgba(0, 0, 0, .7);
+        --lens: rgba(190, 212, 245, .16);
+    }
+    #bottomNav .bnav-actions, [data-theme="dark"] #bottomNav .bnav-actions {
+        position: relative;
+        isolation: isolate;
+        padding: 5px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--glass);
+        backdrop-filter: blur(13px) saturate(200%);
+        -webkit-backdrop-filter: blur(13px) saturate(200%);
+        box-shadow: var(--glass-edge), var(--glass-drop);
+        touch-action: none;
+        transition: transform .32s cubic-bezier(.3, 1.5, .5, 1);
+    }
+    #bottomNav .bnav-actions.is-held { transform: scale(1.025); }
+    /* Reflejo que sigue al dedo dentro del cristal. */
+    #bottomNav .bnav-actions::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: inherit;
+        background: radial-gradient(90px 60px at var(--glint, 50%) 50%, rgba(255, 255, 255, .75), transparent);
+        opacity: 0;
+        transition: opacity .25s ease;
+        pointer-events: none;
+    }
+    #bottomNav .bnav-actions.is-held::after { opacity: 1; }
+    [data-theme="dark"] #bottomNav .bnav-actions.is-held::after { opacity: .16; }
+
+    #bottomNav .bnav-lens {
+        position: absolute;
+        z-index: 0;
+        top: 5px;
+        bottom: 5px;
+        left: 0;
+        width: var(--lens-w, 60px);
+        border-radius: 999px;
+        background: var(--lens);
+        opacity: 0;
+        transform: translateX(var(--lens-x, 0)) scale(.8);
+        transition: transform .36s cubic-bezier(.3, 1.45, .5, 1), opacity .2s ease, box-shadow .2s ease;
+        pointer-events: none;
+    }
+    #bottomNav .is-held .bnav-lens { opacity: 1; transform: translateX(var(--lens-x, 0)) scale(1.1, 1.14); box-shadow: var(--glass-edge), 0 6px 16px -6px rgba(11, 35, 71, .3); }
+    [data-theme="dark"] #bottomNav .is-held .bnav-lens { box-shadow: var(--glass-edge); }
+
+    #bottomNav .bnav-btn, [data-theme="dark"] #bottomNav .bnav-btn { position: relative; z-index: 1; border-radius: 999px; color: var(--ink-black); -webkit-tap-highlight-color: transparent; }
+    #bottomNav :is(.bnav-btn.is-selected, .bnav-btn:active), [data-theme="dark"] #bottomNav :is(.bnav-btn.is-selected, .bnav-btn:active) { background: none; color: var(--ink-black); transform: none; }
+    #bottomNav .bnav-btn.is-aim, [data-theme="dark"] #bottomNav .bnav-btn.is-aim { color: var(--brand); transform: scale(1.06); }
+    #bottomNav .bnav-label { font-family: var(--font-family); font-size: 10.5px; font-weight: 600; }
+
+    #bottomNav .bnav-history {
+        width: 60px;
+        border: 0;
+        background: linear-gradient(180deg, rgba(255, 136, 62, .94), rgba(240, 84, 8, .92));
+        backdrop-filter: blur(13px) saturate(200%);
+        -webkit-backdrop-filter: blur(13px) saturate(200%);
+        box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), inset 0 1.5px 1px -.5px rgba(255, 255, 255, .8), inset 0 -1.5px 1px -.5px rgba(255, 255, 255, .35), 0 12px 26px -8px rgba(240, 84, 8, .6);
+        transition: transform .32s cubic-bezier(.3, 1.5, .5, 1);
+    }
+    #bottomNav .bnav-history:active { transform: scale(1.08); }
+
+    /* Quien pide menos transparencia, o un navegador sin desenfoque, recibe la barra sólida. */
+    @media (prefers-reduced-transparency: reduce) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); } }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); } }
+    @media (prefers-reduced-motion: reduce) {
+        #bottomNav :is(.bnav-actions, .bnav-lens, .bnav-btn, .bnav-history) { transition: none; }
+        #bottomNav :is(.bnav-actions.is-held, .bnav-btn.is-aim, .bnav-history:active) { transform: none; }
+    }
 
     /* ---- Movimiento: entra una vez, en orden y sin rebotes; también al pasar de cuenta a tarjeta ---- */
     @media (prefers-reduced-motion: no-preference) {
