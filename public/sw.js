@@ -1,5 +1,5 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v211';
+const CACHE_NAME = 'contamedina-v212';
 
 // All app shell files to pre-cache on install
 const SHELL = [
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (e) => {
     if (url.origin === self.location.origin &&
         (request.headers.has('Authorization') || url.pathname.startsWith('/api/apple-pay')
         || url.pathname.startsWith('/api/yape-shortcut') || url.pathname.startsWith('/api/comprobantes/yape~')
-        || url.pathname === '/guardado.html')) return;
+        || url.pathname === '/guardado.html' || url.pathname.endsWith('.shortcut'))) return;
 
     // 1. Firebase Realtime DB & Auth — Network only (real-time data must be fresh)
     if (url.hostname.includes('firebaseio.com') ||
@@ -145,7 +145,8 @@ self.addEventListener('fetch', (e) => {
             caches.open(CACHE_NAME).then(async (cache) => {
                 try {
                     const res = await fetch(request, { signal: AbortSignal.timeout(4000) });
-                    if (res && res.ok) cache.put('./index.html', res.clone());
+                    // Solo la página de inicio: una descarga abierta en la app no debe ocupar su lugar.
+                    if (res && res.ok && (url.pathname === '/' || url.pathname === '/index.html')) cache.put('./index.html', res.clone());
                     return res;
                 } catch (err) {
                     return (await cache.match(request)) || (await cache.match('./index.html'))

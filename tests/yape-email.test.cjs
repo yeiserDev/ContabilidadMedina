@@ -734,6 +734,8 @@ test('the service worker leaves private Yape receipts and authenticated GETs out
     for (const request of [
         new Request(`${origin}/api/comprobantes/yape~1~private-photo`),
         new Request(`${origin}/api/comprobantes/yape~2~private-photo`),
+        new Request(`${origin}/Guardar%20gasto.shortcut?v=3`),
+        new Request(`${origin}/guardado.html`),
         new Request(`${origin}/api/comprobantes/any-photo`, { headers: { Authorization: 'Bearer session' } }),
     ]) {
         events.fetch({ request, respondWith: () => assert.fail('Private requests should go directly to the network') });
