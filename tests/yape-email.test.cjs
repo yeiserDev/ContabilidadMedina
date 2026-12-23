@@ -600,6 +600,8 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const oneTap = (text, category) => send({ version: '8', text, image: jpeg.toString('base64'), ...(category ? { category } : {}) });
     const yapeText = (name, op) => ['¡Yapeaste!  Compartir', 'S/ 11', name, '23 dic. 2026 | 1:42 p.m.', 'CÓDIGO DE SEGURIDAD', '8 5 2',
         'DATOS DE LA TRANSACCIÓN', 'Nro. de operación', op, 'Nuevo Yapeo', 'Más en Yape Nuevo', 'S/10 DSCTO.'].join('\n');
+    const json = async response => { const { url, ...body } = await response.json(); return body; };
+    const screen = async response => { const url = new URL((await response.json()).url); assert.equal(url.pathname, '/guardado.html'); return Object.fromEntries(new URLSearchParams(url.hash.slice(1))); };
     const uploads = uploadCount;
     const ask = await oneTap(yapeText('Vecina Nue*', '3333331'));
     assert.equal(ask.status, 200);
@@ -608,12 +610,15 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal(uploadCount, uploads);
     const chosen = await oneTap(yapeText('Vecina Nue*', '3333331'), 'Comida');
     assert.equal(chosen.status, 201);
-    assert.deepEqual(await chosen.json(), { message: 'Guardado en Comida: S/ 11.00 · Vecina Nue' });
+    assert.deepEqual(await screen(chosen.clone()), { e: 'ok', m: '11.00', p: 'Vecina Nue', r: 'Comida', d: 'Yape · 23 dic · con captura' });
+    assert.deepEqual(await json(chosen), { message: 'Guardado en Comida: S/ 11.00 · Vecina Nue' });
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
     const direct = await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'));
-    assert.deepEqual([direct.status, await direct.json()], [201, { message: 'Guardado en Comida: S/ 5.00 · Vecina Nue' }]);
+    assert.deepEqual([direct.status, await json(direct)], [201, { message: 'Guardado en Comida: S/ 5.00 · Vecina Nue' }]);
     assert.equal(ledger.expenses.at(-1).wallet, 'plin');
-    const again = await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json();
+    const repeated = await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'));
+    assert.equal((await screen(repeated.clone())).e, 'ya');
+    const again = await json(repeated);
     const day = ledger.expenses.at(-1).date;
     assert.deepEqual(again, { message: `Ya estaba en Comida, ${day.slice(8)}/${day.slice(5, 7)}: S/ 5.00 · Vecina Nue` });
     // Si el monto se cambió a mano en la app, dice con cuál está guardado.
@@ -636,11 +641,14 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.equal((await oneTap(yapeText('Vecina Nue*', '3333333'), 'Por clasificar')).status, 201);
     assert.equal(ledger.expenses.at(-1).category, 'Por clasificar');
     assert.ok((await (await oneTap(yapeText('Vecina Nue*', '3333333'))).json()).categories, 'uno por clasificar vuelve a preguntar');
-    assert.equal((await oneTap(yapeText('Vecina Nue*', '3333333'), 'Comida')).status, 200);
+    const categorized = await oneTap(yapeText('Vecina Nue*', '3333333'), 'Comida');
+    assert.equal(categorized.status, 200);
+    assert.deepEqual(await screen(categorized), { e: 'ok', m: '11.00', p: 'Vecina Nue', r: 'Comida', d: 'Yape · 23 dic · rubro actualizado' });
     assert.equal(ledger.expenses.at(-1).category, 'Comida');
     assert.equal((await oneTap(yapeText('Vecina Nue*', '3333334'), 'Inventado')).status, 409);
     const strange = await oneTap('Hola\nesto no es una constancia');
     assert.equal(strange.status, 400);
+    assert.equal((await screen(strange.clone())).e, 'error');
     assert.match((await strange.json()).message, /No reconocí la constancia/);
     ledger.expenses.length = count;
 
@@ -875,5 +883,5 @@ test('el atajo de un solo gesto enlaza bien sus acciones y no trae ninguna clave
     assert.equal(actions[question.ActionIndex].WFWorkflowActionParameters.WFTextActionText, 'PEGA_AQUI_LA_CLAVE_DE_GUARDAR_EN_CUENTA');
     assert.ok(!/cm_yp1\./.test(JSON.stringify(flow)));
     const depth = actions.map(a => a.WFWorkflowActionParameters.WFControlFlowMode).filter(mode => mode !== undefined);
-    assert.deepEqual(depth, [0, 1, 2, 0, 1, 2]);
+    assert.deepEqual(depth, [0, 1, 2, 0, 0, 1, 2, 1, 0, 1, 2, 2]);
 });

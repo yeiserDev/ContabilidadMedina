@@ -76,7 +76,8 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(request.url);
     if (url.origin === self.location.origin &&
         (request.headers.has('Authorization') || url.pathname.startsWith('/api/apple-pay')
-        || url.pathname.startsWith('/api/yape-shortcut') || url.pathname.startsWith('/api/comprobantes/yape~'))) return;
+        || url.pathname.startsWith('/api/yape-shortcut') || url.pathname.startsWith('/api/comprobantes/yape~')
+        || url.pathname === '/guardado.html')) return;
 
     // 1. Firebase Realtime DB & Auth — Network only (real-time data must be fresh)
     if (url.hostname.includes('firebaseio.com') ||

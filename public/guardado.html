@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Confirmación animada del atajo «Guardar gasto». Los datos llegan en el fragmento (#), que
-     el navegador no envía a ningún servidor: e=ok|ya|error, m=monto, p=persona, r=rubro,
+     el navegador no envía a ningún servidor: e=ok|ya|error|duda, m=monto, p=persona, r=rubro,
      d=detalle, x=motivo del error. Todo se escribe como texto, nunca como HTML. -->
 <html lang="es">
 <head>
@@ -60,7 +60,7 @@ h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 <script>
 (() => {
   const get = id => document.getElementById(id);
-  const TITLES = { ok: 'Guardado', ya: 'Ya estaba guardado', error: 'No se guardó' };
+  const TITLES = { ok: 'Guardado', ya: 'Ya estaba guardado', error: 'No se guardó', duda: 'No se pudo confirmar' };
   // La M del logo y las figuras en que se convierte: cuatro puntos unidos por un trazo.
   const M = [[270, 716], [270, 436], [474, 612], [700, 406]];
   const CHECK = [[404, 522], [404, 522], [482, 598], [630, 436]];
@@ -101,12 +101,13 @@ h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 
   window.showSaved = data => {
     cancelAnimationFrame(frame);
-    const state = TITLES[data.e] ? data.e : 'error';
+    const kind = Object.hasOwn(TITLES, data.e) ? data.e : 'error';
+    const state = kind === 'duda' ? 'error' : kind;
     const amount = data.m ? Number(data.m) : NaN;
     const fill = (id, value) => { get(id).textContent = value || ''; get(id).hidden = !value; };
     document.body.dataset.state = state;
     document.querySelector('meta[name=theme-color]').content = state === 'error' ? '#A3312A' : '#1B5FB4';
-    fill('title', TITLES[state]);
+    fill('title', TITLES[kind]);
     fill('person', state !== 'error' && data.p);
     fill('rubro', state !== 'error' && data.r);
     fill('detail', data.d);

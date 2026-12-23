@@ -179,6 +179,7 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
         ...existing, category, ...(addNote ? { description: note, yapeNote: note } : {}),
         ...(imageUrl ? { imageUrls: [imageUrl] } : {}),
       };
+      if (duplicate) duplicate.category = category;
       if (manualCategory) categorized++;
       updated++;
       continue;

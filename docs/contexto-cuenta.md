@@ -80,6 +80,8 @@ Un banco nuevo o un cambio de diseño se arregla en el servidor, sin firmar otra
 
 Un pago ya registrado responde en qué rubro, fecha y monto está. Si se registró pero ya no está en el historial (se borró en la app), los correos y el atajo anterior no lo reviven; «Guardar gasto» lo avisa y lo vuelve a guardar solo si se elige un rubro (`restore`).
 
+Desde la v2 del archivo, la respuesta trae además `url`: public/guardado.html con los datos tras el # (e=ok|ya|error|duda, m, p, r, d, x), que no viajan a ningún servidor. El atajo la abre con «Mostrar página web»; si no hay `url` muestra `message` como notificación, así que quitarla en la ruta devuelve el aviso anterior sin reinstalar. La M del logo se convierte en el check y su barra dibuja el aro. sw.js ignora esa página para no guardarla como si fuera el inicio de la app.
+
 Firma: POST de la plantilla sin clave a https://sign.shortcuty.app/api/v1/sign (campo file). El nombre del atajo sale del nombre del archivo. El contenido firmado se comprobó idéntico a la plantilla. Generar una clave nueva en la app desactiva la anterior: para cambiar de atajo, copia la clave del primer cuadro de texto del que ya se usa.
 
 La ventana «Yape en iPhone» va por pasos. `data-state` en `.sc-modal` (loading, none, active, replace, disable, new, error) decide qué bloque `data-show` se ve; lo maneja setupYapeShortcut en public/apple-pay.js. Reemplazar o desactivar la clave pide confirmación, porque deja sin servicio al atajo instalado, y la clave se borra de la página al cerrar.

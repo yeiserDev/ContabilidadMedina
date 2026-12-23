@@ -39,6 +39,12 @@ export async function GET(request: Request) {
   }
 }
 
+// Pantalla animada (public/guardado.html) que abre «Guardar gasto». Los datos van tras el #,
+// que no viaja a ningún servidor. Sin `url` el atajo muestra el mensaje como notificación.
+type Screen = { e: "ok" | "ya" | "error" | "duda"; m?: string; p?: string; r?: string; d?: string; x?: string };
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
+const shortDate = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+
 export async function POST(request: Request) {
   const key = readYapeShortcutKey(request.headers.get("authorization"));
   if (!key) return unauthorized();
@@ -49,6 +55,11 @@ export async function POST(request: Request) {
   let oneTap = false;
   let canAsk = false;
   let image: Buffer | null = null;
+  // Un 5xx no asegura que el gasto se haya quedado sin guardar: la pantalla lo dice así.
+  const reply = (message: string, status = 200, screen: Screen = { e: status >= 500 ? "duda" : "error", x: message }) => oneTap
+    ? Response.json({ message, url: `${new URL("/guardado.html", request.url)}#${new URLSearchParams(screen)}` },
+      { status, headers: { "Cache-Control": "no-store" } })
+    : yapeShortcutReply(message, status);
   try {
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -94,13 +105,15 @@ export async function POST(request: Request) {
       reason: receipt.error, ...(ocrText ? { shape: ocrShape(ocrText) } : {}),
     });
   } catch {
-    return yapeShortcutReply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
+    return reply("No pude leer la constancia. Vuelve a abrirla e inténtalo de nuevo.", 400);
   }
-  if ("error" in receipt) return yapeShortcutReply(oneTap && receipt.error.startsWith("Abre una constancia BCP")
+  if ("error" in receipt) return reply(oneTap && receipt.error.startsWith("Abre una constancia BCP")
     ? "No reconocí la constancia. Ábrela completa e inténtalo de nuevo. Por ahora leo Yape, BCP y Plin de Scotiabank." : receipt.error, 400);
   const { category: requested, ...details } = receipt.payment;
   const transaction = details.bank === "plin" ? "Pago con Plin" : details.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
-  const summary = `S/ ${details.amount.toFixed(2)} · ${details.recipient.replace(/[\s*]+$/, "")}`;
+  const person = details.recipient.replace(/[\s*]+$/, "");
+  const summary = `S/ ${details.amount.toFixed(2)} · ${person}`;
+  const origin = `${details.bank === "plin" ? "Plin" : details.bank === "bcp" ? "BCP" : "Yape"} · ${shortDate(details.date)}`;
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;
   let discardUpload = false;
@@ -117,7 +130,7 @@ export async function POST(request: Request) {
       const automatic = requested === AUTOMATIC_CATEGORY && !available.includes(AUTOMATIC_CATEGORY);
       const payment = requested && !automatic ? { ...details, category: requested, ...(oneTap ? { restore: true } : {}) } : details;
       if (requested && !automatic && !available.includes(requested) && !(oneTap && requested === UNCLASSIFIED)) {
-        return yapeShortcutReply("Ese rubro ya no está disponible. Vuelve a hacer el doble toque y elige otro.", 409);
+        return reply("Ese rubro ya no está disponible. Vuelve a hacer el doble toque y elige otro.", 409);
       }
       let result = appendYapeExpenses(ledger, [image ? { ...payment, evidence: { url: imageUrl } } : payment]);
       // Persona nueva o con rubros distintos: se pregunta antes de subir o guardar nada.
@@ -137,9 +150,10 @@ export async function POST(request: Request) {
       }
       if (!result.data && oneTap && result.duplicate) {
         const { date, category, amount } = result.duplicate;
-        return yapeShortcutReply(`Ya estaba en ${category}, ${date.slice(8)}/${date.slice(5, 7)}: S/ ${Number(amount).toFixed(2)} · ${details.recipient.replace(/[\s*]+$/, "")}`);
+        return reply(`Ya estaba en ${category}, ${date.slice(8)}/${date.slice(5, 7)}: S/ ${Number(amount).toFixed(2)} · ${person}`, 200,
+          { e: "ya", m: Number(amount).toFixed(2), p: person, r: category, d: `Búscalo el ${shortDate(date)}` });
       }
-      if (!result.data) return yapeShortcutReply(result.evidence === "present"
+      if (!result.data) return reply(result.evidence === "present"
         ? `${transaction} ya tiene comprobante en Cuenta.` : `${transaction} ya se registró en Cuenta.`);
       const attaching = result.evidence === "attached";
       // A network failure can mask a committed PUT. Keep the file unless the write was rejected.
@@ -150,23 +164,28 @@ export async function POST(request: Request) {
       if (attaching && !write.ok) discardUpload = write.status >= 400 && write.status < 500;
       await write.body?.cancel();
       if (write.ok) {
-        if (oneTap && result.imported) return yapeShortcutReply(`Guardado en ${result.category}: ${summary}`, 201);
-        if (attaching) return yapeShortcutReply(result.imported
+        if (oneTap) {
+          const saved: Screen = { e: "ok", m: details.amount.toFixed(2), p: person, r: result.category ?? result.duplicate?.category ?? "" };
+          if (result.imported) return reply(`Guardado en ${result.category}: ${summary}`, 201, { ...saved, d: `${origin} · con captura` });
+          return reply(result.categorized ? `Rubro guardado: ${requested}. ${summary}` : `Comprobante añadido: ${summary}`, 200,
+            { ...saved, d: `${origin} · ${result.categorized ? "rubro actualizado" : "captura añadida"}` });
+        }
+        if (attaching) return reply(result.imported
           ? `${transaction}: gasto guardado en ${result.category} con comprobante.${automatic && result.category === "Por clasificar" ? " Elige su rubro en la app y la próxima vez se repetirá." : ""}` : "Comprobante añadido al gasto en Cuenta.",
         result.imported ? 201 : 200);
-        if (result.imported) return yapeShortcutReply(requested
+        if (result.imported) return reply(requested
           ? `Yapeo guardado en ${result.category}.` : "Yapeo guardado en Cuenta.", 201);
-        return yapeShortcutReply(result.categorized
+        return reply(result.categorized
           ? `Rubro guardado: ${requested}.` : "Nota añadida al yapeo de Cuenta.");
       }
       if (write.status !== 412) throw new Error("Unable to save Yape shortcut expense");
     }
   } catch {
-    return yapeShortcutReply(image
+    return reply(image
       ? "No se pudo confirmar el guardado del comprobante. Reintenta con la misma constancia."
       : "No se pudo guardar el yapeo. Reintenta con la misma constancia.", 503);
   } finally {
     if (uploadedId && discardUpload) await deleteImage(uploadedId).catch(() => undefined);
   }
-  return yapeShortcutReply("El historial cambió durante el guardado. Reintenta con la misma constancia.", 503);
+  return reply("El historial cambió durante el guardado. Reintenta con la misma constancia.", 503);
 }

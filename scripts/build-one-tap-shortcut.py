@@ -3,7 +3,8 @@
 El iPhone solo captura, lee el texto y lo envía con la imagen. El servidor
 (app/api/yape-shortcut) reconoce la constancia, elige el rubro y responde un
 mensaje. Si no está seguro del rubro responde además `categories`: el atajo
-muestra esa lista y reenvía con la elección. Un banco nuevo o un cambio de
+muestra esa lista y reenvía con la elección. Si responde `url` abre esa página
+(la confirmación animada); si no, muestra `message` como notificación. Un banco nuevo o un cambio de
 diseño se arregla en el servidor sin volver a firmar.
 """
 
@@ -42,6 +43,21 @@ def workflow():
         return action("notification", WFNotificationActionTitle="Conta Medina", WFNotificationActionSound=False,
                       WFNotificationActionBody=text("", output(name, "Dictionary Value")))
 
+    def confirm(name, response):
+        """Abre la pantalla animada; sin ella (clave inválida, por ejemplo), notifica."""
+        group = action_id(name + "-condition")
+        page = output(name + "-url", "Dictionary Value")
+        return [
+            value(name + "-message", "message", response),
+            value(name + "-url", "url", response),
+            action("conditional", GroupingIdentifier=group, WFControlFlowMode=0, WFCondition=100,
+                   WFInput={"Type": "Variable", "Variable": attachment(page)}),
+            action("showwebpage", WFURL=text("", page), WFEnterSafariReader=False),
+            action("conditional", GroupingIdentifier=group, WFControlFlowMode=1),
+            notify(name + "-message"),
+            action("conditional", GroupingIdentifier=group, WFControlFlowMode=2),
+        ]
+
     return {
         "WFWorkflowName": "Guardar gasto",
         "WFWorkflowClientVersion": "5037.0.17",
@@ -78,18 +94,17 @@ def workflow():
             action("base64encode", "one-tap-image", WFInput=attachment(output("one-tap-jpeg", "Converted Image")),
                    WFEncodeMode="Encode", WFBase64LineBreakMode="None"),
             send("one-tap-response"),
-            value("one-tap-message", "message", "one-tap-response"),
+            value("one-tap-question", "message", "one-tap-response"),
             value("one-tap-categories", "categories", "one-tap-response"),
             action("conditional", GroupingIdentifier=ask_group, WFControlFlowMode=0, WFCondition=100,
                    WFInput={"Type": "Variable", "Variable": attachment(categories)}),
             action("choosefromlist", "one-tap-category", WFInput=attachment(categories),
-                   WFChooseFromListActionPrompt=text("", output("one-tap-message", "Dictionary Value")),
+                   WFChooseFromListActionPrompt=text("", output("one-tap-question", "Dictionary Value")),
                    WFChooseFromListActionSelectMultiple=False),
             send("one-tap-final", category=text("", output("one-tap-category", "Chosen Item"))),
-            value("one-tap-final-message", "message", "one-tap-final"),
-            notify("one-tap-final-message"),
+            *confirm("one-tap-chosen", "one-tap-final"),
             action("conditional", GroupingIdentifier=ask_group, WFControlFlowMode=1),
-            notify("one-tap-message"),
+            *confirm("one-tap-direct", "one-tap-response"),
             action("conditional", GroupingIdentifier=ask_group, WFControlFlowMode=2),
         ],
     }
