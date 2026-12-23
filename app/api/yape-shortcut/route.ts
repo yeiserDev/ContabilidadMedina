@@ -115,14 +115,16 @@ export async function POST(request: Request) {
       if (!matchesStoredKeyHash(ledger?.yapeShortcutKeys?.[key.account], key.hash)) return unauthorized();
       const available = selectableYapeCategories(ledger?.categories);
       const automatic = requested === AUTOMATIC_CATEGORY && !available.includes(AUTOMATIC_CATEGORY);
-      const payment = requested && !automatic ? { ...details, category: requested } : details;
+      const payment = requested && !automatic ? { ...details, category: requested, ...(oneTap ? { restore: true } : {}) } : details;
       if (requested && !automatic && !available.includes(requested) && !(oneTap && requested === UNCLASSIFIED)) {
         return yapeShortcutReply("Ese rubro ya no está disponible. Vuelve a hacer el doble toque y elige otro.", 409);
       }
       let result = appendYapeExpenses(ledger, [image ? { ...payment, evidence: { url: imageUrl } } : payment]);
       // Persona nueva o con rubros distintos: se pregunta antes de subir o guardar nada.
-      if (canAsk && result.needsCategory) {
-        return Response.json({ message: `¿Rubro para ${summary}?`, categories: [...available, UNCLASSIFIED] },
+      if (canAsk && (result.needsCategory || result.removed)) {
+        return Response.json({ message: result.removed
+          ? `Ya lo habías registrado, pero no está en tu historial. Elige un rubro para guardarlo otra vez: ${summary}`
+          : `¿Rubro para ${summary}?`, categories: [...available, UNCLASSIFIED] },
           { headers: { "Cache-Control": "no-store" } });
       }
       if (image && result.evidence === "needed") {
@@ -132,6 +134,10 @@ export async function POST(request: Request) {
         discardUpload = true;
         imageUrl = "/api/comprobantes/" + evidenceId;
         result = appendYapeExpenses(ledger, [{ ...payment, evidence: { url: imageUrl } }]);
+      }
+      if (!result.data && oneTap && result.duplicate) {
+        const { date, category, amount } = result.duplicate;
+        return yapeShortcutReply(`Ya estaba en ${category}, ${date.slice(8)}/${date.slice(5, 7)}: S/ ${Number(amount).toFixed(2)} · ${details.recipient.replace(/[\s*]+$/, "")}`);
       }
       if (!result.data) return yapeShortcutReply(result.evidence === "present"
         ? `${transaction} ya tiene comprobante en Cuenta.` : `${transaction} ya se registró en Cuenta.`);

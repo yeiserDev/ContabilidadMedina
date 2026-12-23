@@ -11,7 +11,10 @@ type YapePaymentDetails = {
   note?: string;
 };
 export type SentYapePayment = YapePaymentDetails & { emailId: string; operationId?: string };
-export type SharedYapePayment = YapePaymentDetails & { operationId: string; category?: string; evidence?: { url?: string }; bank?: "bcp" | "plin" };
+// `restore`: el usuario confirmó volver a guardar un pago que ya no está en el historial.
+export type SharedYapePayment = YapePaymentDetails & {
+  operationId: string; category?: string; evidence?: { url?: string }; bank?: "bcp" | "plin"; restore?: boolean;
+};
 
 type Expense = {
   id: string;
@@ -125,6 +128,8 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
   let categorized = 0;
   let importedCategory: string | undefined;
   let needsCategory = false;
+  let removed = false;
+  let duplicate: Pick<Expense, "date" | "category" | "amount"> | undefined;
   let evidence: "needed" | "attached" | "present" | undefined;
   for (const payment of payments) {
     const name = cleanText(payment.recipient);
@@ -150,10 +155,15 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     if (!fingerprint) continue;
     const id = idPrefix + fingerprint.slice(0, 32);
     const existingIds = hashes.map(hash => idPrefix + hash.slice(0, 32)).filter(candidate => ids.has(candidate));
-    if (hashes.some(hash => receipts[hash]) || existingIds.length) {
+    // Registrado antes pero ya no está en el historial: los correos nunca lo reviven;
+    // el atajo sí puede, si el usuario lo confirma.
+    const gone = !existingIds.length && hashes.some(hash => receipts[hash]);
+    if (gone && !fromEmail) removed = true;
+    if (existingIds.length || (gone && (fromEmail || !payment.restore))) {
       if (existingIds.length !== 1) continue;
       const index = expenses.findIndex(expense => expense.id === existingIds[0]);
       const existing = expenses[index];
+      if (!fromEmail) duplicate = { date: existing.date, category: existing.category, amount: existing.amount };
       if (existing.wallet !== wallet || existing.amount !== payment.amount) continue;
       const addNote = note && !existing.yapeNote && existing.yapeRecipient
         && normalizedRecipient(existing.description ?? "") === existing.yapeRecipient;
@@ -196,7 +206,8 @@ export function appendYapeExpenses(ledger: Ledger, payments: (SentYapePayment | 
     imported++;
   }
   return {
-    imported, updated, categorized, ...(importedCategory ? { category: importedCategory } : {}), ...(needsCategory ? { needsCategory } : {}), ...(evidence ? { evidence } : {}),
+    imported, updated, categorized, ...(importedCategory ? { category: importedCategory } : {}), ...(needsCategory ? { needsCategory } : {}),
+    ...(removed ? { removed } : {}), ...(duplicate ? { duplicate } : {}), ...(evidence ? { evidence } : {}),
     data: imported || updated ? {
       ...ledger, expenses, categories, yapeEmailReceipts: yapeReceipts,
       ...(Object.keys(bcpReceipts).length ? { bcpShortcutReceipts: bcpReceipts } : {}),

@@ -614,8 +614,22 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.deepEqual([direct.status, await direct.json()], [201, { message: 'Guardado en Comida: S/ 5.00 · Vecina Nue' }]);
     assert.equal(ledger.expenses.at(-1).wallet, 'plin');
     const again = await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json();
-    assert.match(again.message, /ya tiene comprobante/);
-    assert.equal(again.categories, undefined);
+    const day = ledger.expenses.at(-1).date;
+    assert.deepEqual(again, { message: `Ya estaba en Comida, ${day.slice(8)}/${day.slice(5, 7)}: S/ 5.00 · Vecina Nue` });
+    // Si el monto se cambió a mano en la app, dice con cuál está guardado.
+    ledger.expenses.at(-1).amount = 6;
+    assert.match((await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json()).message, /^Ya estaba en Comida.*S\/ 6\.00/);
+    // Borrado en la app: pregunta y, si se confirma con un rubro, lo vuelve a guardar una sola vez.
+    ledger.expenses.pop();
+    const before = [ledger.expenses.length, uploadCount];
+    const gone = await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json();
+    assert.match(gone.message, /no está en tu historial/);
+    assert.ok(gone.categories.includes('Comida'));
+    assert.deepEqual([ledger.expenses.length, uploadCount], before);
+    for (const status of [201, 200]) {
+        assert.equal((await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'), 'Comida')).status, status);
+        assert.equal(ledger.expenses.length, before[0] + 1);
+    }
     // Con rubros distintos en sus últimos pagos vuelve a preguntar, y se puede dejar para después.
     assert.equal((await oneTap(yapeText('Vecina Nue*', '3333332'), 'Otros')).status, 201);
     assert.ok((await (await oneTap(yapeText('Vecina Nue*', '3333333'))).json()).categories);

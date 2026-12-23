@@ -78,6 +78,8 @@ Desde el 23 de diciembre de 2026 el atajo recomendado es public/Guardar gasto.sh
 
 Un banco nuevo o un cambio de diseño se arregla en el servidor, sin firmar otra vez. A diferencia del atajo anterior no pide a mano un dato que no se pudo leer: responde el motivo. El anterior sigue publicado y funcionando.
 
+Un pago ya registrado responde en qué rubro, fecha y monto está. Si se registró pero ya no está en el historial (se borró en la app), los correos y el atajo anterior no lo reviven; «Guardar gasto» lo avisa y lo vuelve a guardar solo si se elige un rubro (`restore`).
+
 Firma: POST de la plantilla sin clave a https://sign.shortcuty.app/api/v1/sign (campo file). El nombre del atajo sale del nombre del archivo. El contenido firmado se comprobó idéntico a la plantilla. Generar una clave nueva en la app desactiva la anterior: para cambiar de atajo, copia la clave del primer cuadro de texto del que ya se usa.
 
 La ventana «Yape en iPhone» va por pasos. `data-state` en `.sc-modal` (loading, none, active, replace, disable, new, error) decide qué bloque `data-show` se ve; lo maneja setupYapeShortcut en public/apple-pay.js. Reemplazar o desactivar la clave pide confirmación, porque deja sin servicio al atajo instalado, y la clave se borra de la página al cerrar.
