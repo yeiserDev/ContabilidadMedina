@@ -5,7 +5,7 @@ const CACHE_NAME = 'contamedina-v211';
 const SHELL = [
     './',
     './index.html',
-    './styles.css?v=152',
+    './styles.css?v=153',
     './receipt-scan.css?v=4',
     './distribution.css?v=4',
     './balance-gauge.css?v=6',
@@ -20,7 +20,7 @@ const SHELL = [
     './yei-preocupado.webp',
     './yei-descanso.webp',
     './payments.js?v=5',
-    './apple-pay.js?v=2',
+    './apple-pay.js?v=3',
     './distribution.js?v=5',
     './balance-gauge.js?v=6',
     './record-detail.js?v=2',

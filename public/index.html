@@ -35,7 +35,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=152">
+    <link rel="stylesheet" href="styles.css?v=153">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -789,29 +789,76 @@
     </div>
 
     <div class="modal-bg" id="yapeShortcutModal">
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="yapeShortcutTitle">
+        <div class="modal sc-modal" role="dialog" aria-modal="true" aria-labelledby="yapeShortcutTitle" data-state="loading">
             <div class="modal-hd">
-                <h2 id="yapeShortcutTitle">Yape en iPhone</h2>
+                <div>
+                    <h2 id="yapeShortcutTitle">Yape en iPhone</h2>
+                    <p class="sc-sub">Doble toque y tu gasto queda guardado con su captura.</p>
+                </div>
                 <button type="button" class="modal-x" data-close="yapeShortcutModal" aria-label="Cerrar">
                     <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div class="modal-bd">
-                <p>Guarda yapeos, movimientos BCP y pagos con Plin de Scotiabank con su comprobante. Pone el rubro solo y te pregunta únicamente si no conoce a la persona o si le has puesto rubros distintos.</p>
-                <a class="mb mb--green" href="/Guardar%20gasto.shortcut?v=1" download>Descargar Guardar gasto</a>
-                <p>Al agregarlo pega tu clave. Si ya usas el atajo anterior, cópiala de su primer cuadro de texto: generar otra clave aquí desactiva la que tienes.</p>
-                <div id="yapeShortcutKeyPanel" hidden>
-                    <label>Clave del atajo<input type="text" id="yapeShortcutKey" class="mi" readonly autocomplete="off" spellcheck="false"></label>
-                    <button type="button" class="mb mb--ghost" id="yapeShortcutCopy">Copiar clave</button>
-                </div>
-                <p id="yapeShortcutStatus" role="status" aria-live="polite"></p>
-                <p>En el iPhone, ve a <strong>Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble</strong> y elige <strong>Guardar gasto</strong>.</p>
-                <p>Con la constancia en pantalla, toca dos veces la parte de atrás del iPhone. También puedes ejecutar el atajo desde <strong>Compartir</strong> en la constancia.</p>
-                <p><a href="/Guardar%20en%20Cuenta%20con%20comprobante.shortcut?v=5" download>Descargar el atajo anterior</a>, que pide el rubro siempre.</p>
-            </div>
-            <div class="modal-ft">
-                <button type="button" class="mb mb--ghost" id="yapeShortcutDisable" hidden>Desactivar</button>
-                <button type="button" class="mb mb--green" id="yapeShortcutGenerate" disabled>Generar clave</button>
+                <!-- data-show: estados de .sc-modal en los que se ve cada bloque (apple-pay.js) -->
+                <ol class="sc-steps">
+                    <li class="sc-step">
+                        <span class="sc-num" aria-hidden="true">1</span>
+                        <div class="sc-body">
+                            <div class="sc-head"><h3>Tu clave</h3><span class="sc-chip" id="yapeShortcutStatus" role="status" aria-live="polite">Comprobando…</span></div>
+                            <div class="sc-skel" data-show="loading" aria-hidden="true"></div>
+                            <div data-show="none">
+                                <p>Conecta tu iPhone con tu cuenta. La creas una sola vez.</p>
+                                <button type="button" class="mb mb--green sc-btn" id="yapeShortcutGenerate">Crear mi clave</button>
+                            </div>
+                            <div data-show="active">
+                                <p>Ya tienes una. Por seguridad no se vuelve a mostrar, pero puedes copiarla de tu atajo actual: ábrelo para editarlo y copia el <strong>primer cuadro de texto</strong>.</p>
+                                <a class="mb mb--green sc-btn" href="shortcuts://">Abrir Atajos</a>
+                                <div class="sc-links">
+                                    <button type="button" class="sc-link" data-ask="replace">Crear otra clave</button>
+                                    <button type="button" class="sc-link sc-link--red" data-ask="disable">Desactivar</button>
+                                </div>
+                            </div>
+                            <div class="sc-warn" data-show="replace disable">
+                                <p id="yapeShortcutAsk"></p>
+                                <div class="sc-row">
+                                    <button type="button" class="mb mb--ghost" id="yapeShortcutCancel">Cancelar</button>
+                                    <button type="button" class="mb mb--red" id="yapeShortcutConfirm"></button>
+                                </div>
+                            </div>
+                            <div data-show="new">
+                                <input type="text" class="sc-key" id="yapeShortcutKey" aria-label="Clave del atajo" readonly autocomplete="off" spellcheck="false">
+                                <button type="button" class="mb mb--green sc-btn" id="yapeShortcutCopy">Copiar clave</button>
+                                <p class="sc-note">Cópiala ahora: al cerrar esta ventana ya no se podrá ver.</p>
+                            </div>
+                            <div data-show="error">
+                                <p id="yapeShortcutError"></p>
+                                <button type="button" class="mb mb--ghost sc-btn" id="yapeShortcutRetry">Reintentar</button>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="sc-step">
+                        <span class="sc-num" aria-hidden="true">2</span>
+                        <div class="sc-body">
+                            <div class="sc-head"><h3>Agrega el atajo</h3></div>
+                            <p>Ábrelo en Atajos y pega la clave cuando te la pida.</p>
+                            <a class="mb mb--ghost sc-btn" id="yapeShortcutDownload" href="/Guardar%20gasto.shortcut?v=1" download>Descargar «Guardar gasto»</a>
+                        </div>
+                    </li>
+                    <li class="sc-step">
+                        <span class="sc-num" aria-hidden="true">3</span>
+                        <div class="sc-body">
+                            <div class="sc-head"><h3>Actívalo con doble toque</h3></div>
+                            <p class="sc-path"><span>Configuración</span><span>Accesibilidad</span><span>Tocar</span><span>Toque posterior</span><span>Toque doble</span><b>Guardar gasto</b></p>
+                        </div>
+                    </li>
+                </ol>
+                <details class="sc-more">
+                    <summary>Cómo se usa</summary>
+                    <p>Con la constancia de Yape, BCP o Plin en pantalla, toca dos veces la parte de atrás del iPhone. También funciona desde <strong>Compartir</strong>.</p>
+                    <p>El rubro se pone solo. Te pregunta si la persona es nueva o si le has puesto rubros distintos.</p>
+                    <p>¿Prefieres elegir siempre el rubro? <a href="/Guardar%20en%20Cuenta%20con%20comprobante.shortcut?v=5" download>Descarga el atajo anterior</a>.</p>
+                </details>
             </div>
         </div>
     </div>
@@ -1165,7 +1212,7 @@
     <script src="escenas.js?v=73"></script>
     <script src="app.js?v=151"></script>
     <script src="payments.js?v=5"></script>
-    <script src="apple-pay.js?v=2"></script>
+    <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
     <script src="balance-gauge.js?v=6"></script>
     <script src="record-detail.js?v=2"></script>

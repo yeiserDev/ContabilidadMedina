@@ -18,7 +18,7 @@
             if (!user) return;
             busy = true;
             generate.disabled = disable.disabled = true;
-            status.textContent = 'Conectando con Firebase…';
+            status.textContent = 'Comprobando tu clave…';
             keyPanel.hidden = true;
             key.value = '';
             try {
@@ -79,5 +79,86 @@
     }
 
     setupKeyDialog('applePay', 'openApplePay', '/api/apple-pay/key', 'Apple Pay');
-    setupKeyDialog('yapeShortcut', 'openYapeShortcut', '/api/yape-shortcut/key', 'Guardar en Cuenta');
+
+    // Yape en iPhone: la ventana va por pasos y el estado de la clave decide qué
+    // bloque se ve (loading, none, active, replace, disable, new, error).
+    function setupYapeShortcut() {
+        const modal = get('yapeShortcutModal');
+        const box = modal.querySelector('.sc-modal');
+        const key = get('yapeShortcutKey');
+        const copy = get('yapeShortcutCopy');
+        const CHIPS = { loading: 'Comprobando…', none: 'Sin clave', active: 'Activa', replace: 'Activa', disable: 'Activa', new: 'Clave nueva', error: 'Sin conexión' };
+        const ASK = {
+            replace: ['El atajo que usas ahora dejará de guardar gastos hasta que le pegues la clave nueva.', 'Crear otra', 'POST'],
+            disable: ['Tu iPhone dejará de guardar gastos hasta que crees otra clave.', 'Desactivar', 'DELETE'],
+        };
+        let request = 0;
+
+        function show(state) {
+            box.dataset.state = state;
+            get('yapeShortcutStatus').textContent = CHIPS[state];
+            if (state !== 'new') key.value = '';
+            if (ASK[state]) [get('yapeShortcutAsk').textContent, get('yapeShortcutConfirm').textContent] = ASK[state];
+        }
+
+        async function manageKey(method) {
+            const user = currentUser;
+            if (!user) return;
+            const id = ++request;
+            show('loading');
+            try {
+                const token = await user.getIdToken();
+                const response = await fetch('/api/yape-shortcut/key', {
+                    method, cache: 'no-store', headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || data.message);
+                if (id !== request || user !== currentUser) return;
+                show(data.key ? 'new' : data.enabled ? 'active' : 'none');
+                if (data.key) {
+                    key.value = data.key;
+                    copy.textContent = 'Copiar clave';
+                }
+            } catch (error) {
+                if (id !== request) return;
+                show('error');
+                get('yapeShortcutError').textContent = error instanceof TypeError || !error.message
+                    ? 'No se pudo conectar. Revisa tu internet.' : error.message;
+            }
+        }
+
+        get('openYapeShortcut').addEventListener('click', () => {
+            get('sidebarOverlay').click();
+            if (!currentUser) {
+                if (auth) openM('loginModal');
+                else toast('Inicia sesión para configurar el atajo.', 'err');
+                return;
+            }
+            openM(modal.id);
+            manageKey('GET');
+        });
+        get('yapeShortcutGenerate').addEventListener('click', () => manageKey('POST'));
+        get('yapeShortcutRetry').addEventListener('click', () => manageKey('GET'));
+        get('yapeShortcutCancel').addEventListener('click', () => show('active'));
+        get('yapeShortcutConfirm').addEventListener('click', () => manageKey(ASK[box.dataset.state][2]));
+        box.querySelectorAll('[data-ask]').forEach(button => button.addEventListener('click', () => show(button.dataset.ask)));
+        copy.addEventListener('click', async () => {
+            if (!key.value) return;
+            try {
+                await navigator.clipboard.writeText(key.value);
+                copy.textContent = 'Copiada ✓';
+            } catch {
+                key.focus();
+                key.select();
+                copy.textContent = 'Mantén presionada la clave para copiarla';
+            }
+        });
+        // La clave no queda en la página al cerrar la ventana.
+        new MutationObserver(() => {
+            if (modal.classList.contains('active')) return;
+            request++;
+            key.value = '';
+        }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
+    setupYapeShortcut();
 })();

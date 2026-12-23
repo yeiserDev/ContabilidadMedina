@@ -10382,9 +10382,58 @@ body.modal-open { overflow: hidden; }
 .vr-pay .vr-pay-ic svg > rect:first-of-type { fill: rgba(255,255,255,.22); }
 }
 
-/* Instrucciones del atajo del iPhone: párrafos con aire y el botón en su línea. */
-#yapeShortcutModal .modal-bd { display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.45; }
-#yapeShortcutModal .modal-bd > p { margin: 0; }
-#yapeShortcutModal .modal-bd > p:empty { display: none; }
-#yapeShortcutModal .modal-bd > a.mb { display: flex; justify-content: center; text-align: center; text-decoration: none; }
-#yapeShortcutModal .modal-bd p a { color: inherit; }
+/* ---- Yape en iPhone: configuración por pasos ----
+   .sc-modal[data-state] viene de apple-pay.js; [data-show] dice en qué estados
+   se ve cada bloque. */
+.sc-modal { max-width: 440px; }
+.sc-modal .modal-hd { align-items: flex-start; }
+.sc-modal .sc-sub { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--slate-gray); }
+.sc-modal [data-show] { display: none; }
+.sc-modal[data-state="loading"] [data-show~="loading"],
+.sc-modal[data-state="none"] [data-show~="none"],
+.sc-modal[data-state="active"] [data-show~="active"],
+.sc-modal[data-state="replace"] [data-show~="replace"],
+.sc-modal[data-state="disable"] [data-show~="disable"],
+.sc-modal[data-state="new"] [data-show~="new"],
+.sc-modal[data-state="error"] [data-show~="error"] { display: block; animation: scIn 0.25s ease both; }
+@keyframes scIn { from { opacity: 0; transform: translateY(4px); } }
+.sc-steps { list-style: none; margin: 0; padding: 0; }
+.sc-step { position: relative; display: flex; gap: 14px; padding-bottom: 22px; }
+.sc-step:not(:last-child)::before { content: ''; position: absolute; left: 13.5px; top: 34px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.sc-num { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--canvas-cream); color: var(--ink-black); font-size: 14px; font-weight: 700; }
+.sc-body { flex: 1; min-width: 0; }
+.sc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.sc-modal h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-black); }
+.sc-modal .sc-body p, .sc-more p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--granite); }
+.sc-body p strong, .sc-more p strong { color: var(--ink-black); }
+.sc-chip { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--canvas-cream); color: var(--granite); }
+.sc-modal:is([data-state="active"], [data-state="replace"], [data-state="disable"], [data-state="new"]) .sc-chip { background: rgba(22, 163, 74, 0.13); color: #15803D; }
+.sc-modal[data-state="error"] .sc-chip { background: rgba(220, 38, 38, 0.11); color: #B91C1C; }
+[data-theme="dark"] .sc-modal:is([data-state="active"], [data-state="replace"], [data-state="disable"], [data-state="new"]) .sc-chip { color: #4ADE80; }
+[data-theme="dark"] .sc-modal[data-state="error"] .sc-chip { color: #FCA5A5; }
+.sc-modal .sc-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 12px; text-align: center; text-decoration: none; }
+.sc-modal a.mb--ghost.sc-btn { color: var(--ink-black); }
+.sc-links { display: flex; justify-content: space-between; margin-top: 4px; }
+.sc-link { min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--granite); cursor: pointer; }
+.sc-link--red { color: #B91C1C; }
+[data-theme="dark"] .sc-link--red { color: #FCA5A5; }
+.sc-warn { margin-top: 8px; padding: 12px; border-radius: 14px; background: rgba(220, 38, 38, 0.07); }
+.sc-modal .sc-warn p { margin: 0; color: var(--ink-black); }
+.sc-row { display: flex; gap: 10px; margin-top: 12px; }
+.sc-row .mb { flex: 1; min-height: 44px; justify-content: center; }
+.sc-key { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--canvas-cream); color: var(--ink-black); font: 500 16px/1.3 ui-monospace, Menlo, monospace; text-overflow: ellipsis; }
+.sc-modal .sc-body .sc-note { font-size: 13px; margin-top: 8px; }
+.sc-skel { height: 46px; margin-top: 10px; border-radius: 12px; background: var(--canvas-cream); }
+.sc-modal[data-state="loading"] .sc-skel { animation: scPulse 1.1s ease-in-out infinite alternate; }
+@keyframes scPulse { from { opacity: 1; } to { opacity: 0.45; } }
+.sc-modal .sc-path { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; }
+.sc-path span::after { content: '›'; margin: 0 6px; color: var(--slate-gray); }
+.sc-path b { color: var(--ink-black); }
+.sc-more { border-top: 1px solid var(--line); }
+.sc-more summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--ink-black); cursor: pointer; list-style: none; }
+.sc-more summary::-webkit-details-marker { display: none; }
+.sc-more summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--slate-gray); }
+.sc-more[open] summary::after { content: '–'; }
+.sc-more p { margin: 0 0 8px; }
+.sc-more a { color: inherit; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .sc-modal [data-show], .sc-modal .sc-skel { animation: none !important; } }

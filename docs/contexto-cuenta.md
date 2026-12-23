@@ -80,6 +80,8 @@ Un banco nuevo o un cambio de diseño se arregla en el servidor, sin firmar otra
 
 Firma: POST de la plantilla sin clave a https://sign.shortcuty.app/api/v1/sign (campo file). El nombre del atajo sale del nombre del archivo. El contenido firmado se comprobó idéntico a la plantilla. Generar una clave nueva en la app desactiva la anterior: para cambiar de atajo, copia la clave del primer cuadro de texto del que ya se usa.
 
+La ventana «Yape en iPhone» va por pasos. `data-state` en `.sc-modal` (loading, none, active, replace, disable, new, error) decide qué bloque `data-show` se ve; lo maneja setupYapeShortcut en public/apple-pay.js. Reemplazar o desactivar la clave pide confirmación, porque deja sin servicio al atajo instalado, y la clave se borra de la página al cerrar.
+
 ## Apple Pay (automatización Transacción)
 
 El atajo de Wallet envía amount, merchant, currency y occurredAt a /api/apple-pay (lib/applePay.ts). El aviso «Se realizó el atajo» de iOS aparece aunque el servidor rechace el pago, porque el atajo no muestra la respuesta. Desde el 17 de diciembre de 2026 el servidor acepta los formatos de importe del iPhone (S/ 2.50, S/2.50, S/. 2.50, PEN 2.50, 2.50 PEN, 2,50) y variantes de fecha ISO; si la fecha falta o no se entiende usa la hora del servidor. Sigue rechazando dólares, negativos y más de dos decimales. Cada rechazo deja en Vercel → Logs una línea apple_pay_rejected con el motivo, sin clave ni datos del pago. El pago se identifica por hora, importe y comercio, así que dos compras distintas en el mismo comercio se guardan por separado.
