@@ -35,7 +35,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=151">
+    <link rel="stylesheet" href="styles.css?v=152">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -797,15 +797,17 @@
                 </button>
             </div>
             <div class="modal-bd">
-                <p>Guarda yapeos, transferencias y cargos BCP con su rubro y comprobante. Usa tu clave de Yape al agregar el atajo.</p>
-                <a class="mb mb--ghost" href="/Guardar%20en%20Cuenta%20con%20comprobante.shortcut?v=5" download>Descargar Guardar en Cuenta con comprobante</a>
+                <p>Guarda yapeos, movimientos BCP y pagos con Plin de Scotiabank con su comprobante. Pone el rubro solo y te pregunta únicamente si no conoce a la persona o si le has puesto rubros distintos.</p>
+                <a class="mb mb--green" href="/Guardar%20gasto.shortcut?v=1" download>Descargar Guardar gasto</a>
+                <p>Al agregarlo pega tu clave. Si ya usas el atajo anterior, cópiala de su primer cuadro de texto: generar otra clave aquí desactiva la que tienes.</p>
                 <div id="yapeShortcutKeyPanel" hidden>
                     <label>Clave del atajo<input type="text" id="yapeShortcutKey" class="mi" readonly autocomplete="off" spellcheck="false"></label>
                     <button type="button" class="mb mb--ghost" id="yapeShortcutCopy">Copiar clave</button>
                 </div>
                 <p id="yapeShortcutStatus" role="status" aria-live="polite"></p>
-                <p>En el iPhone, ve a <strong>Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble</strong> y elige <strong>Guardar en Cuenta con comprobante</strong>.</p>
-                <p>Con la constancia de Yape o BCP en pantalla, toca dos veces la parte de atrás del iPhone y elige el rubro. También puedes ejecutar el atajo desde <strong>Compartir</strong> en la constancia.</p>
+                <p>En el iPhone, ve a <strong>Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble</strong> y elige <strong>Guardar gasto</strong>.</p>
+                <p>Con la constancia en pantalla, toca dos veces la parte de atrás del iPhone. También puedes ejecutar el atajo desde <strong>Compartir</strong> en la constancia.</p>
+                <p><a href="/Guardar%20en%20Cuenta%20con%20comprobante.shortcut?v=5" download>Descargar el atajo anterior</a>, que pide el rubro siempre.</p>
             </div>
             <div class="modal-ft">
                 <button type="button" class="mb mb--ghost" id="yapeShortcutDisable" hidden>Desactivar</button>

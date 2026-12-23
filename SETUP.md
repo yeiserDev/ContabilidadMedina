@@ -127,11 +127,11 @@ guardados anteriormente y los correos de abonos quedan fuera de la importación.
 ## 7. Guardar un yapeo con el toque posterior del iPhone
 
 1. En Conta Medina, inicia sesión. En **Rubros → Privacidad → Yape en iPhone**, genera una clave si todavía no tienes una.
-2. Descarga **Guardar en Cuenta con comprobante**, ábrelo en Atajos y pega tu clave de Yape al agregarlo.
-3. Ve a **Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble** y elige **Guardar en Cuenta con comprobante**.
-4. Con **¡Yapeaste!** en pantalla, toca dos veces la parte posterior del iPhone y elige el rubro. Si iOS lo solicita, permite la conexión a Conta Medina.
+2. Descarga **Guardar gasto**, ábrelo en Atajos y pega tu clave de Yape al agregarlo.
+3. Ve a **Configuración → Accesibilidad → Tocar → Toque posterior → Toque doble** y elige **Guardar gasto**.
+4. Con la constancia en pantalla, toca dos veces la parte posterior del iPhone. Solo pide el rubro si la persona es nueva o tuvo rubros distintos. Si iOS lo solicita, permite la conexión a Conta Medina.
 
-El atajo lee la captura en el iPhone y muestra los rubros actuales de Cuenta. También se puede abrir desde **Compartir** en la constancia. Si hay una nota, Cuenta la usa como descripción. El número de operación evita duplicados. Puedes usar el atajo sobre una constancia ya registrada para asignarle un rubro si aún figura **Por clasificar**. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
+El atajo anterior, **Guardar en Cuenta con comprobante**, sigue disponible y pide el rubro siempre: lee la captura en el iPhone y muestra los rubros actuales de Cuenta. También se puede abrir desde **Compartir** en la constancia. Si hay una nota, Cuenta la usa como descripción. El número de operación evita duplicados. Puedes usar el atajo sobre una constancia ya registrada para asignarle un rubro si aún figura **Por clasificar**. Puedes reemplazar o desactivar la clave desde **Yape en iPhone**.
 
 La imagen se guarda en el Drive de Cuenta y aparece como **Comprobante** en el gasto al iniciar sesión con una cuenta autorizada. `YAPE_EVIDENCE_ALLOWED_EMAILS` permite dar acceso de solo lectura a las constancias. Repite el atajo sobre la constancia original de un yapeo ya guardado para adjuntar la imagen al gasto existente.
 

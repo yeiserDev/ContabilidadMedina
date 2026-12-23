@@ -10381,3 +10381,10 @@ body.modal-open { overflow: hidden; }
 .vr-pay .vr-pay-ic svg { box-shadow: none !important; }
 .vr-pay .vr-pay-ic svg > rect:first-of-type { fill: rgba(255,255,255,.22); }
 }
+
+/* Instrucciones del atajo del iPhone: párrafos con aire y el botón en su línea. */
+#yapeShortcutModal .modal-bd { display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.45; }
+#yapeShortcutModal .modal-bd > p { margin: 0; }
+#yapeShortcutModal .modal-bd > p:empty { display: none; }
+#yapeShortcutModal .modal-bd > a.mb { display: flex; justify-content: center; text-align: center; text-decoration: none; }
+#yapeShortcutModal .modal-bd p a { color: inherit; }

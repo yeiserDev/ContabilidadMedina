@@ -72,6 +72,14 @@ El correo no sirve como fuente única: el usuario indicó que Yape y BCP no avis
 
 El iPhone realiza una primera comprobación antes de enviar el texto. Si cambia esa comprobación, hay que regenerar y firmar el atajo y entregar la versión actualizada para instalar. La firma anterior se hizo con Shortcuty usando una plantilla sin clave ni comprobante. No incluir claves, tokens, capturas ni datos reales en el repositorio o servicios de firma.
 
+### «Guardar gasto», el atajo de un solo gesto (versión 8)
+
+Desde el 23 de diciembre de 2026 el atajo recomendado es public/Guardar gasto.shortcut (plantilla en scripts/build-one-tap-shortcut.py). El iPhone solo captura, reconoce el texto y envía {version:"8", text, image}. La ruta lo lee como la versión 7 (Yape, Plin o BCP según el texto) y decide el rubro: si la nota lo indica o los últimos 4 pagos a esa persona comparten rubro, guarda; si la persona es nueva, tuvo rubros distintos o el gasto ya existía «Por clasificar», no guarda nada y responde `categories` con la pregunta en `message`. El atajo muestra la lista y reenvía con `category`. «Por clasificar» va al final para decidir después.
+
+Un banco nuevo o un cambio de diseño se arregla en el servidor, sin firmar otra vez. A diferencia del atajo anterior no pide a mano un dato que no se pudo leer: responde el motivo. El anterior sigue publicado y funcionando.
+
+Firma: POST de la plantilla sin clave a https://sign.shortcuty.app/api/v1/sign (campo file). El nombre del atajo sale del nombre del archivo. El contenido firmado se comprobó idéntico a la plantilla. Generar una clave nueva en la app desactiva la anterior: para cambiar de atajo, copia la clave del primer cuadro de texto del que ya se usa.
+
 ## Apple Pay (automatización Transacción)
 
 El atajo de Wallet envía amount, merchant, currency y occurredAt a /api/apple-pay (lib/applePay.ts). El aviso «Se realizó el atajo» de iOS aparece aunque el servidor rechace el pago, porque el atajo no muestra la respuesta. Desde el 17 de diciembre de 2026 el servidor acepta los formatos de importe del iPhone (S/ 2.50, S/2.50, S/. 2.50, PEN 2.50, 2.50 PEN, 2,50) y variantes de fecha ISO; si la fecha falta o no se entiende usa la hora del servidor. Sigue rechazando dólares, negativos y más de dos decimales. Cada rechazo deja en Vercel → Logs una línea apple_pay_rejected con el motivo, sin clave ni datos del pago. El pago se identifica por hora, importe y comercio, así que dos compras distintas en el mismo comercio se guardan por separado.
