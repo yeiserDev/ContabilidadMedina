@@ -247,18 +247,7 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
     .toolbar .toolbar-r { grid-template-columns: minmax(0, 1fr); }
     .toolbar .toolbar-r > :not(.search-wrap, .material-symbols-outlined) { position: absolute; top: -6px; right: 0; }
     .toolbar .xsel-btn { min-height: 0; height: 38px; }
-    /* Nombre, rubro y monto en columnas fijas: el centro de la fila se lee como una tabla. */
-    #dailyView :is(.row-expense, .row-deposit) { grid-template: auto auto / 40px minmax(0, 1.4fr) minmax(150px, 1fr) 28px 108px 34px; min-height: 50px; padding-block: 5px; }
-    #dailyView :is(.exp-desc, .dep-type) { grid-row: 1 / 3; align-self: center; }
-    #dailyView :is(.exp-desc, .exp-badge, .dep-desc) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
-    #dailyView :is(.exp-badge, .dep-desc) { grid-area: 1 / 3 / 3; align-self: center; font-size: 13.5px; }
-    #dailyView .exp-badge[style] { position: relative; padding-left: 16px; border-radius: 0; }
-    #dailyView .exp-badge[style]::before { content: ''; position: absolute; top: 5px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--rubro); }
-    #dailyView .exp-img-btn { grid-area: 1 / 4 / 3 !important; justify-self: center; }
-    #dailyView :is(.exp-amt, .dep-amt) { grid-area: 1 / 5 / 3; justify-self: end; white-space: nowrap; }
-    #dailyView :is(.row-menu-btn, .grp-chev) { grid-area: 1 / 6 / 3; }
-    #dailyView .row-group .exp-desc { grid-row: 1; align-self: end; }
-    #dailyView .row-group .grp-methods { grid-area: 2 / 2 !important; }
+    #dailyView :is(.row-expense, .row-deposit) { min-height: 54px; padding-block: 6px; }
 }
 /* El rótulo del monto va debajo del nombre; el ciclo ya está en el selector. */
 @media (min-width: 1280px) {
@@ -276,7 +265,7 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 @media (min-width: 1560px) {
     /* Todo hacia el medio: margen a los lados y una lista angosta, para que el monto quede cerca del nombre. */
     :root { --web-w: clamp(1440px, 78vw, 1600px); }
-    .layout { grid-template-columns: 288px minmax(0, 1fr) 384px; gap: 28px; }
+    .layout { grid-template-columns: 300px minmax(0, 1fr) 424px; gap: 32px; }
     /* Pestañas y buscador en la misma línea. */
     .toolbar, [data-theme="dark"] .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 0; }
     .toolbar .web-h { grid-column: 1 / -1; }
