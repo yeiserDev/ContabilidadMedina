@@ -147,13 +147,16 @@ const looseDate = /(?<![\p{L}\d])(\d{1,2})[ \t]*(?:de[ \t]+)?(ene|feb|mar|abr|ma
 export function readYapeOcr(raw: string) {
   const text = raw.replace(looseDate, "$1 $2. 20$3");
   const amountText = readAmount(text);
+  let person = readRecipient(text), message = note.exec(text)?.[1] ?? "";
+  // El nombre leído debajo de la fecha parece la nota; Yape lo corta y le pone «*».
+  if (person === UNKNOWN_RECIPIENT && /^\p{L}[\p{L}\p{M} .'’]+\*$/u.test(message.trim())) [person, message] = [message.trim(), ""];
   return {
     direction: direction.exec(text)?.[0] ?? "",
     amount: /,\d{3}/.test(amountText) ? amountText.replaceAll(",", "") : amountText,
-    recipient: readRecipient(text),
+    recipient: person,
     date: date.exec(text)?.[0] ?? "",
     operation: operation.exec(text)?.[1] ?? "",
-    note: note.exec(text)?.[1] ?? "",
+    note: message,
   };
 }
 

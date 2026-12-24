@@ -157,3 +157,5 @@ Azul vivo (`--action`, `#165FFA`) para confirmar y elegir; `--brand` (`#0F49CC`)
 Depósito y gasto usan las mismas reglas (`:is(#depositModal, #expenseModal)` en styles.css y bank.css). En el gasto, los `<select>` ocultos `expenseCategory` y `expenseWallet` guardan el valor y los botones los reflejan: quien cambie el valor con la hoja abierta debe llamar a `syncExpenseForm()`. Al guardar sale la constancia (`showReceipt`), que se cierra sola a los 3,6 s; el guardado automático del escáner no la muestra.
 
 Un pago del atajo o del correo que nadie editó se muestra como «Yapeo - Persona» («Plin - …», «BCP - …»). Lo pone window.expenseName (app.js) solo al mostrar: la descripción guardada sigue siendo el nombre, porque con él se aprende el rubro. Si el usuario la edita, se ve tal cual. En BCP no dice «Transferencia» porque el gasto no guarda si fue a una persona o a un comercio.
+
+El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel en lib/yapeExpenses.ts). «Repetir» copia el destinatario del gasto original para conservarla.

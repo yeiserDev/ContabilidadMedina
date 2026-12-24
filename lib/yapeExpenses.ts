@@ -54,6 +54,12 @@ export const AUTOMATIC_CATEGORY = "Automático";
 // Nombres que pone el lector cuando la constancia no trae a quién se pagó, y los
 // traslados propios: no identifican a nadie, así que no sirven para aprender el rubro.
 const genericRecipients = new Set(["yapeo", "transferencia bcp", "cargo bcp", "pago con plin", "transferencia entre mis cuentas bcp"]);
+// «Yapeo - Persona», igual que window.expenseName en la app (public/app.js).
+export function paymentLabel(recipient: string, bank?: "bcp" | "plin") {
+  const name = recipient.replace(/[\s*]+$/, "");
+  if (genericRecipients.has(normalizedPhrase(name))) return name;
+  return `${bank === "plin" ? "Plin" : bank === "bcp" ? "BCP" : "Yapeo"} - ${name}`;
+}
 const shortcutWallets = new Set(["yape", "bcp", "plin"]);
 
 // Último rubro usado con la misma persona o comercio, sea por Yape, BCP o Plin.

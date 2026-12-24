@@ -3,7 +3,7 @@ import { deleteImage, uploadImage } from "@/lib/drive";
 import { ledgerDatabase, ledgerDatabaseConfigured } from "@/lib/ledgerDatabase";
 import { decodeYapeImage, MAX_YAPE_REQUEST_BYTES, newYapeEvidenceId, yapeEvidenceFilePrefix } from "@/lib/yapeEvidence";
 import { looksLikeYapeReceipt, ocrShape, readYapeOcr, yapeOcrText } from "@/lib/yapeOcr";
-import { appendYapeExpenses, AUTOMATIC_CATEGORY, UNCLASSIFIED, selectableYapeCategories } from "@/lib/yapeExpenses";
+import { appendYapeExpenses, AUTOMATIC_CATEGORY, UNCLASSIFIED, selectableYapeCategories, paymentLabel } from "@/lib/yapeExpenses";
 import { isPlinShortcutReceipt, parseBcpShortcutReceipt, parsePlinShortcutReceipt, parseYapeShortcutReceipt, readYapeShortcutKey, yapeShortcutReply } from "@/lib/yapeShortcut";
 
 export const runtime = "nodejs";
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     ? "No reconocí la constancia. Ábrela completa e inténtalo de nuevo. Por ahora leo Yape, BCP y Plin de Scotiabank." : receipt.error, 400);
   const { category: requested, ...details } = receipt.payment;
   const transaction = details.bank === "plin" ? "Pago con Plin" : details.bank === "bcp" ? "Movimiento BCP" : "Yapeo";
-  const person = details.recipient.replace(/[\s*]+$/, "");
+  const person = paymentLabel(details.recipient, details.bank);
   const summary = `S/ ${details.amount.toFixed(2)} · ${person}`;
   let uploadedId: string | undefined;
   let imageUrl: string | undefined;

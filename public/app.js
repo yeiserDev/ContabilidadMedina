@@ -198,6 +198,13 @@ window.refreshApp = async () => {
 };
 
 document.addEventListener('visibilitychange', syncYapeEmailsWhenVisible);
+// El iPhone conserva la app abierta de fondo: al volver se pregunta si hay versión nueva.
+let lastVersionCheck = Date.now();
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden || Date.now() - lastVersionCheck < 60_000) return;
+    lastVersionCheck = Date.now();
+    navigator.serviceWorker?.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+});
 
 function initFirebase() {
     if (typeof firebaseConfig === 'undefined' || firebaseConfig.apiKey === 'TU_API_KEY_AQUI') {
@@ -2204,6 +2211,9 @@ async function saveExpense({ quiet = false } = {}) {
         }
         else{
             const nx={id:uid(),date,category,description,amount,wallet};
+            // «Repetir» un yapeo: sigue siendo a la misma persona, y así se muestra «Yapeo - Persona».
+            const same = description && expenses.find(e => (e.yapeRecipient || e.bankRecipient) && e.wallet === wallet && e.description === description);
+            if (same) for (const key of ['yapeRecipient', 'bankRecipient']) if (same[key]) nx[key] = same[key];
             if (pendingScanHash) nx.receiptHash = pendingScanHash;
             if(finalImageUrls.length > 0) nx.imageUrls = finalImageUrls;
             expenses.push(nx);

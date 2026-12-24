@@ -604,20 +604,20 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     const uploads = uploadCount;
     const ask = await oneTap(yapeText('Vecina Nue*', '3333331'));
     assert.equal(ask.status, 200);
-    assert.deepEqual(await ask.json(), { message: '¿Rubro para S/ 11.00 · Vecina Nue?', categories: ['Comida', 'Otros', 'Por clasificar'] });
+    assert.deepEqual(await ask.json(), { message: '¿Rubro para S/ 11.00 · Yapeo - Vecina Nue?', categories: ['Comida', 'Otros', 'Por clasificar'] });
     assert.equal(ledger.expenses.length, count);
     assert.equal(uploadCount, uploads);
     const chosen = await oneTap(yapeText('Vecina Nue*', '3333331'), 'Comida');
     assert.equal(chosen.status, 201);
-    assert.deepEqual(await chosen.json(), { message: '✅ S/ 11.00 · Vecina Nue\nGuardado en Comida' });
+    assert.deepEqual(await chosen.json(), { message: '✅ S/ 11.00 · Yapeo - Vecina Nue\nGuardado en Comida' });
     assert.equal(ledger.expenses.at(-1).imageUrls.length, 1);
     const direct = await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'));
-    assert.deepEqual([direct.status, await direct.json()], [201, { message: '✅ S/ 5.00 · Vecina Nue\nGuardado en Comida' }]);
+    assert.deepEqual([direct.status, await direct.json()], [201, { message: '✅ S/ 5.00 · Plin - Vecina Nue\nGuardado en Comida' }]);
     assert.equal(ledger.expenses.at(-1).wallet, 'plin');
     const repeated = await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'));
     const again = await repeated.json();
     const day = ledger.expenses.at(-1).date;
-    assert.deepEqual(again, { message: `S/ 5.00 · Vecina Nue\nYa estaba en Comida, ${day.slice(8)}/${day.slice(5, 7)}` });
+    assert.deepEqual(again, { message: `S/ 5.00 · Plin - Vecina Nue\nYa estaba en Comida, ${day.slice(8)}/${day.slice(5, 7)}` });
     // Si el monto se cambió a mano en la app, dice con cuál está guardado.
     ledger.expenses.at(-1).amount = 6;
     assert.match((await (await oneTap(plinText('4444441').replace('Persona Prue', 'Vecina Nue'))).json()).message, /^S\/ 6\.00 .*\nYa estaba en Comida/);
@@ -640,7 +640,7 @@ test('a Yape image attaches once and only authorized accounts can view it', asyn
     assert.ok((await (await oneTap(yapeText('Vecina Nue*', '3333333'))).json()).categories, 'uno por clasificar vuelve a preguntar');
     const categorized = await oneTap(yapeText('Vecina Nue*', '3333333'), 'Comida');
     assert.equal(categorized.status, 200);
-    assert.deepEqual(await categorized.json(), { message: '✅ S/ 11.00 · Vecina Nue\nRubro actualizado: Comida' });
+    assert.deepEqual(await categorized.json(), { message: '✅ S/ 11.00 · Yapeo - Vecina Nue\nRubro actualizado: Comida' });
     assert.equal(ledger.expenses.at(-1).category, 'Comida');
     assert.equal((await oneTap(yapeText('Vecina Nue*', '3333334'), 'Inventado')).status, 409);
     const strange = await oneTap('Hola\nesto no es una constancia');
@@ -931,6 +931,9 @@ test('el nombre y la fecha se leen aunque el OCR confunda los iconos de la const
         assert.deepEqual([payment?.amount, payment?.recipient, payment?.date, payment?.operationId], [12.5, name, '2026-12-23', '00123456'], middle.join(' ⏎ '));
     }
     assert.equal(read('Compartir', 'S/ 12.50 Persona Pru*', '23 dic. 2026').payment.recipient, 'Persona Pru*');
+    const below = read('Compartir', 'S/ 12.50', '23 dic. 2026 | 8:40 p.m.', 'Persona Pru*').payment;
+    assert.deepEqual([below.recipient, below.note], ['Persona Pru*', undefined]);
+    assert.equal(read('Compartir', 'S/ 12.50', 'Persona Pru*', '23 dic. 2026 | 8:40 p.m.', 'Gaseosa').payment.note, 'Gaseosa');
     // Sin nombre legible no se pierde el pago, y ese nombre genérico nunca decide el rubro.
     const unnamed = read('Compartir', 'S/ 12.50', '23 dic. 2026').payment;
     assert.deepEqual([unnamed.amount, unnamed.recipient], [12.5, 'Yapeo']);
