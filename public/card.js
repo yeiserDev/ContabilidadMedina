@@ -832,6 +832,7 @@
     });
 
     window.renderCard = renderCard;
+    window.cardRefresh = () => syncEmails({ silent: true });
     // app.js la llama al iniciar sesión: si la vista de tarjeta está abierta y
     // hace rato que no se leen los correos, se leen en segundo plano.
     window.cardAutoSync = () => {

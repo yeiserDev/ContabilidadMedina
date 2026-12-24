@@ -128,6 +128,8 @@ Los cambios de interfaz se probaron con tamaños móviles y datos simulados. Eso
 
 La vista de Scotiabank (card.js, card.css) se rehízo el 24 de diciembre de 2026 porque el usuario la veía recargada: tarjeta compacta, cuatro accesos redondos, una ficha con lo que toca pagar y el corte, y los movimientos en filas como las de la portada. El banco no avisa los consumos por correo: se traen con «Actualizar» y capturas (docs/tarjeta-correos.md). Si no se sabe la deuda dice «Por actualizar», nunca US$ 0.00.
 
+Jalar hacia abajo desde arriba del todo actualiza la cuenta (jalarParaActualizar en mobile-shell.js, estilos .ptr en bank.css). El usuario lo pidió porque el rebote de iOS dejaba un hueco claro: html lleva overscroll-behavior-y none y solo se mueve .center con transform, que se quita al terminar. window.refreshApp (app.js) revisa los correos de Yape (o los de la tarjeta en su vista, 4 s como mucho), lee contacontrol por REST con pullLedger y busca una versión nueva de la app, que se instala y recarga sola cuando no hay una ventana abierta. ledgerSeq descarta esa lectura si mientras tanto llegó o se guardó algo.
+
 Consulta también docs/receipt-scanning.md, docs/tarjeta-correos.md y docs/agente-configurar-gmail.md.
 
 ## Textos dentro de plantillas HTML

@@ -623,6 +623,123 @@
         }, true);
     }
 
+    /* ========================================================
+       JALAR PARA ACTUALIZAR
+       --------------------------------------------------------
+       Arriba del todo, bajar el dedo estira la portada y deja ver la
+       M de la app: su barra naranja sube con el dedo, como al abrir.
+       Al soltar, window.refreshApp (app.js) trae lo último.
+       ======================================================== */
+    function jalarParaActualizar() {
+        var centro = document.querySelector('.center');
+        if (!centro || !window.refreshApp) return;
+        var META = 66;        /* px que hay que bajar para que actualice */
+        var FIJO = 60;        /* px que queda abierto mientras actualiza */
+
+        var caja = document.createElement('div');
+        caja.className = 'ptr';
+        caja.innerHTML = '<div class="ptr-in"><span class="ptr-ic" aria-hidden="true">' +
+            '<svg class="ptr-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><circle class="ptr-arc" cx="20" cy="20" r="18" pathLength="100"/></svg>' +
+            '<svg class="ptr-m" viewBox="214 252 596 520"><defs>' +
+            '<mask id="ptrGap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="668" y="222" width="172" height="600" rx="86"/></mask>' +
+            '<clipPath id="ptrClip"><path d="M698 100H810V716A56 56 0 0 1 698 716Z"/></clipPath></defs>' +
+            '<path mask="url(#ptrGap)" d="M270 716V436L474 612 700 406" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<g clip-path="url(#ptrClip)"><rect class="ptr-bar" x="698" y="252" width="112" height="620" rx="56" fill="#FF7A2B"/></g></svg>' +
+            '<svg class="ptr-ok" viewBox="0 0 24 24"><path pathLength="1" d="m6 12.5 4 4L18 8"/></svg>' +
+            '<svg class="ptr-no" viewBox="0 0 24 24"><path d="M12 6.5v7M12 17v.1"/></svg>' +
+            '</span><span class="ptr-tx" role="status"></span></div>';
+        document.body.insertBefore(caja, document.body.firstChild);
+        var dentro = caja.firstChild, texto = caja.querySelector('.ptr-tx');
+        var arco = caja.querySelector('.ptr-arc'), palo = caja.querySelector('.ptr-bar');
+        var x0 = 0, y0 = 0, d = 0, eje = 0, activo = false, listo = false, ocupado = false;
+
+        function decir(t) { if (texto.textContent !== t) texto.textContent = t; }
+        function estado(e) { caja.dataset.state = e; }
+        function poner(y) {
+            d = y;
+            centro.style.transform = y ? 'translateY(' + y.toFixed(1) + 'px)' : '';
+            var p = Math.min(1, y / META);
+            dentro.style.transform = 'translateY(' + (y / 2).toFixed(1) + 'px) translateY(-50%) scale(' + (0.7 + 0.3 * p).toFixed(3) + ')';
+            dentro.style.opacity = Math.max(0, (p - 0.3) / 0.7).toFixed(3);
+            return p;
+        }
+        /* Suave: la misma curva para la portada y el indicador. */
+        function llevar(y) {
+            [centro, dentro].forEach(function (el) { el.classList.add('ptr-suave'); });
+            void centro.offsetWidth;
+            poner(y);
+            setTimeout(function () {
+                [centro, dentro].forEach(function (el) { el.classList.remove('ptr-suave'); });
+            }, REDUCIDO.matches ? 0 : 380);
+        }
+        function cerrar() {
+            llevar(0);
+            setTimeout(function () { if (!ocupado && !activo) { estado(''); decir(''); } }, 380);
+        }
+        function enReposo() {
+            return MQ.matches && !ocupado && window.scrollY <= 0
+                && !document.querySelector('.modal-bg.active, .sidebar-left.open')
+                && !document.body.matches('.is-mhist-open, .is-yei-open');
+        }
+        function sinDesplazar(el) {
+            if (el.closest && el.closest('#bottomNav')) return false;
+            for (; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return false;
+            return true;
+        }
+
+        document.addEventListener('touchstart', function (e) {
+            if (activo && eje === 1) { activo = false; cerrar(); return; }
+            activo = e.touches.length === 1 && enReposo() && sinDesplazar(e.target);
+            eje = 0; listo = false;
+            if (activo) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (e) {
+            if (!activo) return;
+            var y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
+            if (!eje) {
+                /* iOS decide en el primer movimiento si rebota: hay que frenarlo ya. */
+                if (y > 0 && y > x && e.cancelable) e.preventDefault();
+                if (Math.abs(y) < 8 && x < 8) return;
+                eje = y > x * 1.3 && e.cancelable ? 1 : -1;
+                if (eje !== 1) { activo = false; return; }
+                y0 += 8; y -= 8;
+                centro.classList.remove('ptr-suave'); dentro.classList.remove('ptr-suave');
+                estado('pull');
+            }
+            if (e.cancelable) e.preventDefault();
+            /* Cada vez cuesta más: se siente elástico y no pasa de 120 px. */
+            var p = poner(120 * (1 - Math.exp(-Math.max(0, y) / 150)));
+            arco.style.strokeDasharray = (p * 100).toFixed(1) + ' 100';
+            palo.style.transform = 'translateY(' + ((1 - p) * 520).toFixed(0) + 'px)';
+            if (listo !== (p === 1)) {
+                listo = p === 1;
+                estado(listo ? 'ready' : 'pull');
+                if (listo && navigator.vibrate) navigator.vibrate(8);
+            }
+            decir(listo ? 'Suelta para actualizar' : 'Desliza para actualizar');
+        }, { passive: false });
+
+        function soltar(e) {
+            if (!activo) return;
+            activo = false;
+            if (eje !== 1) return;
+            if (!listo || e.type !== 'touchend') { cerrar(); return; }
+            ocupado = true;
+            arco.style.strokeDasharray = ''; palo.style.transform = '';
+            estado('busy'); decir('Actualizando');
+            llevar(FIJO);
+            /* Un mínimo en pantalla: si responde al instante, no debe parpadear. */
+            var minimo = new Promise(function (ok) { setTimeout(ok, 800); });
+            Promise.all([window.refreshApp().catch(function () { return { ok: false, text: 'No se pudo actualizar' }; }), minimo]).then(function (r) {
+                estado(r[0].ok ? 'done' : 'fail'); decir(r[0].text);
+                setTimeout(function () { ocupado = false; cerrar(); }, r[0].ok ? 900 : 1700);
+            });
+        }
+        document.addEventListener('touchend', soltar, { passive: true });
+        document.addEventListener('touchcancel', soltar, { passive: true });
+    }
+
     /* Lente de cristal: aparece bajo el dedo y lo sigue. Se puede apoyar en un
        botón, deslizar a otro y soltar ahí, como en las barras de iOS; soltar
        lejos de la barra no hace nada. */
@@ -800,6 +917,7 @@
            ahí el usuario está comparando, no ojeando. */
         historial();
         panelYei();
+        jalarParaActualizar();
         /* El acceso ocupa toda la pantalla y no se arrastra. */
         document.querySelectorAll('.modal-bg:not(#loginModal)').forEach(hojaArrastrable);
         navigationState();

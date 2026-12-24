@@ -59,6 +59,7 @@ let currentUser = null;
 let dbListenerActive = false;
 let pendingLedgerWrites = 0;
 let pendingLedgerSnapshot = null;
+let ledgerSeq = 0; // sube con cada dato nuevo, del servidor o de aquí
 let knownImportedExpenses = importedExpenseVersions(stripBase64(expenses));
 
 function isImportedExpense(row) {
@@ -94,6 +95,7 @@ function mergeImportedExpenses(local, remote, known) {
 
 function applyLedgerSnapshot(data) {
     if (!data) return;
+    ledgerSeq++;
     deposits   = data.deposits   || [];
     expenses   = data.expenses   || [];
     categories = data.categories || DEF_CATS;
@@ -146,13 +148,50 @@ function updateAuthUI(user) {
 
 let lastYapeEmailCheck = 0;
 
-function syncYapeEmailsWhenVisible() {
-    if (!currentUser || document.visibilityState !== 'visible' || Date.now() - lastYapeEmailCheck < 300000) return;
+function syncYapeEmails() {
     lastYapeEmailCheck = Date.now();
-    currentUser.getIdToken().then(token => fetch('/api/yape-emails', {
+    return currentUser.getIdToken().then(token => fetch('/api/yape-emails', {
         method: 'POST', headers: { Authorization: 'Bearer ' + token },
     })).catch(() => {});
 }
+
+function syncYapeEmailsWhenVisible() {
+    if (!currentUser || document.visibilityState !== 'visible' || Date.now() - lastYapeEmailCheck < 300000) return;
+    syncYapeEmails();
+}
+
+/** Lee la cuenta directo del servidor: iOS suele dormir la conexión en vivo. */
+async function pullLedger() {
+    if (!firebaseReady || !auth || !auth.currentUser) throw new Error('Sin sesión');
+    // Con algo guardándose, lo de aquí es más nuevo que lo del servidor.
+    if (pendingLedgerWrites) return;
+    const seq = ledgerSeq;
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch(`${firebaseConfig.databaseURL.replace(/\/$/, '')}/contacontrol.json?auth=${encodeURIComponent(token)}`,
+        { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) throw new Error('No se pudo leer la cuenta');
+    const data = await res.json();
+    // Si mientras tanto llegó o se guardó algo, esta lectura ya es vieja.
+    if (seq === ledgerSeq && !pendingLedgerWrites) applyLedgerSnapshot(data);
+}
+
+/** Jalar para actualizar (mobile-shell.js). Devuelve { ok, text } para la animación. */
+window.refreshApp = async () => {
+    if (!navigator.onLine) return { ok: false, text: 'Sin conexión' };
+    const ids = () => [...expenses, ...deposits, ...cardTxns].map(row => row.id);
+    const before = new Set(ids());
+    // Una versión nueva de la app se instala y recarga sola (index.html).
+    navigator.serviceWorker?.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+    if (currentUser) {
+        const mail = document.body.classList.contains('card-mode') ? window.cardRefresh?.()
+            : Date.now() - lastYapeEmailCheck > 15_000 ? syncYapeEmails() : null;
+        // Los correos pueden tardar: si no llegan a tiempo, entran solos después.
+        await Promise.race([mail, new Promise(done => setTimeout(done, 4000))]);
+    }
+    try { await pullLedger(); } catch (e) { return { ok: false, text: 'No se pudo actualizar' }; }
+    const fresh = ids().filter(id => !before.has(id)).length;
+    return { ok: true, text: fresh ? `${fresh} ${fresh === 1 ? 'movimiento nuevo' : 'movimientos nuevos'}` : 'Todo al día' };
+};
 
 document.addEventListener('visibilitychange', syncYapeEmailsWhenVisible);
 
@@ -239,6 +278,7 @@ function requireAuth(fn) {
 
 
 function persist() {
+    ledgerSeq++;
     const expensesSafe = stripBase64(expenses);
     try {
         saveLocal(KEYS.d, deposits);

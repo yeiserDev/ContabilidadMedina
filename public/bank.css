@@ -314,6 +314,7 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 [data-theme="dark"] .wallet-logo { outline-color: rgba(255, 255, 255, .14); }
 .row-group .grp-m .wallet-logo { border-radius: 4px !important; }
 .vr-pay .wallet-logo { outline-color: rgba(255, 255, 255, .45); }
+.ptr { display: none; }
 .cc-bank { display: inline-flex; align-items: center; }
 .cc-bank .wallet-logo { margin-right: 9px !important; outline-color: rgba(255, 255, 255, .5); }
 
@@ -437,6 +438,40 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
         pointer-events: none;
     }
     body.is-mshell .center { position: relative; z-index: 1; }
+
+    /* ---- Jalar para actualizar (mobile-shell.js): sin el rebote de iOS, que dejaba un hueco claro ---- */
+    html { overscroll-behavior-y: none; }
+    .ptr { display: block; position: absolute; z-index: 1; inset: var(--cap) 0 auto; height: 0; pointer-events: none; }
+    /* Si el sistema rebota igual, arriba se ve azul y no el fondo de la página. */
+    .ptr::before { content: ''; position: absolute; inset: -60vh 0 auto; height: calc(60vh - var(--cap)); background: var(--night); }
+    .ptr-in { display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; color: #fff; }
+    .ptr:not([data-state]) .ptr-in, .ptr[data-state=""] .ptr-in { visibility: hidden; }
+    .ptr-suave { transition: transform .36s cubic-bezier(.32, .72, 0, 1), opacity .3s ease; }
+    .ptr-tx { font: 500 13.5px var(--font-family); }
+    .ptr-ic { position: relative; display: grid; place-items: center; width: 36px; height: 36px; }
+    .ptr-ic svg { grid-area: 1 / 1; }
+    .ptr-ring { width: 36px; height: 36px; fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 2.4; }
+    .ptr-arc { stroke: #fff; stroke-linecap: round; stroke-dasharray: 0 100; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .ptr-m { width: 17px; height: 15px; transition: opacity .16s ease, transform .2s ease; }
+    .ptr :is(.ptr-ok, .ptr-no) { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+    .ptr-ok path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .ptr[data-state="ready"] .ptr-ic { animation: ptrPop .28s cubic-bezier(.3, 1.4, .5, 1); }
+    .ptr[data-state="busy"] .ptr-arc { stroke: #FF8A3D; stroke-dasharray: 28 100; animation: ptrSpin .85s linear infinite; }
+    .ptr[data-state="busy"] .ptr-bar { animation: ptrBar 1.1s cubic-bezier(.45, 0, .3, 1) infinite; }
+    .ptr:is([data-state="done"], [data-state="fail"]) .ptr-m { opacity: 0; transform: scale(.6); }
+    .ptr:is([data-state="done"], [data-state="fail"]) .ptr-arc { stroke-dasharray: 100 100; transition: stroke-dasharray .3s ease; }
+    .ptr[data-state="done"] .ptr-arc { stroke: #4ADE80; }
+    .ptr[data-state="fail"] .ptr-arc { stroke: #FF8A3D; }
+    .ptr[data-state="done"] .ptr-ok, .ptr[data-state="fail"] .ptr-no { opacity: 1; }
+    .ptr[data-state="done"] .ptr-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset .32s .1s cubic-bezier(.3, .9, .4, 1); }
+    @keyframes ptrPop { 40% { transform: scale(1.16); } }
+    @keyframes ptrSpin { to { transform: rotate(270deg); } }
+    @keyframes ptrBar { 0%, 100% { transform: none; } 50% { transform: translateY(300px); } }
+    @media (prefers-reduced-motion: reduce) {
+        .ptr-suave, .ptr * { transition: none !important; }
+        .ptr[data-state] :is(.ptr-ic, .ptr-bar) { animation: none; }
+        .ptr[data-state="busy"] .ptr-arc { animation-duration: 2.4s; }
+    }
 
     .mshell-top { flex-wrap: wrap; gap: 16px 10px; margin-bottom: 18px; }
     .mshell-mark { display: block; width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28); }

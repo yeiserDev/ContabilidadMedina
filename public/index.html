@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=13">
-    <link rel="stylesheet" href="bank.css?v=14">
+    <link rel="stylesheet" href="bank.css?v=15">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -1354,7 +1354,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=162"></script>
+    <script src="app.js?v=163"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1362,8 +1362,8 @@
     <script src="record-detail.js?v=2"></script>
     <script src="receipt-scan.js?v=9"></script>
     <script src="ui-controls.js?v=1"></script>
-    <script src="mobile-shell.js?v=102"></script>
-    <script src="card.js?v=18"></script>
+    <script src="mobile-shell.js?v=103"></script>
+    <script src="card.js?v=19"></script>
     <script src="report.js?v=2"></script>
     <script>
         if ('serviceWorker' in navigator) {
@@ -1388,7 +1388,11 @@
                     navigator.serviceWorker.addEventListener('controllerchange', () => {
                         if (reloaded) return;
                         reloaded = true;
-                        location.reload();
+                        // Con una ventana abierta se espera: no se pierde lo que se está escribiendo.
+                        (function reload() {
+                            if (document.querySelector('.modal-bg.active')) setTimeout(reload, 1000);
+                            else location.reload();
+                        })();
                     });
                 }
                 navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
