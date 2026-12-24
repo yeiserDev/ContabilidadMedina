@@ -1,7 +1,7 @@
 /* ContaControl — App Logic with Firebase + Calendar & Reminders */
 
 // DATA KEYS (localStorage fallback)
-const KEYS = { d:'ct_deposits', e:'ct_expenses', c:'ct_categories', r:'ct_reminders', b:'ct_budgets', l:'ct_loans', p:'ct_lenders', cc:'ct_card', ct:'ct_card_txns', cs:'ct_card_sync' };
+const KEYS = { d:'ct_deposits', e:'ct_expenses', c:'ct_categories', r:'ct_reminders', b:'ct_budgets', l:'ct_loans', p:'ct_lenders', cc:'ct_card', ct:'ct_card_txns', cs:'ct_card_sync', fp:'ct_fixed_pays' };
 const DEF_CATS    = ['Devolución Dinero Prestado','Gastos Diarios','Petróleo Eduardo','Viático Eduardo'];
 // Rubros que se resumen como "Personal" en el historial de cada día.
 const PERSONAL_CATS = ['Gastos yeiser Uni'];
@@ -44,6 +44,8 @@ let lenders   = loadLocal(KEYS.p, DEF_LENDERS);
 let card      = loadLocal(KEYS.cc, {});
 let cardTxns  = loadLocal(KEYS.ct, []);
 let cardSync  = loadLocal(KEYS.cs, {});
+// Pagos fijos (fixed.js): solo se guarda lo que el usuario quitó de la lista.
+let fixedPays = loadLocal(KEYS.fp, {});
 let searchQuery = '';
 
 // Backend de comprobantes. Como la app y el backend están en el MISMO proyecto
@@ -107,9 +109,11 @@ function applyLedgerSnapshot(data) {
     card       = data.card       || {};
     cardTxns   = data.cardTxns   || [];
     cardSync   = data.cardSync   || {};
+    fixedPays  = data.fixedPays  || {};
     saveLocal(KEYS.cc, card);
     saveLocal(KEYS.ct, cardTxns);
     saveLocal(KEYS.cs, cardSync);
+    saveLocal(KEYS.fp, fixedPays);
     saveLocal(KEYS.d, deposits);
     saveLocal(KEYS.e, expenses);
     saveLocal(KEYS.c, categories);
@@ -291,6 +295,7 @@ function persist() {
         saveLocal(KEYS.cc, card);
         saveLocal(KEYS.ct, cardTxns);
         saveLocal(KEYS.cs, cardSync);
+        saveLocal(KEYS.fp, fixedPays);
     } catch(e) {
         console.error('Error guardando en localStorage:', e);
     }
@@ -307,6 +312,7 @@ function persist() {
             card,
             cardTxns,
             cardSync,
+            fixedPays,
             lastUpdated: new Date().toISOString()
         }));
         pendingLedgerWrites++;
@@ -2449,82 +2455,13 @@ function renderSidebarInsights(){
     if (typeof window.renderBalanceGauge === 'function') window.renderBalanceGauge();
 }
 
-function renderReminders(){
-    const list=document.getElementById('remindersList');
-    const deck=document.getElementById('remindersDeck');
-    if(!list) return;
-    list.innerHTML='';
-
-    const hoy=new Date();
-    const todayDate=hoy.getDate();
-    // Día en que efectivamente cae cada recordatorio este mes. Los de tipo
-    // "fin" no tienen día fijo: dependen de cuántos tenga el mes en curso.
-    const ultimoDia=new Date(hoy.getFullYear(), hoy.getMonth()+1, 0).getDate();
-    const diaEfectivo=rem=>rem.repeat==='fin'?ultimoDia:Math.min(rem.day, ultimoDia);
-
-    const filas=reminders.map(rem=>{
-        const dia=diaEfectivo(rem);
-        const diff=dia-todayDate;
-        // Los recordatorios antiguos no tienen monto: se muestran igual, pero
-        // no suman al acumulado. Nunca hay que inventarles un importe.
-        const monto=(rem.amount!==undefined && rem.amount!==null && rem.amount!=='')?+rem.amount:null;
-        let estado='normal', cuando;
-        if(rem.repeat==='inicio')      cuando=`Día ${rem.day} — inicio de mes`;
-        else if(rem.repeat==='fin')    cuando=`Último día del mes (${ultimoDia})`;
-        else                           cuando=`Cada día ${rem.day}`;
-        if(diff===0){ estado='hoy';      cuando+=' — ¡hoy!'; }
-        else if(diff>0&&diff<=3){ estado='pronto'; cuando+=` — en ${diff} día${diff>1?'s':''}`; }
-        else if(diff<0){ estado='done';  cuando+=' — ya pasó este mes'; }
-        return {rem, dia, diff, monto, estado, cuando, pendiente: diff>=0};
-    });
-
-    // Pendientes primero y por cercanía; los ya pasados al final.
-    filas.sort((a,b)=>{
-        if(a.pendiente!==b.pendiente) return a.pendiente?-1:1;
-        return a.dia-b.dia;
-    });
-
-    const pend=filas.filter(f=>f.pendiente);
-    const hechos=filas.filter(f=>!f.pendiente);
-    const suma=arr=>arr.reduce((s,f)=>s+(f.monto||0),0);
-    const totalPend=suma(pend), totalHecho=suma(hechos);
-    const conMonto=filas.some(f=>f.monto!==null);
-
-    // Resumen compacto: la tarjeta grande apilada pasó a "Último depósito",
-    // y tener dos en el mismo panel restaba fuerza a ambas.
-    if(deck){
-        if(!filas.length){
-            deck.innerHTML='';
-        }else{
-            const mes=MESES_ES[hoy.getMonth()];
-            deck.innerHTML=`<div class="rem-sum">
-                <span class="rem-sum-cnt">${pend.length}</span>
-                <span class="rem-sum-l">Pendiente en ${mes}</span>
-                <span class="rem-sum-v">${conMonto?money(totalPend):''}</span>
-            </div>`;
-        }
-    }
-
-    filas.forEach(f=>{
-        const ic = f.estado==='hoy'?'notifications_active'
-                 : f.estado==='pronto'?'schedule'
-                 : f.estado==='done'?'check_circle':'event';
-        const div=document.createElement('div');
-        div.className=`rem-item is-${f.estado}`;
-        div.dataset.rec=f.rem.id;
-        div.innerHTML=`<div class="rem-icon ${f.estado}"><span class="material-symbols-outlined">${ic}</span></div>`
-            + `<div class="rem-info"><div class="rem-desc">${esc(f.rem.desc)}</div><div class="rem-when">${esc(f.cuando)}</div></div>`
-            + (f.monto!==null?`<div class="rem-amt">${money(f.monto)}</div>`:'')
-            + `<button class="rem-del" onclick="deleteReminder(${escJs(f.rem.id)})" aria-label="Eliminar recordatorio"><span class="material-symbols-outlined">close</span></button>`;
-        list.appendChild(div);
-    });
-}
+// Los recordatorios de siempre se muestran dentro de Pagos fijos (fixed.js).
+function renderReminders(){ window.renderFixed?.(); window.renderAsk?.(); }
 window.deleteReminder=requireAuth(function(id){
     const rem=reminders.find(r=>r.id===id);if(!rem)return;
-    confirm_('¿Eliminar este recordatorio?','Ya no te avisará.',()=>{reminders=reminders.filter(r=>r.id!==id);persist();renderReminders();toast('Recordatorio eliminado');},
+    confirm_('¿Eliminar este pago fijo?','Dejará de salir cada mes. Tus gastos no cambian.',()=>{reminders=reminders.filter(r=>r.id!==id);persist();renderReminders();toast('Pago fijo eliminado');},
         {rec:id,item:{icon:symbolIcon('alarm'),name:rem.desc,sub:rem.repeat==='inicio'?'Inicio de mes':rem.repeat==='fin'?'Fin de mes':`Día ${rem.day} de cada mes`,amount:rem.amount!=null?money(rem.amount):''}});
 });
-document.getElementById('addReminderBtn')?.addEventListener('click',requireAuth(()=>{document.getElementById('reminderModalTitle').textContent='Nuevo Recordatorio';document.getElementById('reminderDesc').value='';document.getElementById('reminderDay').value='';document.getElementById('reminderAmount').value='';document.getElementById('reminderRepeat').value='mensual';openM('reminderModal');setTimeout(()=>document.getElementById('reminderDesc').focus(),120);}));
 document.getElementById('saveReminder').addEventListener('click',()=>{
     const desc=document.getElementById('reminderDesc').value.trim();const day=parseInt(document.getElementById('reminderDay').value);const repeat=document.getElementById('reminderRepeat').value;
     if(!desc||isNaN(day)||day<1||day>31){toast('Completa correctamente','err');return;}
@@ -2535,12 +2472,12 @@ document.getElementById('saveReminder').addEventListener('click',()=>{
     if(amount!==null&&amount<0){toast('El monto no puede ser negativo','err');return;}
     const nuevo={id:uid(),desc,day,repeat};
     if(amount!==null) nuevo.amount=amount;
-    reminders.push(nuevo);persist();closeM('reminderModal');renderReminders();toast('Recordatorio agregado');
+    reminders.push(nuevo);persist();closeM('reminderModal');renderReminders();toast('Pago fijo agregado');
 });
 
 // ====== EXPORT / IMPORT ======
 document.getElementById('exportBtn').addEventListener('click', () => {
-    const data = { version:1, exportedAt:new Date().toISOString(), deposits, expenses, categories, reminders, loans, lenders, card, cardTxns };
+    const data = { version:1, exportedAt:new Date().toISOString(), deposits, expenses, categories, reminders, loans, lenders, card, cardTxns, fixedPays };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');a.href = url;
@@ -2572,6 +2509,7 @@ document.getElementById('importFile').addEventListener('change', (e) => {
                 lenders = Array.isArray(data.lenders) ? data.lenders : DEF_LENDERS;
                 if (Array.isArray(data.cardTxns)) cardTxns = data.cardTxns;
                 if (data.card && typeof data.card === 'object') card = data.card;
+                if (data.fixedPays && typeof data.fixedPays === 'object') fixedPays = data.fixedPays;
                 persist();
                 renderAll();
                 toast(`Importados: ${deposits.length} depósitos, ${expenses.length} gastos`);
@@ -2778,25 +2716,19 @@ window.openLightbox = function(url) {
 (function(){
     const inp = document.getElementById('searchInput');
     const clr = document.getElementById('searchClear');
-    const mInp = document.getElementById('mobileSearchInput');
-    const mClr = document.getElementById('mobileSearchClear');
 
     const handleSearch = (val) => {
         searchQuery = val.trim();
         if (clr) clr.style.display = searchQuery ? '' : 'none';
-        if (mClr) mClr.style.display = searchQuery ? '' : 'none';
         if (inp && inp.value !== val) inp.value = val;
-        if (mInp && mInp.value !== val) mInp.value = val;
         renderDaily();
     };
 
     if (inp) inp.addEventListener('input', (e) => handleSearch(e.target.value));
-    if (mInp) mInp.addEventListener('input', (e) => handleSearch(e.target.value));
 
     const handleClear = () => { handleSearch(''); };
 
     if (clr) clr.addEventListener('click', handleClear);
-    if (mClr) mClr.addEventListener('click', handleClear);
 })();
 
 // ====== BOTTOM NAV ======
@@ -2909,13 +2841,7 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
     }).observe(depositModal, { attributes:true, attributeFilter:['class'] });
 })();
 if (bnavExpense) bnavExpense.addEventListener('click', () => document.getElementById('openExpenseModal').click());
-if (bnavSearch) bnavSearch.addEventListener('click', () => {
-    openM('searchModal');
-    setTimeout(() => {
-        const inp = document.getElementById('mobileSearchInput');
-        if (inp) inp.focus();
-    }, 100);
-});
+if (bnavSearch) bnavSearch.addEventListener('click', () => window.openAsk());
 
 // ====== LOANS ======
 function renderLoans() {

@@ -130,6 +130,10 @@ La vista de Scotiabank (card.js, card.css) se rehízo el 24 de diciembre de 2026
 
 Jalar hacia abajo desde arriba del todo actualiza la cuenta (jalarParaActualizar en mobile-shell.js, estilos .ptr en bank.css). El usuario lo pidió porque el rebote de iOS dejaba un hueco claro: html lleva overscroll-behavior-y none y solo se mueve .center con transform, que se quita al terminar. window.refreshApp (app.js) revisa los correos de Yape (o los de la tarjeta en su vista, 4 s como mucho), lee contacontrol por REST con pullLedger y busca una versión nueva de la app, que se instala y recarga sola cuando no hay una ventana abierta. ledgerSeq descarta esa lectura si mientras tanto llegó o se guardó algo.
 
+Pagos fijos (public/fixed.js, 24 de diciembre de 2026) se deduce de los gastos cada vez que se pinta: no se guarda ninguna lista. Un pago fijo se repite en tres meses (dos si es un servicio conocido, como internet), con día y monto parecidos. La descripción manda sobre el rubro, para que otra compra del rubro nunca cuente como el alquiler, y lo cotidiano (DAILY) no cuenta. Solo se guarda lo que el usuario quita (fixedPays.hidden en contacontrol). Los recordatorios de antes (reminders) ahora son los pagos agregados a mano y se unen al detectado que diga lo mismo; los tres de ejemplo se ignoran. Un pago del 30 puede cubrir el mes que empieza el 1 (monthOf).
+
+Pregúntale a tu cuenta (public/ask.js) es la lupa de la barra. Entiende la pregunta con reglas y suma en el teléfono: no usa IA, no manda nada fuera y no inventa; si no encuentra una palabra, lo dice. Una palabra que nombra un rubro es ese rubro completo; si no, se busca en las descripciones. Los consumos de la tarjeta van aparte porque no salen de la cuenta. Al agregar una forma de preguntar, añade su caso en tests/ask.test.cjs. searchModal y fixedModal van primero en index.html para que el detalle de un gasto se abra encima.
+
 Consulta también docs/receipt-scanning.md, docs/tarjeta-correos.md y docs/agente-configurar-gmail.md.
 
 ## Textos dentro de plantillas HTML

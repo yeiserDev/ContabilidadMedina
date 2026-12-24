@@ -43,7 +43,8 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=13">
-    <link rel="stylesheet" href="bank.css?v=15">
+    <link rel="stylesheet" href="bank.css?v=16">
+    <link rel="stylesheet" href="insights.css?v=1">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -189,7 +190,7 @@
                     <span class="material-symbols-outlined">cloud_upload</span>
                 </button>
                 <input type="file" id="importFile" accept=".json" style="display:none">
-                <button class="hdr-btn show-on-mobile" id="hdrSearchBtn" title="Buscar" onclick="document.getElementById('searchModal').classList.add('active'); setTimeout(()=>document.getElementById('mobileSearchInput').focus(), 100);">
+                <button class="hdr-btn" id="hdrSearchBtn" title="Pregúntale a tu cuenta" aria-label="Pregúntale a tu cuenta">
                     <span class="material-symbols-outlined">search</span>
                 </button>
                 <button class="hdr-btn" id="themeToggleBtn" title="Modo Oscuro">
@@ -379,6 +380,9 @@
                 <div id="mrecentList"></div>
             </section>
 
+            <!-- Pagos fijos (solo móvil; en computadora va en el panel derecho): fixed.js -->
+            <section class="fx-card fx-card--m" data-fixed aria-label="Pagos fijos"></section>
+
             <!-- CHARTS -->
             <section class="charts-section" id="chartsSection">
                 <div class="chart-card cashflow-card">
@@ -506,6 +510,7 @@
                     <div class="cal-grid cal-days cal-days-sync"></div>
                 </div>
             </div>
+            <section class="sr-block sr-block--glass fx-card" data-fixed aria-label="Pagos fijos"></section>
             <!-- VELOCÍMETRO: cuánto queda del último depósito y en qué se
                  fue, rubro por rubro (balance-gauge.js) -->
             <section class="sr-block gauge-card" aria-labelledby="gaugeTitle">
@@ -643,6 +648,35 @@
             </button>
         </div>
     </nav>
+
+    <!-- MODAL: PREGÚNTALE A TU CUENTA (ask.js). Va antes que las demás ventanas
+         para que el detalle de un movimiento se abra encima. -->
+    <div class="modal-bg" id="searchModal">
+        <div class="modal modal--sm">
+            <div class="modal-hd">
+                <h2>Pregúntale a tu cuenta</h2>
+                <button class="modal-x" data-close="searchModal" aria-label="Cerrar"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <form class="ask-form" id="askForm" role="search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="text" id="askInput" enterkeyhint="search" autocomplete="off" placeholder="¿Cuánto gasté en…?" aria-label="Escribe tu pregunta, o un nombre, rubro o monto">
+                <button type="button" id="askClear" aria-label="Borrar la pregunta" hidden><span class="material-symbols-outlined" aria-hidden="true">cancel</span></button>
+            </form>
+            <div class="modal-bd"><div id="askBody" aria-live="polite"></div></div>
+        </div>
+    </div>
+
+    <!-- MODAL: PAGOS FIJOS (fixed.js) -->
+    <div class="modal-bg" id="fixedModal">
+        <div class="modal modal--sm">
+            <div class="modal-hd">
+                <h2>Pagos fijos</h2>
+                <button class="modal-x" data-close="fixedModal" aria-label="Cerrar"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="modal-bd" id="fixedBody"></div>
+            <div class="modal-ft"><button type="button" class="mb mb--ghost" id="fixedAdd">Agregar un pago fijo</button></div>
+        </div>
+    </div>
 
     <!-- MODAL: MOVIMIENTO DE TARJETA (card.js) -->
     <div class="modal-bg" id="cardTxnModal">
@@ -1132,16 +1166,16 @@
         <div class="modal modal--sm">
             <div class="modal-hd">
                 <h2><span class="material-symbols-outlined" style="color:#2563eb">alarm</span> <span
-                        id="reminderModalTitle">Nuevo Recordatorio</span></h2><button class="modal-x"
+                        id="reminderModalTitle">Nuevo pago fijo</span></h2><button class="modal-x"
                     data-close="reminderModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd">
-                <label>Descripción<input type="text" id="reminderDesc" class="mi" placeholder="Ej: Pagar banco"></label>
+                <label>Descripción<input type="text" id="reminderDesc" class="mi" placeholder="Ej: Internet"></label>
                 <label>Día del mes<input type="number" id="reminderDay" class="mi" placeholder="Ej: 3" min="1"
                         max="31"></label>
                 <label>Monto <small>(opcional)</small><input type="number" id="reminderAmount" class="mi"
                         placeholder="0.00" step="0.01" min="0"></label>
-                <label>Repetición<select id="reminderRepeat" class="mi msel">
+                <label>Cuándo toca<select id="reminderRepeat" class="mi msel">
                         <option value="mensual">Cada mes</option>
                         <option value="inicio">Inicio de mes</option>
                         <option value="fin">Fin de mes</option>
@@ -1186,25 +1220,6 @@
                     <span class="cal-dow">DO</span><span class="cal-dow">LU</span><span class="cal-dow">MA</span><span class="cal-dow">MI</span><span class="cal-dow">JU</span><span class="cal-dow">VI</span><span class="cal-dow">SA</span>
                 </div>
                 <div class="cal-grid cal-days cal-days-sync"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: BÚSQUEDA MÓVIL -->
-    <div class="modal-bg" id="searchModal">
-        <div class="modal modal--sm">
-            <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:var(--signal-orange)">search</span> Buscar</h2>
-                <button class="modal-x" data-close="searchModal"><span class="material-symbols-outlined">close</span></button>
-            </div>
-            <div class="modal-bd">
-                <label>Palabra clave, monto o categoría
-                    <input type="text" id="mobileSearchInput" class="mi" placeholder="Ej: supermercado..." style="margin-top:8px;">
-                </label>
-            </div>
-            <div class="modal-ft">
-                <button class="mb mb--ghost" id="mobileSearchClear" style="display:none; color:var(--slate-gray);">Limpiar</button>
-                <button class="mb mb--blue" data-close="searchModal">Ver resultados</button>
             </div>
         </div>
     </div>
@@ -1354,7 +1369,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=163"></script>
+    <script src="app.js?v=164"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1365,6 +1380,8 @@
     <script src="mobile-shell.js?v=103"></script>
     <script src="card.js?v=19"></script>
     <script src="report.js?v=2"></script>
+    <script src="fixed.js?v=1"></script>
+    <script src="ask.js?v=1"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

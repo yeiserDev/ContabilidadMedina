@@ -1,0 +1,137 @@
+/* Pagos fijos (fixed.js) y Pregúntale a tu cuenta (ask.js).
+   Usan las filas .mrow de la portada; en computadora esas reglas no existen y se
+   repiten aquí, solo dentro de estas ventanas. */
+
+@media (min-width: 769px) {
+    :is(#searchModal, #fixedModal, .fx-card) .mrow { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 5px 0; border: 0; background: none; color: var(--ink-black); font-family: var(--font-family); text-align: left; cursor: pointer; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow + .mrow::before { content: ''; position: absolute; inset: 0 0 auto 40px; height: 1px; background: var(--line); }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow:hover { background: var(--canvas-cream); }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-ic { display: grid; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: 9px; background: var(--brand-soft); }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-ic .wallet-icon { margin: 0 !important; max-width: 25px; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-ic .wallet-logo { width: 100%; height: 100%; max-width: none; border-radius: inherit; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-ic .material-symbols-outlined { font-size: 17px; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-ic.is-in { background: #E4F5EA; color: #15803D; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-tx { min-width: 0; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-tx > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-tx b { font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-tx small { font-size: 11.5px; line-height: 1.3; color: var(--slate-gray); }
+    :is(#searchModal, #fixedModal, .fx-card) .mrow-amt { font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    [data-theme="dark"] :is(#searchModal, #fixedModal) .mrow-ic.is-in { background: #173A2A; color: #6FD39A; }
+    .fx-card--m { display: none; }
+    :is(#searchModal, #fixedModal) .modal { display: flex; flex-direction: column; max-height: min(760px, calc(100dvh - 48px)); }
+    :is(#searchModal, #fixedModal) .modal-bd { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+    #searchModal .modal { height: min(680px, calc(100dvh - 48px)); }
+}
+
+/* ---- Tarjeta «Pagos fijos» ---- */
+.fx-card { font-family: var(--font-family); color: var(--ink-black); }
+.fx-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fx-hd h2 { margin: 0; font-size: 15.5px; font-weight: 500; line-height: 1.25; color: var(--ink-black); }
+.fx-hd .mrecent-all { min-height: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--brand); font: 600 13px var(--font-family); cursor: pointer; }
+.fx-hd .mrecent-all:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+.fx-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; line-height: 1.35; color: var(--slate-gray); font-variant-numeric: tabular-nums; }
+.fx-line b { font-weight: 600; color: var(--ink-black); }
+.fx-line > :last-child { flex: none; }
+.fx-bar { display: block; height: 5px; margin: 7px 0 6px; overflow: hidden; border-radius: 5px; background: var(--brand-soft); }
+.fx-bar i { display: block; height: 100%; border-radius: inherit; background: var(--action); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.fx-none { margin: 0; font-size: 13px; line-height: 1.45; color: var(--slate-gray); }
+
+.fx-row .fx-chg { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #FFF0DC; color: #8A4B00; font-size: 11px; font-weight: 600; }
+.fx-row .fx-chg.is-down { background: #E4F5EA; color: #15803D; }
+.fx-row.is-late .fx-when { color: #A85500; font-weight: 600; }
+.fx-row .mrow-ic { color: var(--brand); }
+.fx-row.is-paid .mrow-ic { background: #E4F5EA; color: #15803D; }
+.fx-row.is-paid .mrow-amt { color: var(--slate-gray); }
+[data-theme="dark"] .fx-row .fx-chg { background: #43300F; color: #FFC978; }
+[data-theme="dark"] .fx-row .fx-chg.is-down, [data-theme="dark"] .fx-row.is-paid .mrow-ic { background: #173A2A; color: #6FD39A; }
+[data-theme="dark"] .fx-row.is-late .fx-when { color: #FFB65C; }
+
+/* ---- Ventana de pagos fijos ---- */
+.fx-sum { padding-bottom: 12px; }
+.fx-sum > span:first-child { display: block; font-size: 13.5px; color: var(--slate-gray); }
+.fx-sum > strong { display: block; font: 500 28px/1.25 var(--font-title); color: var(--ink-black); font-variant-numeric: tabular-nums; }
+.fx-sum > small { display: block; font-size: 12px; color: var(--slate-gray); }
+.fx-group + .fx-group { margin-top: 12px; }
+:is(.fx-group, .ask-rows, .ask-tips) h3 { margin: 0 0 2px; font: 600 13px/1.4 var(--font-family); color: var(--slate-gray); }
+.fx-group .mrow[aria-expanded="true"] { background: none; }
+.fx-more { margin: 2px 0 8px; padding: 12px; border-radius: 16px; background: var(--canvas-cream); }
+.fx-hist { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.fx-hist > span { display: grid; flex: 1; max-width: 56px; justify-items: center; gap: 3px; min-width: 0; font-size: 11px; color: var(--slate-gray); font-variant-numeric: tabular-nums; }
+.fx-hist b { font-weight: 500; }
+.fx-hist small { font-size: 11px; }
+.fx-pole { display: flex; align-items: flex-end; width: 22px; height: 40px; }
+.fx-pole i { width: 100%; border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--action), transparent 68%); }
+.fx-hist .is-last { color: var(--ink-black); }
+.fx-hist .is-last i { background: var(--action); }
+.fx-acts { display: flex; gap: 8px; }
+.fx-acts button { flex: 1 1 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 99px; background: var(--brand-soft); color: var(--brand); font: 600 13.5px/1.15 var(--font-family); white-space: nowrap; cursor: pointer; }
+.fx-acts .fx-main { background: var(--action); color: #fff; }
+.fx-acts .fx-off { background: none; color: var(--slate-gray); }
+.fx-acts button:active { opacity: .7; }
+:is(.fx-acts button, .fx-back, .ask-chips button, .ask-more, .ask-bar, #askClear):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.fx-back, .ask-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--brand); font: 600 13.5px var(--font-family); cursor: pointer; }
+
+/* ---- Pregúntale a tu cuenta ---- */
+.ask-form { display: flex; flex: none; align-items: center; gap: 8px; margin: 14px 20px 0; padding: 0 6px 0 14px; border-radius: 99px; background: var(--canvas-cream); box-shadow: inset 0 0 0 1px var(--line); color: var(--slate-gray); transition: box-shadow .15s ease; }
+.ask-form:focus-within { box-shadow: inset 0 0 0 2px var(--action); }
+.ask-form > .material-symbols-outlined { font-size: 21px; color: var(--brand); }
+#askInput { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; color: var(--ink-black); font: 400 16px var(--font-family); }
+#askInput::placeholder { color: var(--slate-gray); opacity: 1; }
+#askClear { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--slate-gray); cursor: pointer; }
+#askClear[hidden] { display: none; }
+#askClear .material-symbols-outlined { font-size: 20px; }
+.ask-ans { padding: 2px 0 12px; }
+.ask-ans > * { display: block; }
+.ask-t { font-size: 13.5px; line-height: 1.35; color: var(--slate-gray); }
+.ask-ans strong { margin: 1px 0; font: 500 30px/1.25 var(--font-title); color: var(--ink-black); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ask-ans strong.is-long { font-size: 22px; }
+.ask-s { font-size: 14px; line-height: 1.4; color: var(--ink-black); }
+.ask-ans.is-bad .ask-s { color: #A85500; }
+.ask-ans.is-good .ask-s { color: #15803D; }
+[data-theme="dark"] .ask-ans.is-bad .ask-s { color: #FFB65C; }
+[data-theme="dark"] .ask-ans.is-good .ask-s { color: #6FD39A; }
+.ask-ans small { margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: var(--slate-gray); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ask-chips button { min-height: 44px; padding: 8px 15px; border: 0; border-radius: 22px; background: var(--brand-soft); color: var(--brand); font: 500 14px/1.25 var(--font-family); text-align: left; cursor: pointer; }
+.ask-chips button:active { opacity: .7; }
+.ask-bars { display: grid; gap: 2px; margin-bottom: 12px; }
+.ask-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; width: 100%; padding: 6px 0; border: 0; border-radius: 8px; background: none; color: var(--ink-black); font: 400 13.5px/1.3 var(--font-family); text-align: left; }
+button.ask-bar { min-height: 44px; cursor: pointer; }
+.ask-bar-n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ask-bar-v { font-variant-numeric: tabular-nums; }
+.ask-track { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 6px; background: var(--brand-soft); }
+.ask-track i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--action), transparent 55%); }
+.ask-bar.is-on { font-weight: 600; }
+.ask-bar.is-on .ask-track i, .ask-bars:not(:has(.is-on)) .ask-track i { background: var(--action); }
+.ask-rows .mrow:disabled { cursor: default; }
+
+@media (max-width: 768px) {
+    .sidebar-right .fx-card { display: none; }
+    .fx-card--m { margin-bottom: 14px; padding: 6px 0 8px; border-radius: 20px; background: var(--white); box-shadow: var(--shadow-flat); }
+    [data-theme="dark"] .fx-card--m { box-shadow: inset 0 0 0 1px var(--line); }
+    .fx-card--m > :is(.fx-hd, .fx-line, .fx-none) { padding: 0 16px; }
+    .fx-card--m > .fx-bar { margin-inline: 16px; }
+    .fx-card--m > .fx-none { padding-bottom: 6px; }
+    /* En las ventanas, el relleno lateral ya lo pone la hoja. */
+    :is(.fx-group, .ask-rows) .mrow { padding-inline: 0; }
+    :is(.fx-group, .ask-rows) .mrow + .mrow::before { inset: 0 0 auto 40px; }
+    /* Alto fijo: la hoja no salta entre una respuesta corta y una larga. */
+    #searchModal .modal { height: calc(100% - var(--cap) - 8px); }
+    #searchModal .modal-bd { flex: 1 1 auto !important; }
+    #fixedModal .modal-ft { padding-top: 10px; }
+}
+/* Con el saldo oculto, tampoco se ven estos montos en el inicio. */
+body:has(#mcardBal.is-oculto) .fx-card--m .fx-money { font-size: 0; }
+body:has(#mcardBal.is-oculto) .fx-card--m .fx-money::after { content: '••••'; font-size: 13px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    #askBody.is-new > * { animation: insIn .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+    #askBody.is-new > :nth-child(2) { animation-delay: .05s; }
+    #askBody.is-new > :nth-child(3) { animation-delay: .1s; }
+    #askBody.is-new .ask-track i { animation: insBar .5s .1s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .fx-more { animation: insIn .24s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes insIn { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes insBar { from { width: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .fx-bar i, .ask-form { transition: none; } }
