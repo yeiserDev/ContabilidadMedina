@@ -533,12 +533,12 @@
        con ella: al soltar, o se marcha o vuelve a su sitio. Antes
        no se movía nada y la hoja desaparecía de golpe.
        ======================================================== */
-    function hojaDetalle() {
-        var fondo = document.getElementById('viewRecordModal');
+    function hojaArrastrable(id, zona, cerrar) {
+        var fondo = document.getElementById(id);
         if (!fondo) return;
         var hoja = fondo.querySelector('.modal');
         if (!hoja) return;
-        var contenido = hoja.querySelector('.vd');
+        var contenido = hoja.querySelector(zona);
 
         var y0 = 0, x0 = 0, t0 = 0;
         var eje = 0;          /* 0 sin decidir · 1 vertical · -1 horizontal */
@@ -566,7 +566,7 @@
             eje = 0;
             /* Sólo cuenta con la hoja arriba del todo: si el dedo baja con el
                contenido desplazado, lo que quiere es leer, no cerrar. */
-            activo = MQ.matches && !e.target.closest('button')
+            activo = MQ.matches && !e.target.closest('button:not(.scan-pick-area)')
                 && (contenido.scrollTop <= 0);
         }, { passive: true });
 
@@ -609,7 +609,7 @@
             if ((v > 0.5 && dy > 40) || dy > 110) {
                 /* Se cierra por el mismo botón que ya sabe cerrarlo, en vez
                    de repetir aquí lo que hace closeM. */
-                var x = fondo.querySelector('.modal-x');
+                var x = fondo.querySelector(cerrar);
                 if (x) x.click();
             }
         }
@@ -795,7 +795,8 @@
            ahí el usuario está comparando, no ojeando. */
         historial();
         panelYei();
-        hojaDetalle();
+        hojaArrastrable('viewRecordModal', '.vd', '.vd-x');
+        hojaArrastrable('scanModal', '.scan-content', '.scan-close');
         navigationState();
 
         carrusel(document.getElementById('payMethods'), 6500);
