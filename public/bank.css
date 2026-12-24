@@ -308,6 +308,8 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 /* ---- Personal Yei: días del mes ---- */
 
 .mrecent, .mcap, .yeip, .yeip-ov, .yei-open, .vd, .summary-pdf { display: none; }
+/* Piezas de la computadora: las muestra web.css. */
+.web-only { display: none; }
 
 /* ---- Iconos oficiales de bancos y billeteras ---- */
 .wallet-logo { border-radius: 24%; outline: 1px solid rgba(13, 32, 82, .1); outline-offset: -1px; object-fit: cover; }

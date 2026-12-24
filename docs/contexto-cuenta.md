@@ -159,3 +159,15 @@ Depósito y gasto usan las mismas reglas (`:is(#depositModal, #expenseModal)` en
 Un pago del atajo o del correo que nadie editó se muestra como «Yapeo - Persona» («Plin - …», «BCP - …»). Lo pone window.expenseName (app.js) solo al mostrar: la descripción guardada sigue siendo el nombre, porque con él se aprende el rubro. Si el usuario la edita, se ve tal cual. En BCP no dice «Transferencia» porque el gasto no guarda si fue a una persona o a un comercio.
 
 El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel en lib/yapeExpenses.ts). «Repetir» copia el destinatario del gasto original para conservarla.
+
+## Portada de la computadora (`public/web.css`, `public/web.js`)
+
+- Desde 769px la app usa un diseño propio: portada azul con saludo, accesos y avisos a la izquierda, y
+  "Mis productos", gráficos y movimientos a la derecha. `index.html` carga `web.css` con
+  `media="(min-width: 769px)"`, así que **nada de ahí llega al celular**.
+- Lo exclusivo de la computadora lleva la clase `web-only`: `bank.css` lo oculta y `web.css` lo muestra.
+- `web.js` no guarda datos: copia lo que ya muestran otros nodos y pulsa los botones existentes. El nombre
+  del saludo sale de la sesión iniciada; no escribir nombres en el código.
+- `#currentBalance` vive en "Mis productos"; en el celular `mobile-shell.js` lo mueve a su tarjeta.
+- El resumen anual (`#sidebar`) es una ventana lateral también en la computadora.
+- Las animaciones respetan "reducir movimiento".

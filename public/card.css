@@ -33,7 +33,7 @@
 
 /* En modo tarjeta solo se ven el switch y la tarjeta. */
 body:not(.card-mode) .card-view { display: none; }
-body.card-mode .center > :not(.acct-switch):not(.card-view):not(.mshell) { display: none !important; }
+body.card-mode .center > :not(.acct-switch):not(.card-view):not(.mshell):not(.web-products) { display: none !important; }
 /* En móvil se conserva la barra superior del shell (con el switch compacto). */
 body.card-mode .mshell > :not(.mshell-top) { display: none !important; }
 

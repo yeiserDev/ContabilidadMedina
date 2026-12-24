@@ -172,9 +172,10 @@
     <link rel="stylesheet" href="record-detail.css?v=2">
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
-    <link rel="stylesheet" href="card.css?v=13">
-    <link rel="stylesheet" href="bank.css?v=17">
+    <link rel="stylesheet" href="card.css?v=14">
+    <link rel="stylesheet" href="bank.css?v=18">
     <link rel="stylesheet" href="insights.css?v=1">
+    <link rel="stylesheet" href="web.css?v=1" media="(min-width: 769px)">
 
     <!-- Color de la barra de estado en móvil (bank.css, .mcap) -->
     <div class="mcap" aria-hidden="true"></div>
@@ -188,6 +189,20 @@
                 <div class="brand-text">
                     <h1 class="brand-name">Conta <span class="brand-accent">Medina</span></h1>
                 </div>
+            </div>
+
+            <!-- Menú de la computadora (web.js) -->
+            <nav class="web-nav web-only" aria-label="Secciones">
+                <button type="button" data-web="home" aria-current="page">Inicio</button>
+                <button type="button" data-web="moves">Movimientos</button>
+                <button type="button" data-web="charts">Gráficos</button>
+                <button type="button" data-go="openReportModal">Reporte</button>
+            </nav>
+
+            <!-- Al bajar, el saldo y el botón de gasto siguen a la vista -->
+            <div class="web-mini web-only" id="webMini" inert>
+                <span>Disponible <b class="web-money" id="webMiniBal"></b></span>
+                <button type="button" class="web-cta" data-go="openExpenseModal">Nuevo gasto</button>
             </div>
 
             <!-- Actions - Center -->
@@ -210,18 +225,70 @@
                 </button>
             </div>
 
-            <!-- Balance - Right -->
-            <div class="header-balance">
-                <div class="bal-pill">
-                    <span class="bal-label">Saldo</span>
-                    <span class="bal-val" id="currentBalance">S/ 0.00</span>
-                    <span id="depositBalanceChange" hidden></span>
+            <div class="web-user web-only">
+                <button type="button" id="webUser" aria-haspopup="true" aria-expanded="false" aria-controls="webMenu" aria-label="Mi perfil y opciones"><i id="webInitial" aria-hidden="true">M</i><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>
+                <div class="web-menu" id="webMenu" hidden>
+                    <p id="webAccount">Conta Medina</p>
+                    <button type="button" data-web="resumen"><span class="material-symbols-outlined" aria-hidden="true">label</span>Resumen y rubros</button>
+                    <button type="button" data-go="openYapeShortcut"><span class="material-symbols-outlined" aria-hidden="true">smartphone</span>Yape en iPhone</button>
+                    <button type="button" data-go="openApplePay"><span class="material-symbols-outlined" aria-hidden="true">wallet</span>Apple Pay en iPhone</button>
+                    <hr>
+                    <button type="button" data-go="exportBtn"><span class="material-symbols-outlined" aria-hidden="true">cloud_download</span>Descargar una copia</button>
+                    <button type="button" data-go="importBtn"><span class="material-symbols-outlined" aria-hidden="true">cloud_upload</span>Restaurar una copia</button>
+                    <hr>
+                    <button type="button" id="webSession"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span>Cerrar sesión</span></button>
                 </div>
             </div>
         </div>
     </header>
 
+    <!-- PORTADA DE LA COMPUTADORA: saludo e ilustración (web.css, web.js) -->
+    <section class="web-hero web-only" aria-label="Bienvenida">
+        <div class="web-hero-in">
+            <div class="web-hi">
+                <p id="webNow"></p>
+                <h2 id="webHello">Hola</h2>
+                <p class="web-today" id="webToday"></p>
+            </div>
+            <div class="web-art" aria-hidden="true">
+                <svg class="web-sky" viewBox="0 0 560 190" preserveAspectRatio="xMaxYMax slice" focusable="false">
+                    <g class="web-far" fill="#00237A"><path d="M0 190V128l46-34 38 26 44-62 30 34 34-58 40 66 38-30 44 48 34-28 46 40 36-66 42 54 34-30 54 44v58z"/></g>
+                    <g fill="#001E69"><path d="M60 190v-52h26v-14h18v14h24v52zM140 190v-78h12V98h20v14h12v78zM398 190V92h14V78h22v14h14v98zM460 190v-60h40v60zM508 190v-84h34v84z"/></g>
+                    <g class="web-win" fill="#2F6BFF"><path d="M70 150h6v7h-6zM112 164h6v7h-6zM150 126h6v7h-6zM166 144h6v7h-6zM410 108h6v7h-6zM428 126h6v7h-6zM410 144h6v7h-6zM470 144h6v7h-6zM516 122h6v7h-6zM530 140h6v7h-6z"/></g>
+                </svg>
+                <span class="web-blob"></span>
+                <svg class="web-trail" viewBox="0 0 300 190" fill="none" focusable="false"><path pathLength="1" d="M-6 176c70 18 128-10 156-54s58-62 132-96" stroke="#FF7800" stroke-width="7" stroke-linecap="round"/><path pathLength="1" d="m254 18 32 6-12 30" stroke="#FF7800" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <img src="yei-activo.webp" alt="" width="420" height="420">
+                <span class="web-bub web-bub--1"><b>S/</b></span>
+                <span class="web-bub web-bub--2"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 19v-6M12 19V9M19 19V5"/></svg></span>
+                <span class="web-bub web-bub--3"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg></span>
+            </div>
+        </div>
+    </section>
+
     <div class="layout">
+        <!-- ACCESOS DE LA COMPUTADORA -->
+        <section class="web-do web-only" aria-labelledby="webDoTitle">
+            <h2 class="web-h" id="webDoTitle">¿Qué vamos a hacer hoy?</h2>
+            <div class="web-tiles">
+                <button type="button" class="web-tile" data-go="openExpenseModal"><span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>Registrar<br>gasto</button>
+                <button type="button" class="web-tile" data-go="openDepositModal"><span class="material-symbols-outlined" aria-hidden="true">south</span>Registrar<br>depósito</button>
+                <button type="button" class="web-tile" data-go="bnavScan"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Escanear<br>comprobante</button>
+                <button type="button" class="web-tile" data-go="openLoansModal"><span class="material-symbols-outlined" aria-hidden="true">handshake</span>Ver<br>préstamos</button>
+            </div>
+            <button type="button" class="web-ban web-ban--ask" data-go="hdrSearchBtn">
+                <span><b>Pregúntale a tu cuenta</b>¿Cuánto gasté en comida?</span>
+                <svg viewBox="0 0 96 60" focusable="false" aria-hidden="true"><path fill="#4D86FF" d="M8 10h46a7 7 0 0 1 7 7v17a7 7 0 0 1-7 7H27L14 51V41H8a7 7 0 0 1-7-7V17a7 7 0 0 1 7-7z"/><path stroke="#fff" stroke-width="3.6" stroke-linecap="round" d="M13 21h32M13 30h20"/><g class="web-lens"><circle cx="66" cy="31" r="14" fill="#fff" fill-opacity=".92" stroke="#FF7800" stroke-width="5"/><path stroke="#FF7800" stroke-width="6.5" stroke-linecap="round" d="m77 42 10 10"/></g></svg>
+            </button>
+            <button type="button" class="web-ban web-ban--pdf" data-go="openReportModal">
+                <svg viewBox="0 0 64 60" focusable="false" aria-hidden="true"><circle cx="32" cy="30" r="29" fill="#fff"/><path fill="#fff" stroke="#165FFA" stroke-width="2.6" stroke-linejoin="round" d="M19 12h19l8 8v29H19z"/><path fill="#CFE0FF" d="M38 12v8h8z"/><g class="web-bars" stroke-width="5" stroke-linecap="round"><path stroke="#FF7800" d="M26 42v-5"/><path stroke="#165FFA" d="M33 42V30"/><path stroke="#002A8D" d="M40 42V25"/></g></svg>
+                <span>Descarga tu <b>reporte en PDF</b></span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+            <button type="button" class="web-ban web-ban--year" data-web="resumen">
+                <span><b>Resumen del año</b>Tus rubros y presupuestos</span>
+                <svg viewBox="0 0 96 60" focusable="false" aria-hidden="true"><path stroke="#1D4BB8" d="M6 14h84M6 28h84M6 42h84M22 4v50M42 4v50M62 4v50M82 4v50"/><path class="web-line" pathLength="1" fill="none" stroke="#FF7800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="m8 46 17-12 14 7 19-21 12 7 18-19"/><circle cx="88" cy="8" r="5" fill="#fff"/></svg>
+            </button>
+        </section>
         <!-- LEFT SIDEBAR -->
         <aside class="sidebar-left" id="sidebar">
             <div class="sidebar-toolbar">
@@ -374,6 +441,34 @@
                 </div>
             </section>
 
+            <!-- MIS PRODUCTOS (computadora). El saldo es el mismo nodo de la cabecera: en el
+                 celular mobile-shell.js lo lleva a su tarjeta y aquí lo devuelve. -->
+            <section class="web-products web-only" aria-labelledby="webProdTitle">
+                <div class="web-hd">
+                    <h2 class="web-h" id="webProdTitle">Mis productos</h2>
+                    <button type="button" class="web-eye" id="webEye" aria-label="Ocultar saldo"><span class="material-symbols-outlined" aria-hidden="true">visibility_off</span></button>
+                </div>
+                <div class="web-prods">
+                    <div class="web-prod">
+                        <button type="button" class="web-prod-hit" data-product="cuenta" aria-pressed="true" aria-labelledby="webProdCuenta"></button>
+                        <img src="icon.svg?v=2" alt="" width="40" height="40">
+                        <span class="web-prod-tx"><b id="webProdCuenta">Mi cuenta</b><small id="webCycle"></small></span>
+                        <span class="web-prod-amt"><span class="header-balance"><span class="bal-pill">
+                            <span class="bal-label">Saldo</span>
+                            <span class="bal-val" id="currentBalance">S/ 0.00</span>
+                            <span id="depositBalanceChange" hidden></span>
+                        </span></span><small>Saldo disponible</small></span>
+                    </div>
+                    <div class="web-prod">
+                        <button type="button" class="web-prod-hit" data-product="tarjeta" aria-pressed="false" aria-labelledby="webCardName"></button>
+                        <span class="web-prod-ic" id="webCardIcon"><span class="material-symbols-outlined" aria-hidden="true">credit_card</span></span>
+                        <span class="web-prod-tx"><b id="webCardName">Tarjeta</b><small>Tarjeta de crédito</small></span>
+                        <span class="web-prod-amt"><b class="web-money" id="webCardDebt"></b><small>Deuda actual</small></span>
+                    </div>
+                </div>
+                <button type="button" class="web-link" data-web="resumen">Ver mi resumen del año<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+            </section>
+
             <!-- Vista de tarjeta: va después del shell móvil para quedar bajo su barra. -->
             <section class="card-view" id="cardView" aria-label="Tarjeta de crédito" aria-live="polite"></section>
 
@@ -449,7 +544,8 @@
 
 
             <!-- TOOLBAR -->
-            <section class="toolbar">
+            <section class="toolbar" id="webMoves">
+                <h2 class="web-h web-only">Movimientos</h2>
                 <div class="toolbar-l">
                     <button id="openDepositModal" class="tbtn tbtn--g"><span
                             class="material-symbols-outlined">add_circle</span> Nuevo Depósito</button>
@@ -468,6 +564,11 @@
                     <select id="monthFilter" class="t-sel msel">
                         <option value="all">Todos los ciclos</option>
                     </select>
+                </div>
+                <div class="web-tabs web-only" id="webTabs" role="group" aria-label="Qué movimientos ver">
+                    <button type="button" data-only="" aria-pressed="true">Todos</button>
+                    <button type="button" data-only="gastos" aria-pressed="false">Gastos</button>
+                    <button type="button" data-only="depositos" aria-pressed="false">Depósitos</button>
                 </div>
             </section>
 
@@ -1391,6 +1492,7 @@
     <script src="report.js?v=3"></script>
     <script src="fixed.js?v=2"></script>
     <script src="ask.js?v=2"></script>
+    <script src="web.js?v=1"></script>
     <script>
         if ('serviceWorker' in navigator) {
             // Cuando se instala una versión nueva, recargar una vez para mostrarla (solo si ya

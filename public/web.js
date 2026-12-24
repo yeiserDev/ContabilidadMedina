@@ -1,0 +1,151 @@
+/* Portada de la computadora (web.css). No guarda datos ni repite lógica: refleja nodos que ya
+   existen y pulsa los botones de siempre (los data-go los conecta mobile-shell.js). */
+(() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const root = document.documentElement, wide = window.matchMedia('(min-width: 769px)');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    /** Copia lo que otro nodo muestre, ahora y cada vez que cambie. */
+    function mirror(from, paint) {
+        if (!from) return;
+        paint();
+        new MutationObserver(paint).observe(from, { childList: true, subtree: true, characterData: true });
+    }
+    const copy = (from, to) => mirror($(from), () => { $(to).textContent = $(from).textContent.trim(); });
+    copy('mcardCycle', 'webCycle');
+    copy('mobileCreditName', 'webCardName');
+    copy('mobileCreditDebt', 'webCardDebt');
+    copy('currentBalance', 'webMiniBal');
+    const logo = document.querySelector('.mwallet-credit-icon');
+    mirror(logo, () => { $('webCardIcon').innerHTML = logo.innerHTML; $('webCardIcon').classList.toggle('has-logo', logo.classList.contains('has-logo')); });
+
+    /* ---------- Saludo ---------- */
+    const names = user => (user?.displayName || '').trim().split(/\s+/)[0] || '';
+    function greet() {
+        const user = typeof currentUser === 'undefined' ? null : currentUser, name = names(user), signed = user && !user.isAnonymous;
+        $('webHello').textContent = name ? `Hola, ${name}` : 'Hola, te damos la bienvenida';
+        $('webInitial').textContent = (name || 'M')[0].toUpperCase();
+        $('webAccount').textContent = user?.displayName || 'Conta Medina';
+        const session = $('webSession');
+        session.lastElementChild.textContent = signed ? 'Cerrar sesión' : 'Iniciar sesión';
+        session.firstElementChild.textContent = signed ? 'logout' : 'lock_open';
+    }
+    $('webSession').addEventListener('click', () => {
+        const signed = typeof currentUser !== 'undefined' && currentUser && !currentUser.isAnonymous;
+        $(signed ? 'logoutBtn' : 'loginBtn').click();
+    });
+    // updateAuthUI (app.js) escribe el nombre en el panel cada vez que cambia la sesión.
+    new MutationObserver(greet).observe($('userProfile'), { attributes: true, childList: true, subtree: true, characterData: true });
+    greet();
+
+    function tick() {
+        const now = new Date(), day = now.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+        $('webNow').textContent = `${day[0].toUpperCase()}${day.slice(1)}, ${now.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+    }
+    tick();
+    setInterval(tick, 10_000);
+
+    function paintToday() {
+        const date = today(), rows = expenses.filter(e => e.date === date), total = rows.reduce((sum, e) => sum + (+e.amount || 0), 0);
+        const amount = document.createElement('b');
+        amount.className = 'web-money';
+        amount.textContent = money(total);
+        $('webToday').replaceChildren(...(rows.length ? ['Hoy gastaste ', amount, ` en ${rows.length} ${rows.length === 1 ? 'movimiento' : 'movimientos'}.`] : ['Hoy todavía no registras gastos.']));
+    }
+    // renderDaily rehace la lista con cada cambio de datos.
+    mirror($('dailyView'), paintToday);
+
+    /* ---------- Menú del perfil ---------- */
+    const user = $('webUser'), menu = $('webMenu');
+    function toggleMenu(open) {
+        if (menu.hidden === !open) return;
+        menu.hidden = !open;
+        user.setAttribute('aria-expanded', String(open));
+    }
+    user.addEventListener('click', () => toggleMenu(menu.hidden));
+    menu.addEventListener('click', e => { if (e.target.closest('button')) toggleMenu(false); });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.web-user')) toggleMenu(false); });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || menu.hidden) return;
+        toggleMenu(false);
+        user.focus();
+    });
+    document.querySelector('.web-user').addEventListener('focusout', e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) toggleMenu(false); });
+
+    /* ---------- Secciones ---------- */
+    const setMode = mode => document.querySelector(`#acctSwitch [data-mode="${mode}"]`).click();
+    const isCard = () => document.body.classList.contains('card-mode');
+    let opener = null;
+    const go = {
+        home: () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }),
+        moves: () => jump('webMoves'),
+        charts: () => jump('chartsSection'),
+        resumen: button => {
+            opener = button.closest('.web-menu') ? user : button;
+            $('sidebarToggle').click();
+            $('sidebarClose').focus({ preventScroll: true });
+        },
+    };
+    function jump(id) {
+        if (isCard()) setMode('cuenta');
+        $(id).scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+    }
+    document.querySelectorAll('[data-web]').forEach(b => b.addEventListener('click', () => go[b.dataset.web](b)));
+    // El resumen es una ventana lateral: al cerrarla, el foco vuelve a donde estaba.
+    new MutationObserver(() => {
+        if (!$('sidebar').classList.contains('open') && opener) { opener.focus({ preventScroll: true }); opener = null; }
+    }).observe($('sidebar'), { attributes: true, attributeFilter: ['class'] });
+
+    const products = document.querySelectorAll('[data-product]');
+    products.forEach(b => b.addEventListener('click', () => setMode(b.dataset.product)));
+    const paintMode = () => products.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.product === 'tarjeta') === isCard())));
+    new MutationObserver(paintMode).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    paintMode();
+
+    // Mismo ajuste que el ojo del celular (mobile-shell.js).
+    const eye = $('webEye'), phoneEye = $('mcardEye');
+    eye.addEventListener('click', () => phoneEye.click());
+    mirror(phoneEye, () => {
+        eye.setAttribute('aria-label', phoneEye.getAttribute('aria-label'));
+        eye.firstElementChild.textContent = phoneEye.querySelector('.material-symbols-outlined').textContent;
+    });
+
+    const tabs = $('webTabs');
+    tabs.addEventListener('click', e => {
+        const tab = e.target.closest('[data-only]');
+        if (!tab) return;
+        tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === tab)));
+        $('dailyView').dataset.only = tab.dataset.only;
+    });
+
+    /* ---------- Al bajar ---------- */
+    const mini = $('webMini');
+    new IntersectionObserver(([entry]) => {
+        const away = wide.matches && !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        root.classList.toggle('web-down', away);
+        mini.inert = !away;
+    }, { rootMargin: '-72px 0px 0px' }).observe(document.querySelector('.web-prods'));
+
+    const links = [...document.querySelectorAll('.web-nav [data-web]')];
+    let queued = false;
+    function spy() {
+        queued = false;
+        if (!wide.matches) return;
+        const above = id => { const box = $(id).getBoundingClientRect(); return box.height && box.top < innerHeight * .4; };
+        const end = scrollY > 0 && innerHeight + scrollY >= root.scrollHeight - 4;
+        const now = above('webMoves') || (end && !isCard()) ? 'moves' : above('chartsSection') ? 'charts' : 'home';
+        links.forEach(b => (b.dataset.web === now ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+    }
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
+
+    /* Lo que está más abajo entra cuando se llega a él. Sin animación, nada se oculta. */
+    if (!calm.matches && wide.matches) {
+        const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.replace('web-wait', 'web-rise');
+            seen.unobserve(entry.target);
+        }), { rootMargin: '0px 0px -40px' });
+        document.querySelectorAll('.charts-section > .chart-card, .sidebar-right > .sr-block').forEach(box => { box.classList.add('web-wait'); seen.observe(box); });
+    }
+})();
