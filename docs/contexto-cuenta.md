@@ -162,8 +162,9 @@ El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel e
 
 ## Portada de la computadora (`public/web.css`, `public/web.js`)
 
-- Desde 769px la app usa un diseño propio: portada azul con saludo, accesos y avisos a la izquierda, y
-  "Mis productos", gráficos y movimientos a la derecha. `index.html` carga `web.css` con
+- Desde 769px la app usa un diseño propio con portada azul. Desde 1280px son tres columnas a lo ancho:
+  accesos, calendario y pagos fijos; productos y movimientos al centro (a la vista al entrar); gráficos y
+  medidor a la derecha. `web.js` (`arrange`) mueve esos nodos y en el celular los devuelve a su sitio. `index.html` carga `web.css` con
   `media="(min-width: 769px)"`, así que **nada de ahí llega al celular**.
 - Lo exclusivo de la computadora lleva la clase `web-only`: `bank.css` lo oculta y `web.css` lo muestra.
 - `web.js` no guarda datos: copia lo que ya muestran otros nodos y pulsa los botones existentes. El nombre

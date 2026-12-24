@@ -175,7 +175,7 @@
     <link rel="stylesheet" href="card.css?v=14">
     <link rel="stylesheet" href="bank.css?v=18">
     <link rel="stylesheet" href="insights.css?v=1">
-    <link rel="stylesheet" href="web.css?v=1" media="(min-width: 769px)">
+    <link rel="stylesheet" href="web.css?v=2" media="(min-width: 769px)">
 
     <!-- Color de la barra de estado en móvil (bank.css, .mcap) -->
     <div class="mcap" aria-hidden="true"></div>
@@ -267,6 +267,9 @@
     </section>
 
     <div class="layout">
+        <!-- COLUMNAS DE LA COMPUTADORA: web.js trae aquí gráficos, calendario, pagos fijos y medidor -->
+        <div class="web-side web-only" id="webRight"></div>
+        <div class="web-side web-only" id="webLeft">
         <!-- ACCESOS DE LA COMPUTADORA -->
         <section class="web-do web-only" aria-labelledby="webDoTitle">
             <h2 class="web-h" id="webDoTitle">¿Qué vamos a hacer hoy?</h2>
@@ -289,6 +292,7 @@
                 <svg viewBox="0 0 96 60" focusable="false" aria-hidden="true"><path stroke="#1D4BB8" d="M6 14h84M6 28h84M6 42h84M22 4v50M42 4v50M62 4v50M82 4v50"/><path class="web-line" pathLength="1" fill="none" stroke="#FF7800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="m8 46 17-12 14 7 19-21 12 7 18-19"/><circle cx="88" cy="8" r="5" fill="#fff"/></svg>
             </button>
         </section>
+        </div>
         <!-- LEFT SIDEBAR -->
         <aside class="sidebar-left" id="sidebar">
             <div class="sidebar-toolbar">
@@ -1492,7 +1496,7 @@
     <script src="report.js?v=3"></script>
     <script src="fixed.js?v=2"></script>
     <script src="ask.js?v=2"></script>
-    <script src="web.js?v=1"></script>
+    <script src="web.js?v=2"></script>
     <script>
         if ('serviceWorker' in navigator) {
             // Cuando se instala una versión nueva, recargar una vez para mostrarla (solo si ya

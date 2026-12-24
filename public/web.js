@@ -20,6 +20,30 @@
     const logo = document.querySelector('.mwallet-credit-icon');
     mirror(logo, () => { $('webCardIcon').innerHTML = logo.innerHTML; $('webCardIcon').classList.toggle('has-logo', logo.classList.contains('has-logo')); });
 
+    /* ---------- Columnas ----------
+       Con pantalla ancha hay tres: los gastos van al centro y los gráficos a la derecha. Se mueven los
+       mismos nodos (no hay copias) y en el celular cada uno vuelve a su sitio. */
+    const three = window.matchMedia('(min-width: 1280px)'), two = window.matchMedia('(min-width: 901px)');
+    const left = $('webLeft'), right = $('webRight');
+    const pieces = [$('chartsSection'), document.querySelector('.sidebar-right'), document.querySelector('.sidebar-right .gauge-card')].map(node => {
+        const home = document.createComment('');
+        node.before(home);
+        return { node, home };
+    });
+    function arrange() {
+        const [charts, aside, gauge] = pieces;
+        const place = (piece, column) => (column ? column.append(piece.node) : piece.home.after(piece.node));
+        place(charts, !wide.matches ? null : three.matches || !two.matches ? right : left);
+        place(aside, !wide.matches ? null : two.matches ? left : right);
+        place(gauge, three.matches ? right : null);
+    }
+    [wide, two, three].forEach(query => query.addEventListener('change', arrange));
+    arrange();
+    // Cada lado se queda a la vista al bajar; si es más alto que la pantalla, se detiene en su final.
+    const sizes = new ResizeObserver(entries => entries.forEach(({ target }) => target.style.setProperty('--side-h', `${target.offsetHeight}px`)));
+    sizes.observe(left);
+    sizes.observe(right);
+
     /* ---------- Saludo ---------- */
     const names = user => (user?.displayName || '').trim().split(/\s+/)[0] || '';
     function greet() {
@@ -134,7 +158,7 @@
         if (!wide.matches) return;
         const above = id => { const box = $(id).getBoundingClientRect(); return box.height && box.top < innerHeight * .4; };
         const end = scrollY > 0 && innerHeight + scrollY >= root.scrollHeight - 4;
-        const now = above('webMoves') || (end && !isCard()) ? 'moves' : above('chartsSection') ? 'charts' : 'home';
+        const now = above('webMoves') || (end && !isCard()) ? 'moves' : !three.matches && !two.matches && above('chartsSection') ? 'charts' : 'home';
         links.forEach(b => (b.dataset.web === now ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     }
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
@@ -146,6 +170,6 @@
             entry.target.classList.replace('web-wait', 'web-rise');
             seen.unobserve(entry.target);
         }), { rootMargin: '0px 0px -40px' });
-        document.querySelectorAll('.charts-section > .chart-card, .sidebar-right > .sr-block').forEach(box => { box.classList.add('web-wait'); seen.observe(box); });
+        document.querySelectorAll('.charts-section > .chart-card, .web-side .sr-block').forEach(box => { box.classList.add('web-wait'); seen.observe(box); });
     }
 })();
