@@ -346,7 +346,7 @@
             const g = groups[groups.length - 1];
             if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] });
         });
-        return groups.map(g => `<div class="cc-day" id="ccd-${g.date}">
+        return groups.map(g => `<div class="cc-day" id="ccd-${esc(g.date)}">
             <div class="cc-day-hd"><span>${g.date === now ? 'Hoy' : dayName(g.date)}</span>${totals[g.date] ? `<span>${fmt(totals[g.date], 'PEN')}</span>` : ''}</div>
             ${g.items.map(t => row(t, true)).join('')}
         </div>`).join('');

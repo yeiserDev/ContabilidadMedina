@@ -111,3 +111,7 @@ El atajo se genera con scripts/build-applepay-shortcut.py (reproduce el original
 Los cambios de interfaz se probaron con tamaños móviles y datos simulados. Eso no sustituye una prueba real en el iPhone. Los comprobantes, el correo y Scotiabank son integraciones existentes. Revisa su código y documentación antes de modificarlas. El usuario pidió conservar Scotiabank al trabajar en Yape y BCP.
 
 Consulta también docs/receipt-scanning.md, docs/tarjeta-correos.md y docs/agente-configurar-gmail.md.
+
+## Textos dentro de plantillas HTML
+
+Todo texto guardado (descripción, rubro, tipo, persona, recordatorio, identificador) pasa por `esc()` antes de entrar en una plantilla con `innerHTML`, y por `escJs()` si es argumento de un `onclick`. `tests/escape-html.test.cjs` falla si una plantilla vuelve a imprimirlos sin escapar.
