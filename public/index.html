@@ -35,7 +35,7 @@
         rel="stylesheet">
     <link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/exo-2.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=159">
+    <link rel="stylesheet" href="styles.css?v=160">
     <link rel="stylesheet" href="receipt-scan.css?v=6">
     <link rel="stylesheet" href="distribution.css?v=5">
     <link rel="stylesheet" href="balance-gauge.css?v=7">
@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=12">
-    <link rel="stylesheet" href="bank.css?v=12">
+    <link rel="stylesheet" href="bank.css?v=13">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -562,9 +562,17 @@
                     </div>
                 </div>
             </section>
+            <section class="ywk" aria-labelledby="yeiWeekTitle">
+                <div class="ywk-hd"><h3 id="yeiWeekTitle">Últimos 7 días</h3><span class="yei-money" id="yeiWeekTotal"></span></div>
+                <div class="ywk-plot">
+                    <div class="ywk-area" aria-hidden="true"><div class="ywk-limit" id="yeiWeekLimit"><span></span></div></div>
+                    <div class="ywk-bars" id="yeiBars" role="group" aria-label="Gasto por día; toca uno para ver sus gastos"></div>
+                </div>
+            </section>
             <div class="yeip-month">
-                <h3><span id="yeiMonthLabel">Este mes</span><small id="yeiCardMonthCount"></small></h3>
-                <b id="yeiCardMonthTotal"></b>
+                <h3><span id="yeiMonthLabel">Este mes</span></h3>
+                <p><span id="yeiCardMonthCount"></span> · <b class="yei-money" id="yeiCardMonthTotal"></b></p>
+                <button type="button" id="yeiAll" hidden>Ver todo el mes</button>
             </div>
             <div class="yei-month-list" id="yeiMonthList"></div>
         </div>
@@ -1330,7 +1338,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=161"></script>
+    <script src="app.js?v=162"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1338,7 +1346,7 @@
     <script src="record-detail.js?v=2"></script>
     <script src="receipt-scan.js?v=9"></script>
     <script src="ui-controls.js?v=1"></script>
-    <script src="mobile-shell.js?v=101"></script>
+    <script src="mobile-shell.js?v=102"></script>
     <script src="card.js?v=17"></script>
     <script src="report.js?v=2"></script>
     <script>

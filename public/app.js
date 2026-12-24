@@ -624,101 +624,102 @@ function personalMonthExpenses(date) {
     return expenses.filter(expense => expense.date?.startsWith(month) && PERSONAL_CATS.includes(expense.category));
 }
 
-function createYeiDayToggle(group, rows) {
-    let motion;
-    return expanded => {
-        rows.inert = !expanded;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            motion?.cancel();
-            motion = null;
-            group.open = expanded;
-            return;
-        }
-        const from = group.open ? rows.getBoundingClientRect().height : 0;
-        motion?.cancel();
-        group.open = true;
-        const to = expanded ? rows.scrollHeight : 0;
-        motion = rows.animate([{ height:from + 'px' }, { height:to + 'px' }], {
-            duration:220, easing:'cubic-bezier(.22,.72,.26,1)', fill:'both'
-        });
-        motion.onfinish = () => {
-            group.open = expanded;
-            motion.cancel();
-            motion = null;
-        };
-    };
+// Día elegido en el gráfico de la semana; null = la lista muestra todo el mes.
+let yeiPick = null;
+const yeiPlural = n => n === 1 ? '1 gasto' : n + ' gastos';
+const yeiSum = rows => rows.reduce((total, e) => total + Math.round((Number(e.amount) || 0) * 100), 0);
+const yeiCap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function yeiDayName(date) {
+    const day = d2(date), ago = Math.round((d2(today()) - day) / 864e5);
+    return ago === 0 ? 'Hoy' : ago === 1 ? 'Ayer' : yeiCap(day.toLocaleDateString('es-PE', { weekday:'long' })) + ' ' + day.getDate();
 }
 
-// Día desplegado en el panel: el más reciente, hasta que el usuario elija otro.
-let yeiOpenDate;
-function renderYeiMonth(monthItems) {
-    const items = [...monthItems].sort((a, b) => b.date.localeCompare(a.date));
-    const list = document.getElementById('yeiMonthList');
-    list.replaceChildren();
-    const openDate = yeiOpenDate === undefined ? items[0]?.date : yeiOpenDate;
-    const dayTotals = new Map();
-    for (const expense of items) {
-        const cents = Math.round((Number(expense.amount) || 0) * 100);
-        dayTotals.set(expense.date, (dayTotals.get(expense.date) || 0) + cents);
+// Barras de los últimos 7 días. Los botones se conservan entre pintadas para que la altura se anime.
+function renderYeiWeek() {
+    const box = document.getElementById('yeiBars'), now = today();
+    const days = Array.from({ length: 7 }, (_, i) => {
+        const day = d2(now);
+        day.setDate(day.getDate() - 6 + i);
+        const date = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
+        return { date, cents: yeiSum(expenses.filter(e => e.date === date && PERSONAL_CATS.includes(e.category))) };
+    });
+    if (!days.some(d => d.date === yeiPick)) yeiPick = null;
+    const top = Math.max(yeiLimit, ...days.map(d => d.cents)) || 1;
+    while (box.children.length < 7) {
+        const bar = document.createElement('button');
+        bar.type = 'button';
+        bar.innerHTML = '<span class="ywk-slot"><i></i></span><span class="ywk-d"></span>';
+        bar.addEventListener('click', () => {
+            yeiPick = yeiPick === bar.dataset.date ? null : bar.dataset.date;
+            showYeiPick();
+        });
+        box.append(bar);
     }
-    let previousDate, rows;
-    let openDay = null;
-    for (const expense of items) {
-        if (expense.date !== previousDate) {
-            previousDate = expense.date;
-            const group = document.createElement('details');
-            group.className = 'yei-day-group';
-            const day = d2(expense.date);
-            const header = document.createElement('summary');
-            header.className = 'yei-day-heading';
-            const dateTile = document.createElement('time');
-            dateTile.dateTime = expense.date;
-            dateTile.textContent = String(day.getDate()).padStart(2, '0');
-            dateTile.setAttribute('aria-hidden', 'true');
-            const heading = document.createElement('h3');
-            // El número va en la ficha y el mes en el título de la lista.
-            const daysAgo = Math.round((d2(today()) - day) / 864e5);
-            heading.textContent = daysAgo === 0 ? 'Hoy' : daysAgo === 1 ? 'Ayer' : day.toLocaleDateString('es-PE', { weekday:'long' });
-            heading.setAttribute('aria-label', day.toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' }));
-            const subtotal = document.createElement('strong');
-            subtotal.className = 'yei-day-subtotal';
-            subtotal.textContent = money(dayTotals.get(expense.date) / 100);
-            subtotal.setAttribute('aria-label', 'Total del día ' + subtotal.textContent);
-            header.append(dateTile, heading, subtotal);
-            rows = document.createElement('div');
-            rows.className = 'yei-day-rows';
-            group.append(header, rows);
-            const toggle = createYeiDayToggle(group, rows);
-            rows.inert = !(group.open = expense.date === openDate);
-            if (group.open) openDay = toggle;
-            header.addEventListener('click', event => {
-                event.preventDefault();
-                const opening = openDay !== toggle;
-                openDay?.(false);
-                openDay = opening ? toggle : null;
-                yeiOpenDate = opening ? expense.date : null;
-                openDay?.(true);
-            });
-            list.append(group);
-        }
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'yei-month-row';
-        row.dataset.rec = expense.id;
-        const concept = document.createElement('span');
-        concept.textContent = expense.description?.trim() || expense.category;
-        const amount = document.createElement('strong');
-        amount.textContent = money(expense.amount);
-        const arrow = document.createElement('span');
-        arrow.className = 'material-symbols-outlined';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = 'chevron_right';
-        row.append(concept, amount, arrow);
-        row.addEventListener('click', () => window.viewRecord('expense', expense.id));
-        rows.append(row);
-    }
-    if (!items.length) list.textContent = 'Todavía no tienes gastos personales este mes.';
+    days.forEach(({ date, cents }, i) => {
+        const bar = box.children[i], isToday = date === now, over = cents > yeiLimit;
+        bar.dataset.date = date;
+        bar.className = (isToday ? 'is-today' : '') + (over ? ' is-over' : '') + (cents ? '' : ' is-zero');
+        bar.style.setProperty('--i', i);
+        bar.setAttribute('aria-pressed', String(date === yeiPick));
+        bar.setAttribute('aria-label', `${yeiDayName(date)}: ${cents ? money(cents / 100) : 'sin gastos'}${over ? ', pasó el límite' : ''}`);
+        bar.querySelector('i').style.height = cents ? Math.max(4, cents / top * 100) + '%' : '';
+        bar.querySelector('.ywk-d').textContent = isToday ? 'Hoy' : yeiCap(d2(date).toLocaleDateString('es-PE', { weekday:'short' }).replace('.', ''));
+    });
+    box.classList.toggle('has-pick', !!yeiPick);
+    document.getElementById('yeiWeekTotal').textContent = money(days.reduce((a, d) => a + d.cents, 0) / 100);
+    const limit = document.getElementById('yeiWeekLimit');
+    limit.style.bottom = yeiLimit / top * 100 + '%';
+    limit.firstElementChild.textContent = 'S/ ' + yeiLimit / 100;
 }
+
+// La lista solo entra animada al elegir un día, no cada vez que llegan datos.
+function showYeiPick() {
+    const list = document.getElementById('yeiMonthList');
+    list.classList.remove('is-new');
+    renderPersonalDay();
+    void list.offsetWidth;
+    list.classList.add('is-new');
+    setTimeout(() => list.classList.remove('is-new'), 400);
+}
+
+// Todo a la vista: cada gasto bajo su día, con el logo y el nombre de la billetera.
+function renderYeiMonth(items) {
+    const list = document.getElementById('yeiMonthList');
+    const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
+    list.replaceChildren();
+    if (!items.length) {
+        list.append(el('p', 'yeip-empty', yeiPick ? 'Ese día no tuviste gastos personales.' : 'Todavía no tienes gastos personales este mes.'));
+        return;
+    }
+    const days = Map.groupBy ? Map.groupBy(items, e => e.date) : items.reduce((m, e) => m.set(e.date, [...(m.get(e.date) || []), e]), new Map());
+    for (const date of [...days.keys()].sort().reverse()) {
+        const rows = days.get(date).reverse();   // primero el último que se guardó
+        const group = el('section', 'yeip-day');
+        if (!yeiPick) {
+            const head = el('div', 'yeip-day-hd');
+            head.append(el('h4', '', yeiDayName(date)), el('span', 'yei-money', money(yeiSum(rows) / 100)));
+            group.append(head);
+        }
+        for (const e of rows) {
+            const row = el('button', 'mrow'), icon = el('span', 'mrow-ic'), text = el('span', 'mrow-tx');
+            row.type = 'button';
+            row.dataset.rec = e.id;
+            icon.setAttribute('aria-hidden', 'true');
+            icon.innerHTML = window.getWalletIcon(e.wallet, 22);
+            text.append(el('b', '', e.description?.trim() || e.category), el('small', '', window.getWalletName(e.wallet || 'efectivo')));
+            row.append(icon, text, el('span', 'mrow-amt yei-money', money(e.amount)));
+            row.addEventListener('click', () => window.viewRecord('expense', e.id));
+            group.append(row);
+        }
+        list.append(group);
+    }
+}
+// Al abrir el panel se vuelve a ver el mes completo desde arriba.
+window.resetYeiPanel = () => {
+    document.querySelector('.yeip-bd').scrollTop = 0;
+    if (yeiPick) { yeiPick = null; renderPersonalDay(); }
+};
+document.getElementById('yeiAll')?.addEventListener('click', () => { yeiPick = null; showYeiPick(); });
 
 // Los montos de Personal Yei cuentan hacia arriba (o abajo) hasta su valor.
 function yeiCountUp(el, targetCents) {
@@ -743,22 +744,18 @@ function renderPersonalDay() {
     if (!card) return;
     const date = today();
     const items = personalMonthExpenses(date);
-    let monthCents = 0;
-    let cents = 0;
-    let todayCount = 0;
-    for (const expense of items) {
-        const amount = Math.round((Number(expense.amount) || 0) * 100);
-        monthCents += amount;
-        if (expense.date === date) { cents += amount; todayCount++; }
-    }
-    const monthName = new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date));
-    const plural = n => n === 1 ? '1 gasto' : n + ' gastos';
-    // En grande lo de hoy (lo que mide el límite diario); el mes queda en pequeño.
+    const todayItems = items.filter(e => e.date === date);
+    const cents = yeiSum(todayItems), todayCount = todayItems.length;
+    // En grande lo de hoy (lo que mide el límite diario); el mes, sobre la lista.
     yeiCountUp(document.getElementById('yeiAmount'), cents);
-    document.getElementById('yeiCount').textContent = todayCount ? plural(todayCount) : 'Sin gastos';
-    document.getElementById('yeiMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-    yeiCountUp(document.getElementById('yeiCardMonthTotal'), monthCents);
-    document.getElementById('yeiCardMonthCount').textContent = items.length ? plural(items.length) : 'sin gastos';
+    document.getElementById('yeiCount').textContent = todayCount ? yeiPlural(todayCount) : 'Sin gastos';
+    renderYeiWeek();
+    // La lista muestra el mes o el día elegido en el gráfico, que puede ser del mes pasado.
+    const shown = yeiPick ? expenses.filter(e => e.date === yeiPick && PERSONAL_CATS.includes(e.category)) : items;
+    document.getElementById('yeiMonthLabel').textContent = yeiPick ? yeiDayName(yeiPick) : yeiCap(new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date)));
+    document.getElementById('yeiCardMonthCount').textContent = shown.length ? yeiPlural(shown.length) : 'Sin gastos';
+    document.getElementById('yeiAll').hidden = !yeiPick;
+    yeiCountUp(document.getElementById('yeiCardMonthTotal'), yeiSum(shown));
     // Barra del límite diario: verde, naranja desde el 75 % y roja al alcanzarlo.
     const ratio = yeiLimit > 0 ? cents / yeiLimit : 0;
     const bar = document.getElementById('yeiBar');
@@ -792,7 +789,7 @@ function renderPersonalDay() {
     card.classList.toggle('is-worried', cents >= yeiLimit);
     card.setAttribute('aria-label', cents >= yeiLimit ? 'Gastos personales del mes, límite diario alcanzado' : 'Gastos personales del mes');
     card.hidden = false;
-    renderYeiMonth(items);
+    renderYeiMonth(shown);
     clearTimeout(yeiMidnight);
     const next = new Date();
     next.setHours(24, 0, 0, 0);

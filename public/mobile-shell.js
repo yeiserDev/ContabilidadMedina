@@ -456,6 +456,7 @@
             barra.toggleAttribute('inert', si);
             document.body.style.overflow = si ? 'hidden' : '';
             if (si) {
+                if (window.resetYeiPanel) window.resetYeiPanel();
                 // Yei saluda al entrar.
                 if (!REDUCIDO.matches) setTimeout(function () { if (abierto) document.getElementById('yeiReact').click(); }, 240);
                 if (desde) cerrar.focus({ preventScroll: true });

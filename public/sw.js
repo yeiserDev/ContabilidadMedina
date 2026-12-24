@@ -1,11 +1,11 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v225';
+const CACHE_NAME = 'contamedina-v226';
 
 // All app shell files to pre-cache on install
 const SHELL = [
     './',
     './index.html',
-    './styles.css?v=159',
+    './styles.css?v=160',
     './receipt-scan.css?v=6',
     './distribution.css?v=5',
     './balance-gauge.css?v=7',
@@ -13,12 +13,12 @@ const SHELL = [
     './payments.css?v=1',
     './sidebar.css?v=5',
     './card.css?v=12',
-    './bank.css?v=12',
+    './bank.css?v=13',
     './fonts/source-sans-3.woff2',
     './fonts/exo-2.woff2',
     './firebase-config.js',
     './escenas.js?v=73',
-    './app.js?v=161',
+    './app.js?v=162',
     './yei-activo.webp',
     './yei-preocupado.webp',
     './yei-descanso.webp',
@@ -29,7 +29,7 @@ const SHELL = [
     './record-detail.js?v=2',
     './receipt-scan.js?v=9',
     './ui-controls.js?v=1',
-    './mobile-shell.js?v=101',
+    './mobile-shell.js?v=102',
     './card.js?v=17',
     './report.js?v=2',
     './fonts/report-regular.ttf',
