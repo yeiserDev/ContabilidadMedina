@@ -191,6 +191,8 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 .exp-text:is(:focus, :focus-visible) { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 3px var(--dep-green-soft); }
 .exp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .exp-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--dep-paper); color: var(--ink-black); font: 500 14px var(--font-family); white-space: nowrap; cursor: pointer; transition: background-color .16s ease, border-color .16s ease, transform .16s ease; }
+.exp-chip[hidden] { display: none; }
+.exp-more { border-style: dashed; border-color: var(--line-strong); background: none; color: var(--brand); font-weight: 600; }
 .exp-chip:active { transform: scale(.96); }
 .exp-chip i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .exp-chip[aria-pressed="true"] { border-color: var(--brand); background: var(--dep-green-soft); box-shadow: inset 0 0 0 .5px var(--brand); color: var(--brand); font-weight: 600; }
@@ -336,11 +338,13 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     /* Franja de la hora y la batería. Safari (desde iOS 26) ya no mira theme-color: toma
        el color de un elemento fijo, opaco y pegado al borde. En la app instalada cubre la
        zona segura, así la hora sigue legible al desplazar. */
-    .mcap { display: block; position: fixed; z-index: 90; inset: 0 0 auto; height: var(--cap); background-color: var(--night); transition: background-color .3s ease; }
-    /* Con una hoja abierta el velo es translúcido y iOS aclaraba la franja: se queda encima, oscura. */
-    body:has(:is(#viewRecordModal, #expenseModal, #depositModal).active):not(:has(#lightboxModal.active)) .mcap { z-index: 1400; background-color: #0D1839; }
-    [data-theme="dark"] body:has(:is(#viewRecordModal, #expenseModal, #depositModal).active):not(:has(#lightboxModal.active)) .mcap { background-color: #050C21; }
-    body { background: var(--canvas-cream); }
+    .mcap { display: block; position: fixed; z-index: 90; inset: 0 0 auto; height: var(--cap); background-color: var(--night); }
+    body { background: linear-gradient(var(--canvas-cream), var(--canvas-cream)) var(--canvas-cream); }
+    /* Con una ventana abierta iOS tiñe la franja con el color de fondo de la página, no con
+       .mcap: se le da azul noche y el degradado liso de arriba conserva el fondo claro. */
+    html:not([data-theme="dark"]) body.modal-open { background-color: var(--night); }
+    /* Las hojas de gasto y depósito nunca suben hasta la hora: ahí no se alcanza la X. */
+    :is(#depositModal, #expenseModal) .modal { max-height: calc(100% - var(--cap) - 8px); }
     /* Naranja a la izquierda, azul a la derecha, y se funde con el fondo de la página. */
     body.is-mshell::before {
         content: '';

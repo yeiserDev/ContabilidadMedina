@@ -2086,15 +2086,25 @@ const syncExpenseForm = (() => {
         button.append(mark, name);
         return button;
     };
+    // Con muchos rubros solo salen los que más usas; el resto, en «Ver todos».
+    const FEW = 7;
+    const countBy = key => expenses.reduce((uses, expense) => { uses[expense[key]] = (uses[expense[key]] || 0) + 1; return uses; }, {});
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'exp-chip exp-more';
+    let allCats = false;
     function build() {
-        $('expenseCats').replaceChildren(...categories.map((name, index) => {
+        const used = countBy('category');
+        allCats = categories.length <= FEW + 1;
+        const cats = categories.map((name, index) => ({ name, index }));
+        if (!allCats) cats.sort((a, b) => (used[b.name] || 0) - (used[a.name] || 0));
+        more.textContent = `Ver todos (${categories.length})`;
+        $('expenseCats').replaceChildren(...cats.map(({ name, index }) => {
             const dot = document.createElement('i');
             dot.style.background = COLORS[index % COLORS.length];
             return chip(name, name, dot);
-        }));
+        }), more);
         // Primero los métodos que más usas.
-        const uses = {};
-        expenses.forEach(expense => { uses[expense.wallet] = (uses[expense.wallet] || 0) + 1; });
+        const uses = countBy('wallet');
         const ids = [...wallet.options].map(option => option.value).sort((a, b) => (uses[b] || 0) - (uses[a] || 0));
         $('expensePays').replaceChildren(...ids.map(id => {
             const icon = document.createElement('span');
@@ -2104,8 +2114,10 @@ const syncExpenseForm = (() => {
     }
     function sync() {
         [['expenseCats', category], ['expensePays', wallet]].forEach(([box, select]) => {
-            for (const button of $(box).children) button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
+            for (const button of $(box).querySelectorAll('[data-value]')) button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
         });
+        $('expenseCats').querySelectorAll('[data-value]').forEach((button, index) => { button.hidden = !allCats && index >= FEW && button.dataset.value !== category.value; });
+        more.hidden = allCats;
         modal.querySelectorAll('[data-exp-day]').forEach(button => button.setAttribute('aria-pressed', String(isoDay(+button.dataset.expDay) === date.value)));
         date.classList.toggle('is-on', !!date.value && !modal.querySelector('[data-exp-day][aria-pressed="true"]'));
         const value = parseMoney(amount.value);
@@ -2118,7 +2130,8 @@ const syncExpenseForm = (() => {
     modal.addEventListener('click', event => {
         const button = event.target.closest('.exp-chip, [data-exp-day]');
         if (!button) return;
-        if (button.dataset.expDay) date.value = isoDay(+button.dataset.expDay);
+        if (button === more) allCats = true;
+        else if (button.dataset.expDay) date.value = isoDay(+button.dataset.expDay);
         else (button.parentElement.id === 'expenseCats' ? category : wallet).value = button.dataset.value;
         sync();
     });

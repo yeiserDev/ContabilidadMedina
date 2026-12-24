@@ -56,7 +56,7 @@ La barra inferior es una sola cápsula flotante de cristal líquido (.bnav-glass
 
 El detalle de un movimiento (#viewRecordModal) tiene dos vistas: en móvil la hoja .vd (cabecera con degradado, Editar / Repetir / Eliminar, ficha y comprobantes), que llena paintDetailSheet en public/app.js; en pantallas anchas la de dos paneles .vr-*, con la escena. «Repetir» abre el gasto nuevo con los mismos datos, la fecha de hoy y sin comprobante (openNewExpense).
 
-Con el detalle, el gasto o el depósito abiertos, .mcap se pone por encima del velo para que iOS no aclare la franja de la hora.
+Con una ventana abierta, body.modal-open cambia el color de fondo de la página a azul noche para que iOS no aclare la franja de la hora (sin confirmar en iPhone; subir .mcap por encima del velo no sirvió y tapaba la X). Las hojas de gasto y depósito dejan libre esa franja (--cap). Con más de ocho rubros, el gasto muestra los siete más usados y «Ver todos».
 
 Los logos de bancos y billeteras son los iconos oficiales de sus apps en la App Store de Perú (Plin, de plin.pe; Apple Pay, del paquete @xsolla/xui-logos-brand) y están en public/logos como WebP de 176 px. Son marcas de sus dueños: no los redibujes. walletLogo (app.js) los pinta, getBankLogo (payments.js) elige el de la tarjeta por su nombre y el efectivo es un dibujo propio. Un banco nuevo necesita su archivo y su línea en public/sw.js.
 
