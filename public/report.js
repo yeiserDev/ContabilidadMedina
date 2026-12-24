@@ -73,7 +73,7 @@
     }
 
     /* ---- Recursos ---- */
-    let resources;
+    let resources, ready = null;
     const base64 = async name => {
         const response = await fetch(`fonts/${name}.ttf`);
         if (!response.ok) throw new Error(name);
@@ -96,7 +96,7 @@
             await Promise.all(Object.values(FONTS).map(async name => { fonts[name] = await base64(name); }));
             const logos = {};
             await Promise.all(window.WALLET_IDS.filter(id => id !== 'efectivo').map(async id => { try { logos[id] = await logo(id); } catch { /* Sin logo queda el nombre. */ } }));
-            return { fonts, logos };
+            return ready = { fonts, logos };
         })().catch(error => { resources = null;throw error; });
         return resources;
     }
@@ -318,8 +318,18 @@
     }
 
     /* ---- Hoja para elegir el período ---- */
-    let options = [];
+    let options = [], pending = null;
     const button = get('reportDownload');
+    // En el celular sale el menú de compartir del sistema; en computadora se descarga.
+    const canShare = () => matchMedia('(pointer: coarse)').matches
+        && !!navigator.canShare?.({ files: [new File([''], 'reporte.pdf', { type: 'application/pdf' })] });
+    const idleLabel = () => canShare() ? 'Compartir o guardar' : 'Descargar PDF';
+    get('reportPeriods').addEventListener('change', () => { pending = null;button.textContent = idleLabel(); });
+    function download(file) {
+        const link = document.createElement('a'), url = URL.createObjectURL(file);
+        link.href = url;link.download = file.name;document.body.append(link);link.click();link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 40_000);
+    }
     get('openReportModal').addEventListener('click', () => {
         get('sidebarOverlay').click();
         options = periods();
@@ -334,6 +344,7 @@
         }));
         const enabled = [...get('reportPeriods').querySelectorAll('input')].find(input => !input.disabled);
         if (enabled) enabled.checked = true;
+        pending = null;button.textContent = idleLabel();
         openM('reportModal');
         load().catch(() => {});
     });
@@ -341,14 +352,24 @@
         const chosen = options.find(period => period.id === get('reportPeriods').querySelector('input:checked')?.value);
         if (!chosen || button.disabled) return;
         button.disabled = true;button.textContent = 'Preparando…';
+        let label = idleLabel();
         try {
-            if (!window.jspdf) throw new Error('jspdf');
-            build(chosen, await load()).save(`Conta-Medina_${chosen.from}_al_${chosen.to}.pdf`);
+            if (!pending) {
+                if (!window.jspdf) throw new Error('jspdf');
+                // Sin esperas si ya está cargado: iOS solo deja compartir dentro del mismo toque.
+                const blob = build(chosen, ready || await load()).output('blob');
+                pending = new File([blob], `Conta-Medina_${chosen.from}_al_${chosen.to}.pdf`, { type: 'application/pdf' });
+            }
+            if (canShare()) await navigator.share({ files: [pending] });
+            else download(pending);
             closeM('reportModal');
             toast('Reporte listo');
         } catch (error) {
+            if (error.name === 'AbortError') return; // Cerró el menú sin elegir nada.
+            if (pending && error.name === 'NotAllowedError') { label = 'Listo, toca para compartir';return; }
             console.error('Reporte PDF', error);
+            if (pending) { download(pending);closeM('reportModal');return; }
             toast('No se pudo crear el reporte. Revisa tu conexión e inténtalo de nuevo.', 'err');
-        } finally { button.disabled = false;button.textContent = 'Descargar PDF'; }
+        } finally { button.disabled = false;button.textContent = label; }
     });
 })();
