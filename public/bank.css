@@ -247,7 +247,7 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 /* ---- Personal Yei: días del mes ---- */
 .yei-day-heading time, [data-theme="dark"] .yei-day-heading time { background: var(--brand-soft); color: var(--brand); }
 
-.mrecent, .mcap, .yeip, .yeip-ov, .yei-open, .vd { display: none; }
+.mrecent, .mcap, .yeip, .yeip-ov, .yei-open, .vd, .summary-pdf { display: none; }
 
 /* ---- Iconos oficiales de bancos y billeteras ---- */
 .wallet-logo { border-radius: 24%; outline: 1px solid rgba(13, 32, 82, .1); outline-offset: -1px; object-fit: cover; }
@@ -474,34 +474,29 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     .mwallet:has(#mcardBal.is-oculto) #mobileCreditDebt { font-size: 0; }
     .mwallet:has(#mcardBal.is-oculto) #mobileCreditDebt::after { content: '••••'; font-size: 15px; }
 
-    /* ---- Accesos rápidos ---- */
-    .mquick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .mquick button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--white); box-shadow: var(--shadow-flat); color: var(--brand); font: 400 16px var(--font-family); cursor: pointer; transition: transform .2s cubic-bezier(.2, .8, .2, 1), background-color .15s ease; }
-    .mquick button:active { transform: scale(.975); background: var(--brand-soft); }
-    .mquick button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-    [data-theme="dark"] .mquick button { box-shadow: inset 0 0 0 1px var(--line); }
-
     /* ---- Últimos movimientos ---- */
-    .mrecent:not([hidden]) { display: block; margin-bottom: 14px; padding: 16px 0 8px; border-radius: 22px; background: var(--white); box-shadow: var(--shadow-flat); }
+    .mrecent:not([hidden]) { display: block; margin-bottom: 14px; padding: 6px 0; border-radius: 20px; background: var(--white); box-shadow: var(--shadow-flat); }
     [data-theme="dark"] .mrecent { box-shadow: inset 0 0 0 1px var(--line); }
-    .mrecent-hd { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 6px 18px; }
-    .mrecent-hd h2 { margin: 0; font-size: 21px; font-weight: 400; line-height: 1.25; color: var(--ink-black); }
-    .mrecent-hd p { margin: 2px 0 0; font-size: 14px; color: var(--ink-black); }
-    .mrow { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 10px 18px; border: 0; background: none; color: var(--ink-black); font-family: var(--font-family); text-align: left; cursor: pointer; }
-    .mrow + .mrow::before { content: ''; position: absolute; inset: 0 18px auto 70px; height: 1px; background: var(--line); }
+    .mrecent-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; }
+    .mrecent-hd h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.25; color: var(--ink-black); }
+    .mrecent-all { min-height: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--brand); font: 600 14px var(--font-family); cursor: pointer; }
+    .mrecent-all:active { opacity: .6; }
+    .mrecent-all:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
+    .mrow { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 6px 16px; border: 0; background: none; color: var(--ink-black); font-family: var(--font-family); text-align: left; cursor: pointer; }
+    .mrow + .mrow::before { content: ''; position: absolute; inset: 0 16px auto 61px; height: 1px; background: var(--line); }
     .mrow:active { background: var(--canvas-cream); }
     .mrow:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
-    .mrow-ic { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: var(--brand-soft); }
+    .mrow-ic { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 10px; background: var(--brand-soft); }
     .mrow-ic .wallet-icon { grid-area: auto; margin: 0 !important; max-width: 28px; }
     .mrow-ic .wallet-logo { width: 100%; height: 100%; max-width: none; border-radius: inherit; }
     .mrow-ic.is-in { background: #E4F5EA; color: #15803D; }
     [data-theme="dark"] .mrow-ic.is-in { background: #173A2A; color: #6FD39A; }
-    .mrow-ic .material-symbols-outlined { font-size: 21px; }
+    .mrow-ic .material-symbols-outlined { font-size: 19px; }
     .mrow-tx { min-width: 0; }
     .mrow-tx > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .mrow-tx b { font-size: 15.5px; font-weight: 400; }
-    .mrow-tx small { margin: 1px 0; font-size: 13px; color: var(--slate-gray); }
-    .mrow-amt { font-size: 15.5px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mrow-tx b { font-size: 15px; font-weight: 500; line-height: 1.3; }
+    .mrow-tx small { font-size: 12.5px; line-height: 1.3; color: var(--slate-gray); }
+    .mrow-amt { font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .mrow-amt.is-in { color: #15803D; }
     [data-theme="dark"] .mrow-amt.is-in { color: #6FD39A; }
 
@@ -647,6 +642,10 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     .sidebar-toolbar { position: sticky; z-index: 3; top: 0; margin: 0 -14px 14px; padding: calc(12px + env(safe-area-inset-top)) 12px 12px 18px; background: var(--mesh-bar); color: #fff; font: 500 21px var(--font-title); }
     .sidebar-close { background: rgba(255, 255, 255, .15); color: #fff; }
     .sidebar-left .sidebar-close:focus-visible { outline: 2px solid #fff; }
+    .summary-pdf { order: 9; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 99px; background: var(--brand-soft); color: var(--brand); font: 600 15px var(--font-family); cursor: pointer; }
+    .summary-pdf:active { opacity: .7; }
+    .summary-pdf:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .summary-pdf .material-symbols-outlined { font-size: 20px; }
 
     /* ---- Inicio de sesión a pantalla completa ---- */
     #loginModal { background: var(--night); }
@@ -772,13 +771,12 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 
     /* ---- Movimiento: entra una vez, en orden y sin rebotes; también al pasar de cuenta a tarjeta ---- */
     @media (prefers-reduced-motion: no-preference) {
-        body.is-mshell:not(.card-mode) :is(.mwallet, .mquick, .mrecent, #chartsSection, .mdots),
+        body.is-mshell:not(.card-mode) :is(.mwallet, .mrecent, #chartsSection, .mdots),
         body.is-mshell.card-mode .card-view { animation: bankIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }
-        body.is-mshell:not(.card-mode) .mquick { animation-delay: .05s; }
         body.is-mshell:not(.card-mode) .mrecent { animation-delay: .09s; }
         body.is-mshell:not(.card-mode) :is(#chartsSection, .mdots) { animation-delay: .13s; }
         /* Espera a que la pantalla de carga se vaya para que la entrada se vea. */
-        body:has(#splash:not(.hide)) :is(.mwallet, .mquick, .mrecent, #chartsSection, .mdots) { animation-play-state: paused !important; }
+        body:has(#splash:not(.hide)) :is(.mwallet, .mrecent, #chartsSection, .mdots) { animation-play-state: paused !important; }
         :is(.mrow, .mwallet-credit) { transition: background-color .15s ease; }
         .mrow > * { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
         .mrow:active > * { transform: scale(.975); }

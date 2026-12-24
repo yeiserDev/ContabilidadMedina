@@ -1399,7 +1399,7 @@ function renderRecent(){
     const rows=[...deposits.map((r,i)=>({r,i,type:'deposit'})),...expenses.map((r,i)=>({r,i,type:'expense'}))]
         .filter(x=>x.r&&x.r.date)
         .sort((a,b)=>b.r.date.localeCompare(a.r.date)||(a.type===b.type?b.i-a.i:a.type==='expense'?-1:1))
-        .slice(0,3);
+        .slice(0,4);
     box.hidden=!rows.length;
     const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n;};
     list.replaceChildren(...rows.map(({r,type})=>{
@@ -1409,7 +1409,7 @@ function renderRecent(){
         const icon=el('span','mrow-ic'+(dep?' is-in':''));icon.setAttribute('aria-hidden','true');
         icon.innerHTML=dep?'<span class="material-symbols-outlined">arrow_downward</span>':window.getWalletIcon(r.wallet,22);
         const text=el('span','mrow-tx');
-        text.append(el('small','',dep?'Depósito':r.category),el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',when));
+        text.append(el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',`${when} · ${dep?'Depósito':r.category}`));
         row.append(icon,text,el('span','mrow-amt'+(dep?' is-in':''),(dep?'+':'-')+money(r.amount)));
         return row;
     }));

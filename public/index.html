@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=12">
-    <link rel="stylesheet" href="bank.css?v=7">
+    <link rel="stylesheet" href="bank.css?v=8">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -251,6 +251,7 @@
                     <span><strong id="totalDays">0</strong> días activos</span>
                     <span id="depositsSub">0 movimientos</span>
                 </div>
+                <button type="button" class="summary-pdf" data-go="openReportModal"><span class="material-symbols-outlined" aria-hidden="true">description</span>Descargar reporte PDF</button>
             </section>
 
             <div class="sl-block">
@@ -361,11 +362,6 @@
                         <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                     </button>
                 </div>
-
-                <div class="mquick">
-                    <button type="button" data-go="bnavScan"><span class="material-symbols-outlined" aria-hidden="true">document_scanner</span>Escanear</button>
-                    <button type="button" data-go="openReportModal"><span class="material-symbols-outlined" aria-hidden="true">description</span>Reporte</button>
-                </div>
             </section>
 
             <!-- Vista de tarjeta: va después del shell móvil para quedar bajo su barra. -->
@@ -377,8 +373,8 @@
             <!-- Últimos movimientos (solo móvil): renderRecent en app.js -->
             <section class="mrecent" id="mrecent" aria-labelledby="mrecentTitle" hidden>
                 <div class="mrecent-hd">
-                    <div><h2 id="mrecentTitle">Últimos movimientos</h2><p>De todos tus ciclos</p></div>
-                    <button type="button" class="round-btn" id="mrecentAll" aria-controls="mhist" aria-label="Ver todos los movimientos"><span class="material-symbols-outlined" aria-hidden="true">open_in_full</span></button>
+                    <h2 id="mrecentTitle">Últimos movimientos</h2>
+                    <button type="button" class="mrecent-all" id="mrecentAll" aria-controls="mhist" aria-label="Ver todos los movimientos">Ver todos</button>
                 </div>
                 <div id="mrecentList"></div>
             </section>
@@ -1316,7 +1312,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=158"></script>
+    <script src="app.js?v=159"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
