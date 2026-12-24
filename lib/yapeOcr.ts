@@ -81,12 +81,38 @@ const splitDecimals = new RegExp(looseCurrency + String.raw`(\d{1,6})[ \t]+(\d{2
 const looseAmount = new RegExp(looseCurrency
   + String.raw`(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d(?:[ \t]?\d){0,8}(?:[ \t]*[.,][ \t]*\d{1,2})?)(?![\d.,])`, "imu");
 
-function readAmount(text: string) {
+// En la constancia el monto va entre el título y la fecha. Ahí basta con que la línea
+// termine en un número, aunque el OCR haya leído mal el «S/» pequeño («$ 12.50», «8/12.50», «SI12.50»).
+const bareAmount = /^[ \t]*(?:[s$][ \t]*[ijl!]|[^\p{L}\d\s]{0,2}[\p{L}\d]?[^\p{L}\d\s]{0,2})[ \t]*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,6}(?:[ \t]*[.,][ \t]*\d{1,2})?)[^\p{L}\d]{0,4}$/iu;
+
+function matchAmount(text: string) {
   const strict = amount.exec(text)?.[1];
-  if (strict) return strict.replace(/[ \t]/g, "");
+  if (strict) return strict;
   const split = splitDecimals.exec(text);
   if (split) return `${split[1]}.${split[2]}`;
-  return looseAmount.exec(text)?.[1]?.replace(/[ \t]/g, "") ?? "";
+  return looseAmount.exec(text)?.[1] ?? "";
+}
+
+// Los anuncios («S/10 DSCTO.») también traen montos. El texto no dice el tamaño de la
+// letra, pero sí el orden: el monto de la constancia va antes del número de operación y
+// los anuncios después. Una oferta que aparezca más arriba se quita. Vale para Yape, BCP y Plin.
+const operationNumber = /(?<!\p{L})n[^\s\d]{0,6}[ \t]*de\s+operaci[oóöå06]n/iu;
+const price = String.raw`[s5$][ \t]*[/|／\\]\.?[ \t]*\d[\d.,]*`;
+const offer = new RegExp(String.raw`^.*(?:${price}[ \t]*(?:(?:de[ \t]+)?(?:dsct?o|dcto|descuento|off)|\r?\n[ \t]*(?:de[ \t]+)?(?:dsct?o|dcto|descuento))(?!\p{L})`
+  + String.raw`|(?<!\p{L})(?:desde|hasta|solo|sólo|antes)[ \t]+${price}).*$`, "gimu");
+
+export function withoutOffers(text: string) {
+  const end = operationNumber.exec(text);
+  return (end ? text.slice(0, end.index) : text).replace(offer, "");
+}
+
+function readAmount(text: string) {
+  const body = text.slice(direction.exec(text)?.index ?? 0);
+  const head = body.slice(0, date.exec(body)?.index).replace(/(?<=\d[.,]?)o(?=[\d.,\s]|$)/gimu, "0");
+  const found = matchAmount(head)
+    || head.split(/\r?\n/).slice(1).map(line => bareAmount.exec(line)?.[1]).find(Boolean)
+    || matchAmount(withoutOffers(text));
+  return found.replace(/[ \t]/g, "");
 }
 
 export function readYapeOcr(text: string) {

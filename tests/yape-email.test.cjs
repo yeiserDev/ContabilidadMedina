@@ -238,11 +238,11 @@ test('the shared Gmail OAuth client keeps independent refresh tokens for Tarjeta
 });
 
 const applePay = load('lib/applePay.ts');
+const yapeOcr = load('lib/yapeOcr.ts');
 const yapeShortcut = load('lib/yapeShortcut.ts', {
-    './applePay': applePay, './cardEmails': load('lib/cardEmails.ts'), './yapeExpenses': yapeExpenses,
+    './applePay': applePay, './cardEmails': load('lib/cardEmails.ts'), './yapeExpenses': yapeExpenses, './yapeOcr': yapeOcr,
 });
 const yapeEvidence = load('lib/yapeEvidence.ts');
-const yapeOcr = load('lib/yapeOcr.ts');
 const receipt = {
     header: '¡Yapeaste! Compartir\nS/ 2,50\nCafé Sol*\n14 dic. 2026',
     operation: 'Nro. de operación\n0000123',
@@ -883,4 +883,34 @@ test('el atajo de un solo gesto enlaza bien sus acciones y no trae ninguna clave
     assert.ok(!/cm_yp1\./.test(JSON.stringify(flow)));
     const depth = actions.map(a => a.WFWorkflowActionParameters.WFControlFlowMode).filter(mode => mode !== undefined);
     assert.deepEqual(depth, [0, 1, 2, 0, 0, 1, 2, 1, 0, 1, 2, 2]);
+});
+
+test('el monto es el de la constancia aunque el OCR lea mal «S/» y haya ofertas debajo', () => {
+    const ads = ['Nuevo Yapeo', 'Necesito ayuda', 'Más en Yape', 'Nuevo', 'TAI LOY', 'S/50 DSCTO.', 'S/ 89.90', 'Desde S/ 29.90'];
+    const yape = (line, extra = []) => ['09:39', 'S/', 'yape', ...extra, '¡Yapeaste!', 'Compartir', line, 'Tienda Pru*', '23 dic. 2026 | 8:40 p.m.',
+        'CÓDIGO DE SEGURIDAD', '2', '5', '0', 'DATOS DE LA TRANSACCIÓN', 'Nro. de operación', '00123456', ...ads].join('\n');
+    const read = text => yapeShortcut.parseYapeShortcutReceipt({ version: '6', ...yapeOcr.readYapeOcr(yapeOcr.yapeOcrText(text)), category: 'Comida' });
+    for (const line of ['S/ 12.50', 'S/12.50', 'S/\n12.50', '12.50', '$ 12.50', '$/ 12.50', '8/ 12.50', '8/12.50', 'S 12.50', 'SI12.50',
+        'Sl 12.50', "S' 12.50", '§/ 12.50', 'S/ 12 50', 'S/ 12,50', 'S/ 12.5O', 'S/ 12⁵⁰', 'S/ 12.50 <']) {
+        assert.equal(read(yape(line)).payment?.amount, 12.5, line);
+        assert.equal(read(yape(line, ['S/10 DSCTO.'])).payment?.amount, 12.5, 'oferta arriba: ' + line);
+    }
+    assert.equal(read(yape('S/ 1,200.00')).payment.amount, 1200);
+    // Sin monto legible se avisa: nunca se toma el del anuncio.
+    for (const line of ['', 'S/', '¿?']) assert.match(read(yape(line)).error, /importe/);
+
+    const bcp = line => ['BCP', '¡Transferencia exitosa!', line, 'Jueves, 17 diciembre 2026 - 07:10 a.m.', 'Desde', 'Cuenta 1111',
+        'Enviado a', 'Cuenta de viaje', 'Número de operación', '00123456', ...ads].join('\n');
+    const charge = line => ['TIENDA', 'Monto enviado', line, 'Domingo, 13 diciembre 2026', 'Número de operación', '00012345', ...ads].join('\n');
+    const plin = line => ['Pagaste con Plin', 'Persona Prue***', line, '19 dic. 2026', 'N° de operación', '123.456.789', ...ads].join('\n');
+    const readers = [
+        text => yapeShortcut.parseBcpShortcutReceipt({ bcpText: bcp(text), category: 'Otros' }),
+        text => yapeShortcut.parseBcpShortcutReceipt({ bcpText: charge(text), category: 'Otros' }),
+        text => yapeShortcut.parsePlinShortcutReceipt({ bcpText: plin(text), category: 'Otros' }),
+    ];
+    for (const parse of readers) {
+        for (const line of ['S/ 12.50', '$/ 12.50', 'SI 12.50', 'S/10 DSCTO.\nS/ 12.50']) assert.equal(parse(line).payment?.amount, 12.5, line);
+        for (const line of ['', 'US$ 12.50', 'US$/ 12.50']) assert.match(parse(line).error, /monto/);
+    }
+    assert.equal(readers[2]('S/10 DSCTO.\nS/ 12.50').payment.recipient, 'Persona Prue');
 });

@@ -1,6 +1,7 @@
 import { digest } from "./applePay";
 import { isValidDate } from "./cardEmails";
 import { cleanYapeNote, type SharedYapePayment } from "./yapeExpenses";
+import { withoutOffers } from "./yapeOcr";
 
 const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const outgoing = /\b(?:yapeaste|enviaste\s+(?:(?:un|tu)\s+)?yapeo|(?:yapeo|pago)\s+enviad[oa])\b/i;
@@ -8,6 +9,9 @@ const incoming = /\b(?:te\s+yapearon|recibiste\s+(?:(?:un|tu)\s+)?yapeo|(?:yapeo
 const amountPrefix = /^[s5]\s*\/\.?\s*(\d{1,3}(?:[ \t]*[.,][ \t]*\d{1,2})?)(?=\s|$)/i;
 const writtenDate = /(?<![\p{L}\d])(\d{1,2})\s+(?:de\s+)?([a-z]{3,10})\.?\s+(?:de\s+)?(\d{4})\b/iu;
 const numericDate = /(?<![\p{L}\d])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/u;
+
+// Monto de una constancia BCP o Plin. Admite «$/ 12.50» y «SI 12.50» (así lee el OCR a veces «S/»), no «US$».
+const soles = /(?:^|[^\p{L}\d])(?:[s5$][ \t]*[/|／]|[s$][il](?=[ \t]))\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu;
 
 export function yapeShortcutReply(message: string, status = 200) {
   return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
@@ -64,6 +68,7 @@ function firstLine(value: unknown) {
 
 function parseSeparatedFields(fields: Record<string, unknown>): ReceiptRead {
   const amountText = firstLine(fields.amount).replace(/[ \t]/g, "");
+  if (!amountText) return { error: "No pude leer el importe. Abre la constancia completa e inténtalo de nuevo." };
   if (!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(amountText)) {
     return { error: "Escribe el importe en soles con un máximo de dos decimales." };
   }
@@ -133,13 +138,12 @@ export function parseBcpShortcutReceipt(fields: Record<string, unknown>): Receip
   const details = text.slice(headline.index + headline[0].length);
   const date = readDate(details);
   if (!date) return { error: "No pude leer la fecha del movimiento BCP." };
-  const soles = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu;
   // El monto iba antes de la fecha; en la constancia nueva va después
   // ("¡Transferencia exitosa!", fecha, "S/ 1,200.00"), antes de "Desde".
   const afterDate = details.slice(date.index + date.match.length);
   const fromLabel = /\b(?:desde|envia(?:do|r)\s+a|n[uúüé]mero\s+de\s+operaci)/i.exec(afterDate);
-  const amountText = soles.exec(details.slice(0, date.index))?.[1]
-    ?? soles.exec(fromLabel ? afterDate.slice(0, fromLabel.index) : afterDate)?.[1];
+  const amountText = soles.exec(withoutOffers(details.slice(0, date.index)))?.[1]
+    ?? soles.exec(withoutOffers(fromLabel ? afterDate.slice(0, fromLabel.index) : afterDate))?.[1];
   if (!amountText) return { error: "No pude leer el monto en soles. Abre la constancia BCP completa y vuelve a intentarlo." };
   const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
   if (!(amount > 0)) return { error: "El importe del movimiento debe ser mayor que cero." };
@@ -191,15 +195,16 @@ export function parsePlinShortcutReceipt(fields: Record<string, unknown>, now = 
   }
   if (typeof fields.category !== "string" || !fields.category.trim()) return { error: "Elige un rubro para registrar el pago con Plin." };
   const details = text.slice(headline.index + headline[0].length);
-  const soles = /(?:^|[^\p{L}\d])[s5][ \t]*[/|／]\.?\s*((?:\d{1,3}(?:,\d{3})+\.\d{1,2}|\d{1,9}(?:[.,]\d{1,2})?))(?=\s|$)/iu.exec(details);
-  if (!soles) return { error: "No pude leer el monto en soles de la constancia Plin." };
-  const amountText = soles[1];
+  const body = withoutOffers(details);
+  const paid = soles.exec(body);
+  if (!paid) return { error: "No pude leer el monto en soles de la constancia Plin." };
+  const amountText = paid[1];
   const amount = Number(amountText.includes(".") ? amountText.replaceAll(",", "") : amountText.replace(",", "."));
   if (!(amount > 0)) return { error: "El importe del pago debe ser mayor que cero." };
   const date = readPlinDate(details, now);
   if (!date) return { error: "No pude leer la fecha del pago con Plin." };
   // El nombre va entre «Pagaste con Plin» y el monto (Scotiabank lo recorta con ***).
-  const name = details.slice(0, soles.index).split(/\r?\n/).map(line => line.replace(/[\s*]+$/, "").trim())
+  const name = body.slice(0, paid.index).split(/\r?\n/).map(line => line.replace(/[\s*]+$/, "").trim())
     .filter(line => /\p{L}/u.test(line)).at(-1);
   const label = /(?:n[uúüé]mero|nro\.?|n\.?\s*[°º])\s*de\s+operaci[oóöå06]n[ \t]*[:#]?[ \t]*/i.exec(details);
   const lines = label ? details.slice(label.index + label[0].length).split(/\r?\n/, 10) : [];
