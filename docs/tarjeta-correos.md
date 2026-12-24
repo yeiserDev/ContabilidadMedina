@@ -1,4 +1,22 @@
-# Tarjeta de crédito y lectura de correos
+# Tarjeta de crédito: capturas y correos
+
+## Actualizar con capturas (la fuente de los consumos)
+
+Scotiabank **no envía correos por los consumos**: de los correos solo salen los pagos. Por eso, sin otra fuente, la
+deuda quedaba en 0 (pagos sin compras). El botón **Actualizar** recibe hasta 8 capturas de la app del banco:
+
+- `POST /api/card-scan` lee una imagen por llamada con el mismo modelo del escáner (`GEMINI_API_KEY`, `GEMINI_SCAN_MODEL`)
+  y no guarda nada. `lib/cardScan.ts` valida lo leído: una fila sin monto, fecha, moneda o tipo se cuenta como no leída, no se inventa.
+- `mergeScan` (`public/card.js`) une las capturas que se solapan y marca lo que ya estaba registrado. Lo agregado a mano o por
+  correo coincide por tipo, moneda y monto con hasta 3 días de diferencia; lo que vino de otra captura, por fecha y comercio.
+- Siempre hay una revisión con casillas antes de guardar. La “Deuda total” (o línea menos disponible) queda como cuadre del día
+  (`card.anchor`) y “Pago total del mes” como `statementOverride`.
+- Las capturas de otro producto o de otra tarjeta (últimos 4 dígitos) se dejan fuera.
+- Un consumo agregado a mano el mismo día después de cuadrar sí suma (`at` del movimiento posterior al `at` del cuadre).
+
+Sin cuadre y sin compras, la vista dice **Por actualizar** en lugar de US$ 0.00 (también en la portada).
+
+## Vista y correos
 
 Arriba de la app hay un switch **Mi cuenta / Tarjeta**. La vista de tarjeta lleva
 sus propios movimientos (no cambian el saldo de la cuenta) con:
@@ -42,7 +60,7 @@ CARD_EMAIL_SENDER=scotiabank.com.pe         # opcional: remitente a buscar
 
 Con `GMAIL_CLIENT_ID`, Gmail usa su propio cliente OAuth y la API de Gmail se activa en el proyecto
 de ese cliente. Sin él, usa `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (los de Drive).
-También se usa `GEMINI_API_KEY`, que ya existe.
+`GEMINI_API_KEY` (la del escáner) se usa solo para las capturas.
 
 > Si la pantalla de consentimiento de OAuth está en modo **Prueba**, Google vence los refresh
 > tokens a los 7 días. Para que no caduque, pásala a **En producción** (para uso propio no hace

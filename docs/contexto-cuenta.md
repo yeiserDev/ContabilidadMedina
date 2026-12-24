@@ -126,6 +126,8 @@ El atajo se genera con scripts/build-applepay-shortcut.py (reproduce el original
 
 Los cambios de interfaz se probaron con tamaños móviles y datos simulados. Eso no sustituye una prueba real en el iPhone. Los comprobantes, el correo y Scotiabank son integraciones existentes. Revisa su código y documentación antes de modificarlas. El usuario pidió conservar Scotiabank al trabajar en Yape y BCP.
 
+La vista de Scotiabank (card.js, card.css) se rehízo el 24 de diciembre de 2026 porque el usuario la veía recargada: tarjeta compacta, cuatro accesos redondos, una ficha con lo que toca pagar y el corte, y los movimientos en filas como las de la portada. El banco no avisa los consumos por correo: se traen con «Actualizar» y capturas (docs/tarjeta-correos.md). Si no se sabe la deuda dice «Por actualizar», nunca US$ 0.00.
+
 Consulta también docs/receipt-scanning.md, docs/tarjeta-correos.md y docs/agente-configurar-gmail.md.
 
 ## Textos dentro de plantillas HTML

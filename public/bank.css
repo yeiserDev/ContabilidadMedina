@@ -89,7 +89,6 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 .tbtn.tbtn--g:hover { background: var(--action-down); }
 .tbtn.tbtn--r { box-shadow: none; }
 .acct-switch button.on { background: var(--action); color: #fff; }
-.cc-act.cc-act--main { background: var(--action); color: #fff; }
 .dist-cycle { color: var(--brand); font-weight: 600; }
 #distributionDetails { color: var(--signal-orange); font-weight: 600; }
 :is(.annual-gauge, .ar), [data-theme="dark"] :is(.annual-gauge, .ar) { --fill: var(--canvas-cream); }

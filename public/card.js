@@ -1,6 +1,7 @@
 /* Tarjeta de crédito — vista aparte de la cuenta, con su propio ciclo de
-   facturación (fecha de corte y de pago), línea de crédito y la importación
-   de consumos desde los correos del banco (/api/card-emails).
+   facturación (fecha de corte y de pago) y línea de crédito. Los consumos
+   entran con capturas de la app del banco (/api/card-scan), porque Scotiabank
+   no los avisa por correo; de los correos salen los pagos (/api/card-emails).
 
    Los datos viven en app.js (`card`, `cardTxns`, `cardSync`) para que se
    guarden con persist() junto al resto, pero NO tocan depósitos ni gastos:
@@ -57,11 +58,16 @@
         return a && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && a.date <= until ? a : null;
     };
 
+    /* Un consumo agregado a mano el mismo día, después de cuadrar, sí suma: el
+       banco todavía no lo tenía cuando se copió el saldo. */
+    const afterAnchor = (t, a) => !a || t.date > a.date
+        || (t.date === a.date && t.source === 'manual' && t.at > 0 && a.at > 0 && t.at > a.at);
+
     /** Saldo por moneda al final de `until`; con `closingDay`, las cuotas entran de a una por corte. */
     function balanceAt(txns, s, until, closingDay) {
         const a = anchorOf(s, until);
         const out = { PEN: a ? +a.PEN || 0 : 0, USD: a ? +a.USD || 0 : 0 };
-        txns.filter(t => active(t) && (t.date || '') <= until && (!a || t.date > a.date)).forEach(t => {
+        txns.filter(t => active(t) && (t.date || '') <= until && afterAnchor(t, a)).forEach(t => {
             let amount = +t.amount || 0;
             if (closingDay && t.kind === 'consumo' && t.installments > 1) {
                 amount = amount * Math.min(t.installments, closingsBetween(t.date, until, closingDay)) / t.installments;
@@ -113,7 +119,7 @@
     function usedInLine(txns, s) {
         const a = anchorOf(s, '9999-12-31');
         const base = a ? toLine(a.PEN, 'PEN', s) + toLine(a.USD, 'USD', s) : 0;
-        return round2(txns.filter(t => active(t) && (!a || t.date > a.date)).reduce((sum, t) => sum + sign(t) * txnInLine(t, s), base));
+        return round2(txns.filter(t => active(t) && afterAnchor(t, a)).reduce((sum, t) => sum + sign(t) * txnInLine(t, s), base));
     }
 
     /** Gasto por día en soles (los consumos en US$ se pasan con su tipo de cambio). Pagos y abonos no cuentan. */
@@ -131,7 +137,42 @@
         return { days, total, average: days.length ? round2(total / days.length) : 0 };
     }
 
-    window.CardMath = { dailySpend, cycleFor, dueDateFor, closingsBetween, balanceAt, usedByCurrency, billedUntil, statement, addDays, toLine, txnInLine, usedInLine };
+    /* Capturas: qué movimientos leídos ya estaban registrados. Cada registrado
+       tapa como mucho uno leído, así dos compras iguales el mismo día cuentan
+       como dos. Lo agregado a mano o por correo puede diferir en nombre y en
+       unos días de la fecha con que lo publica el banco. */
+    const nameKey = v => String(v || '').normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 8);
+    const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+    function sameMovement(old, m) {
+        if (old.kind !== m.kind || cur(old) !== cur(m) || Math.round(old.amount * 100) !== Math.round(m.amount * 100)) return false;
+        const gap = daysApart(old.date, m.date);
+        if (old.source !== 'scan') return gap <= 3;
+        if (m.kind !== 'pago' && nameKey(old.merchant) !== nameKey(m.merchant)) return false;
+        return gap === 0 || (!!old.pending && gap <= 5);
+    }
+    /** `shots`: movimientos por captura. Devuelve la lista única con `match` (el ya registrado) si lo hay. */
+    function mergeScan(txns, shots) {
+        const out = [], used = new Set();
+        for (const shot of shots) {
+            // Las capturas se solapan al desplazar la lista: lo leído en otra no se repite.
+            const free = out.slice();
+            for (const m of shot) {
+                const twin = free.findIndex(x => sameMovement({ ...x, source: 'scan' }, m));
+                if (twin >= 0) free.splice(twin, 1); else out.push({ ...m });
+            }
+        }
+        // Primero las coincidencias del mismo día; después las cercanas.
+        for (const exact of [true, false]) {
+            for (const m of out) {
+                if (m.match) continue;
+                const t = txns.find(x => !used.has(x) && sameMovement(x, m) && (!exact || x.date === m.date));
+                if (t) { used.add(t); m.match = t; }
+            }
+        }
+        return out.sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    window.CardMath = { mergeScan, dailySpend, cycleFor, dueDateFor, closingsBetween, balanceAt, usedByCurrency, billedUntil, statement, addDays, toLine, txnInLine, usedInLine };
     if (typeof document === 'undefined' || !document.getElementById('cardView')) return;
 
     /* ---------- Interfaz ---------- */
@@ -190,67 +231,76 @@
         }
     }
 
-    function hero(s, used, st) {
+    /** Sin compras registradas ni saldo del banco no se sabe la deuda: mejor decirlo que mostrar 0. */
+    const unknownDebt = (s, txns, usedLine) => !s.anchor
+        && (usedLine < 0 || !txns.some(t => active(t) && t.kind === 'consumo') || scanned(txns));
+    // Con una lista de movimientos pero sin la deuda, la suma quedaría corta.
+    const scanned = txns => txns.some(t => t.source === 'scan');
+    const inDays = n => (n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
+
+    function hero(s, used, st, usedLine, unknown, hasList) {
         const line = lineCur(s);
-        const usedLine = usedInLine(cardTxns || [], s);
         const limit = +s.limit || 0;
         const pct = limit > 0 ? Math.min(100, Math.max(0, usedLine / limit * 100)) : 0;
         const left = daysUntil(st.current.end);
         const toPay = daysUntil(st.dueDate);
         const owes = st.due.PEN || st.due.USD;
-        const dueLine = round2(toLine(st.due.PEN, 'PEN', s) + toLine(st.due.USD, 'USD', s));
         const mixed = used.PEN > 0 && used.USD > 0;
         return `
         <article class="cc-card" aria-label="Resumen de la tarjeta">
             <div class="cc-card-top">
-                <span class="cc-bank">${window.getBankLogo(s.name, 28)}${esc(s.name)}</span>
+                <span class="cc-bank">${window.getBankLogo(s.name, 24)}${esc(s.name)}</span>
                 <span class="cc-num">${s.last4 ? '•••• ' + esc(s.last4) : 'Crédito'}</span>
             </div>
-            <div class="cc-used">
-                <span class="cc-label">Deuda actual</span>
-                <strong class="cc-amount">${fmt(Math.max(0, usedLine), line)}</strong>
-                ${mixed ? `<span class="cc-usd">${both(used.PEN, used.USD)}</span>` : ''}
-            </div>
+            <span class="cc-label">Deuda actual</span>
+            ${unknown ? `
+            <strong class="cc-amount cc-amount--none">Por actualizar</strong>
+            <p class="cc-gap">${hasList ? 'Ya tengo tus movimientos. Falta la captura donde sale tu “Deuda total”.' : 'Scotiabank no avisa tus compras por correo. Sube capturas de tu app y la tarjeta queda al día.'}</p>
+            <button type="button" class="cc-setup" data-cc="scan"><span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>Subir capturas</button>`
+            : `
+            <strong class="cc-amount">${fmt(Math.max(0, usedLine), line)}</strong>
+            ${mixed ? `<span class="cc-usd">${both(used.PEN, used.USD)}</span>` : ''}
             ${limit > 0 ? `
             <div class="cc-line" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(0)}" aria-label="Línea usada">
                 <span style="width:${pct.toFixed(1)}%"></span>
             </div>
-            <div class="cc-line-txt"><span>Disponible ${fmt(Math.min(limit, Math.max(0, limit - usedLine)), line)}</span><span>Línea ${fmt(limit, line)}</span></div>`
-            : `<button type="button" class="cc-setup" data-cc="settings">Configura tu línea, corte y día de pago</button>`}
-            ${!s.anchor && usedLine < 0 ? '<p class="cc-gap">Faltan consumos anteriores: toca “Cuadrar con el banco” y copia tu deuda de la App Scotiabank.</p>' : ''}
-            <div class="cc-pills">
-                <button type="button" class="cc-fx" data-cc="settings" aria-label="Cambiar tipo de cambio">TC S/ ${(+s.fxRate).toFixed(3)}</button>
-                <button type="button" class="cc-fx ${s.anchor ? '' : 'cc-fx--cta'}" data-cc="reconcile">
-                    <span class="material-symbols-outlined" aria-hidden="true">${s.anchor ? 'verified' : 'balance'}</span>
-                    ${s.anchor ? `Cuadrado el ${short(s.anchor.date)}` : 'Cuadrar con el banco'}
-                </button>
-            </div>
+            <div class="cc-line-txt"><span>Disponible <b>${fmt(Math.min(limit, Math.max(0, limit - usedLine)), line)}</b></span><span>de ${fmt(limit, line)}</span></div>`
+            : '<button type="button" class="cc-setup" data-cc="settings">Configura tu línea, corte y día de pago</button>'}`}
         </article>
+        <div class="cc-acts">
+            <button type="button" class="cc-act ${unknown ? '' : 'cc-act--main'}" data-cc="scan"><i class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</i>Actualizar</button>
+            <button type="button" class="cc-act" data-cc="add"><i class="material-symbols-outlined" aria-hidden="true">shopping_bag</i>Consumo</button>
+            <button type="button" class="cc-act" data-cc="pay"><i class="material-symbols-outlined" aria-hidden="true">payments</i>Pago</button>
+            <button type="button" class="cc-act" data-cc="settings"><i class="material-symbols-outlined" aria-hidden="true">tune</i>Ajustes</button>
+        </div>
         <div class="cc-facts">
-            <div class="cc-fact">
-                <span class="cc-fact-k">Ciclo actual</span>
-                <strong>${short(st.current.start)} – ${short(st.current.end)}</strong>
-                <span class="cc-fact-sub">${left === 0 ? 'Cierra hoy' : `Cierra en ${left} día${left === 1 ? '' : 's'}`}</span>
-            </div>
             <div class="cc-fact ${toPay <= 3 && owes ? 'cc-fact--warn' : ''}">
-                <span class="cc-fact-k">Pagar hasta el ${short(st.dueDate)}</span>
-                <strong>${owes ? both(st.due.PEN, st.due.USD) : 'Nada pendiente'}</strong>
-                <span class="cc-fact-sub">${st.fromBank ? 'Según el banco · ' : ''}${owes ? `${st.due.PEN && st.due.USD ? `≈ ${fmt(dueLine, line)} · ` : ''}${toPay < 0 ? 'Vencido' : toPay === 0 ? 'Vence hoy' : `Faltan ${toPay} día${toPay === 1 ? '' : 's'}`}` : `Corte del ${short(st.prev.end)}`}</span>
+                <span>Por pagar</span>
+                <strong>${owes ? both(st.due.PEN, st.due.USD) : unknown ? 'Por actualizar' : 'Nada pendiente'}</strong>
+                <small>${owes ? `Vence el ${short(st.dueDate)}, ${toPay < 0 ? 'vencido' : inDays(toPay)}` : `Fecha de pago: ${short(st.dueDate)}`}</small>
+            </div>
+            <div class="cc-fact">
+                <span>Próximo corte</span>
+                <strong>${short(st.current.end)}</strong>
+                <small>${left === 0 ? 'Cierra hoy' : `Cierra ${inDays(left)}`}</small>
             </div>
         </div>`;
     }
 
     function row(t, inDay = false) {
+        const s = settings();
         const credit = t.kind !== 'consumo';
         const icon = t.kind === 'pago' ? 'payments' : t.kind === 'abono' ? 'undo' : 'shopping_bag';
-        const badges = [
-            t.installments > 1 ? `<span class="cc-badge">${t.installments} cuotas</span>` : '',
-            t.source === 'email' ? '<span class="cc-badge cc-badge--mail" title="Importado del correo"><span class="material-symbols-outlined">mail</span></span>' : '',
-        ].join('');
+        const meta = [
+            inDay ? '' : short(t.date),
+            cur(t) !== lineCur(s) ? `≈ ${fmt(txnInLine(t, s), lineCur(s))}` : '',
+            t.installments > 1 ? `${t.installments} cuotas` : '',
+            t.pending ? 'En proceso' : '',
+        ].filter(Boolean).join(' · ');
         return `<button type="button" class="cc-row ${credit ? 'cc-row--credit' : ''}" data-cc="edit" data-id="${esc(t.id)}">
             <span class="cc-row-ic material-symbols-outlined" aria-hidden="true">${icon}</span>
-            <span class="cc-row-main"><span class="cc-row-name">${esc(t.kind === 'pago' ? 'Pago a la tarjeta' : t.merchant)}</span><span class="cc-row-meta">${inDay ? '' : short(t.date)} ${badges}</span></span>
-            <span class="cc-row-amt">${credit ? '+' : '−'}${fmt(t.amount, t.currency)}${(t.currency === 'USD' ? 'USD' : 'PEN') !== lineCur(settings()) ? `<small class="cc-row-conv">≈ ${fmt(txnInLine(t, settings()), lineCur(settings()))}${+t.fxRate > 0 ? ` · TC ${(+t.fxRate).toFixed(3)}` : ''}</small>` : ''}</span>
+            <span class="cc-row-main"><b>${esc(t.kind === 'pago' ? 'Pago a la tarjeta' : t.merchant)}</b>${meta ? `<small>${meta}</small>` : ''}</span>
+            <span class="cc-row-amt">${credit ? '+' : '−'}${fmt(t.amount, t.currency)}</span>
         </button>`;
     }
 
@@ -274,42 +324,21 @@
     }
 
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-    const lastTxt = last => last ? `Última lectura: ${last.toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Aún no se leyeron correos del banco.';
-
-    /** El botón muestra el progreso de la lectura llenándose como una barra. */
-    function syncButton() {
+    /** Correos del banco: una fila con lo que hizo la última lectura (o el error). */
+    function mailRow(last) {
         const st = syncStatus;
-        if (!syncing || !st) {
-            return `<button type="button" class="cc-act cc-act--main" data-cc="sync">
-                <span class="material-symbols-outlined">mail</span><span>Leer correos</span>
-            </button>`;
-        }
-        const total = st.checked + st.left;
-        const pct = total ? Math.max(6, Math.round(st.checked / total * 100)) : 6;
-        return `<button type="button" class="cc-act cc-act--main cc-act--busy" disabled style="--p:${pct}%" aria-busy="true">
-            <span class="material-symbols-outlined cc-spin" aria-hidden="true">progress_activity</span>
-            <span>${st.checked ? `Leyendo correos · ${st.checked}${total ? ` de ${total}` : ''}` : 'Buscando correos…'}</span>
-        </button>`;
-    }
-
-    /** Una línea bajo los botones: resultado (se va sola) o error con Reintentar. */
-    function syncPanel(last) {
-        const st = syncStatus;
-        if (!st || st.state === 'running') return `<p class="cc-sync-txt">${lastTxt(last)}${lastDetails.length && !syncing ? ' · <button type="button" class="cc-inline-link" data-cc="details">Ver detalle</button>' : ''}</p>`;
-        if (st.state === 'error') {
-            return `<p class="cc-sync-line cc-sync-line--err" role="alert">
-                <span class="material-symbols-outlined" aria-hidden="true">error</span>
-                <span>${esc(st.message)}</span>
-                <button type="button" data-cc="sync">Reintentar</button>
-            </p>`;
-        }
-        const found = st.added + st.review;
-        return `<p class="cc-sync-line" role="status">
-            <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-            <span>${found ? [st.added ? plural(st.added, 'movimiento nuevo', 'movimientos nuevos') : '', st.review ? plural(st.review, 'por revisar', 'por revisar') : ''].filter(Boolean).join(' · ')
-                : st.checked ? `${plural(st.checked, 'correo revisado', 'correos revisados')}, ninguno nuevo de la tarjeta` : 'Estás al día'}</span>
-            ${lastDetails.length ? '<button type="button" data-cc="details">Ver detalle</button>' : ''}
-        </p>`;
+        const total = st ? st.checked + st.left : 0;
+        const found = st ? st.added + st.review : 0;
+        const text = syncing && st ? (st.checked ? `Leyendo ${st.checked}${total ? ` de ${total}` : ''}…` : 'Buscando correos…')
+            : st && st.state === 'error' ? esc(st.message)
+            : st && st.state === 'done' ? (found ? [st.added ? plural(st.added, 'movimiento nuevo', 'movimientos nuevos') : '', st.review ? `${st.review} por revisar` : ''].filter(Boolean).join(' · ')
+                : st.checked ? `${plural(st.checked, 'correo revisado', 'correos revisados')}, ningún pago nuevo` : 'Sin correos nuevos')
+            : last ? `Leídos el ${last.toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Aún no se leyeron';
+        return `<section class="cc-mail ${st && st.state === 'error' ? 'cc-mail--err' : ''}">
+            <span class="cc-row-ic material-symbols-outlined" aria-hidden="true">mail</span>
+            <span class="cc-row-main"><b>Pagos por correo</b><small role="status">${text}${lastDetails.length && !syncing ? ' · <button type="button" class="cc-inline-link" data-cc="details">Ver detalle</button>' : ''}</small></span>
+            <button type="button" class="cc-nav" data-cc="sync" aria-label="Leer los correos del banco" ${syncing ? 'disabled' : ''}><span class="material-symbols-outlined ${syncing ? 'cc-spin' : ''}" aria-hidden="true">refresh</span></button>
+        </section>`;
     }
 
     const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -322,12 +351,7 @@
         const d = dailySpend(txns, s, cyc.start, cycleUntil(cyc, now));
         if (!d.total) return '';
         const max = Math.max(...d.days.map(x => x.total)) || 1;
-        const todayRow = d.days.find(x => x.date === now);
         return `<div class="cc-daily" aria-label="Gasto por día">
-            <div class="cc-daily-hd">
-                <div><span>Promedio por día</span><strong>${fmt(d.average, 'PEN')}</strong></div>
-                ${todayRow ? `<div><span>Hoy</span><strong>${fmt(todayRow.total, 'PEN')}</strong></div>` : ''}
-            </div>
             <div class="cc-bars" role="list">
                 ${d.days.map(x => `<button type="button" role="listitem" class="cc-bar ${x.date === now ? 'cc-bar--today' : ''} ${x.total ? '' : 'cc-bar--zero'}"
                     data-cc="day" data-day="${x.date}" aria-label="${dayName(x.date)}: ${fmt(x.total, 'PEN')}" title="${dayName(x.date)}: ${fmt(x.total, 'PEN')}">
@@ -347,7 +371,7 @@
             if (g && g.date === t.date) g.items.push(t); else groups.push({ date: t.date, items: [t] });
         });
         return groups.map(g => `<div class="cc-day" id="ccd-${esc(g.date)}">
-            <div class="cc-day-hd"><span>${g.date === now ? 'Hoy' : dayName(g.date)}</span>${totals[g.date] ? `<span>${fmt(totals[g.date], 'PEN')}</span>` : ''}</div>
+            <div class="cc-day-hd"><span>${g.date === now ? 'Hoy' : dayName(g.date)}</span>${totals[g.date] && g.items.length > 1 ? `<span>${fmt(totals[g.date], 'PEN')}</span>` : ''}</div>
             ${g.items.map(t => row(t, true)).join('')}
         </div>`).join('');
     }
@@ -364,7 +388,8 @@
         }
         const txns = Array.isArray(cardTxns) ? cardTxns : [];
         const debt = $('mobileCreditDebt');
-        if (debt) debt.textContent = fmt(Math.max(0, usedInLine(txns, s)), lineCur(s));
+        const usedLine = usedInLine(txns, s), unknown = unknownDebt(s, txns, usedLine);
+        if (debt) debt.textContent = unknown ? 'Por actualizar' : fmt(Math.max(0, usedLine), lineCur(s));
         if (!view || !document.body.classList.contains('card-mode')) return;
         const now = today();
         const st = statement(txns, s, now);
@@ -372,41 +397,35 @@
         const cyc = cycleFor(now, s.closingDay, cycleOffset);
         const inCycle = txns.filter(t => active(t) && t.date >= cyc.start && t.date <= cyc.end)
             .sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
-        const spent = { PEN: 0, USD: 0 };
-        inCycle.filter(t => t.kind === 'consumo').forEach(t => { spent[t.currency === 'USD' ? 'USD' : 'PEN'] += +t.amount || 0; });
         const spentLine = inCycle.filter(t => t.kind === 'consumo').reduce((sum, t) => sum + txnInLine(t, s), 0);
         const last = cardSync && cardSync.lastSync ? new Date(cardSync.lastSync) : null;
-        const cycleName = cycleOffset === 0 ? 'Ciclo actual' : cycleOffset === -1 ? 'Ciclo anterior' : `Hace ${-cycleOffset} ciclos`;
+        const buys = inCycle.filter(t => t.kind === 'consumo').length;
+        const average = buys ? dailySpend(txns, s, cyc.start, cycleUntil(cyc, now)).average : 0;
+        const known = s.anchor || scanned(txns);
 
         view.innerHTML = `
-            ${hero(s, used, st)}
-            <div class="cc-actions">
-                ${syncButton()}
-                <button type="button" class="cc-act" data-cc="add"><span class="material-symbols-outlined">add</span><span>Consumo</span></button>
-                <button type="button" class="cc-act" data-cc="pay"><span class="material-symbols-outlined">payments</span><span>Pago</span></button>
-                <button type="button" class="cc-act" data-cc="settings"><span class="material-symbols-outlined">tune</span><span>Ajustes</span></button>
-            </div>
-            ${syncPanel(last)}
+            ${hero(s, used, st, usedLine, unknown, scanned(txns))}
             ${reviewBlock(txns.filter(t => t.status === 'review'))}
             <section class="cc-block" aria-labelledby="ccListTitle">
-                <div class="cc-cycle-nav">
-                    <button type="button" class="cc-nav" data-cc="prev" aria-label="Ciclo anterior"><span class="material-symbols-outlined">chevron_left</span></button>
-                    <div class="cc-cycle-name">
-                        <h3 id="ccListTitle">${cycleName}</h3>
+                <div class="cc-list-hd">
+                    <h3 id="ccListTitle">Movimientos</h3>
+                    <div class="cc-cycle">
+                        <button type="button" class="cc-nav" data-cc="prev" aria-label="Ciclo anterior"><span class="material-symbols-outlined">chevron_left</span></button>
                         <span>${short(cyc.start)} – ${short(cyc.end)}</span>
+                        <button type="button" class="cc-nav" data-cc="next" aria-label="Ciclo siguiente" ${cycleOffset >= 0 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_right</span></button>
                     </div>
-                    <button type="button" class="cc-nav" data-cc="next" aria-label="Ciclo siguiente" ${cycleOffset >= 0 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_right</span></button>
                 </div>
-                <div class="cc-spent">
-                    <span>Consumido en el ciclo</span>
+                ${buys ? `<div class="cc-spent">
                     <strong>${fmt(spentLine, lineCur(s))}</strong>
-                    ${spent.PEN && spent.USD ? `<span>${both(spent.PEN, spent.USD)}</span>` : ''}
-                    <span>${inCycle.filter(t => t.kind === 'consumo').length} consumos</span>
-                </div>
-                ${cycleOffset === 0 && !inCycle.some(t => t.kind === 'consumo') ? `<p class="cc-tip"><span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>Aún no hay consumos en este ciclo. Haz al menos uno antes del ${short(cyc.end)} para que no te cobren la membresía anual.</p>` : ''}
+                    <span>${plural(buys, 'consumo', 'consumos')} · ${fmt(average, 'PEN')} por día</span>
+                </div>` : ''}
                 ${dailyBlock(txns, s, cyc, now)}
-                <div class="cc-list">${inCycle.length ? groupedList(inCycle, txns, s, cyc, now) : '<p class="cc-empty">Sin movimientos en este ciclo.</p>'}</div>
-            </section>`;
+                <div class="cc-list">${inCycle.length ? groupedList(inCycle, txns, s, cyc, now)
+                    : `<p class="cc-empty">${known ? 'Sin movimientos en este ciclo.' : 'Aquí verás tus compras cuando subas las capturas.'}</p>`}</div>
+                ${known && cycleOffset === 0 && !buys ? `<p class="cc-tip">Haz al menos un consumo antes del ${short(cyc.end)} para que no te cobren la membresía anual.</p>` : ''}
+            </section>
+            ${mailRow(last)}
+            ${s.anchor ? `<button type="button" class="cc-foot" data-cc="reconcile">Deuda según el banco al ${short(s.anchor.date)} · Corregir</button>` : ''}`;
     }
 
     /* ---------- Sincronización con los correos ---------- */
@@ -511,6 +530,146 @@
         openM('cardDetailsModal');
     }
 
+    /* ---------- Capturas de la app del banco ---------- */
+    const MAX_SHOTS = 8;
+    let scan = null; // { items, debt, month, debtFrom } de la lectura abierta
+    let scanRun = 0; // cambia al cerrar: una lectura vieja ya no pinta nada
+
+    /** Una captura es alta y con letra pequeña: se conserva más grande que un comprobante. */
+    async function shotImage(file) {
+        const bmp = await createImageBitmap(file);
+        const k = Math.min(1, 1000 / bmp.width, 6000 / bmp.height);
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        if (bmp.close) bmp.close();
+        return c.toDataURL('image/jpeg', .85);
+    }
+
+    async function readShot(file) {
+        let image;
+        try { image = await shotImage(file); } catch { throw new Error('No se pudo abrir la imagen.'); }
+        const token = await auth.currentUser.getIdToken();
+        let res;
+        try {
+            res = await fetch(`${BACKEND_URL}/api/card-scan`, {
+                method: 'POST', signal: AbortSignal.timeout(65_000),
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ image }),
+            });
+        } catch (e) { throw new Error(e && e.name === 'TimeoutError' ? 'La lectura tardó demasiado.' : 'Sin conexión con el servidor.'); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'No se pudo leer la captura.');
+        return data;
+    }
+
+    function scanStage(stage, html) {
+        $('cardScanModal').dataset.stage = stage;
+        $('ccpBody').innerHTML = html;
+        $('ccpPick').hidden = stage === 'reading' || stage === 'review';
+        $('ccpSave').hidden = stage !== 'review';
+        $('ccpPick').textContent = stage === 'error' ? 'Elegir otras capturas' : 'Elegir capturas';
+    }
+
+    function openScan() {
+        scanRun++; scan = null;
+        scanStage('pick', `
+            <p class="ccp-lead">En la app Scotiabank, abre tu tarjeta de crédito y haz captura de:</p>
+            <ol class="ccp-steps">
+                <li><b>Tu deuda</b><span>Pagar tarjeta → Total y Otros, donde dice “Deuda total”.</span></li>
+                <li><b>Tus movimientos</b><span>La lista completa. Si es larga, haz varias capturas: no se duplican.</span></li>
+            </ol>
+            <button type="button" class="cc-inline-link" data-ccp="manual">Prefiero escribir la deuda a mano</button>`);
+        openM('cardScanModal');
+    }
+
+    async function readShots(files) {
+        if (!auth || !auth.currentUser) { toast('Inicia sesión para leer capturas', 'err'); return; }
+        const run = ++scanRun, results = [], errors = [];
+        let next = 0, done = 0;
+        const progress = () => scanStage('reading', `<div class="ccp-reading" role="status">
+            <span class="material-symbols-outlined cc-spin" aria-hidden="true">progress_activity</span>
+            <strong>${files.length === 1 ? 'Leyendo tu captura' : `Leyendo ${Math.min(done + 1, files.length)} de ${files.length}`}</strong>
+            <span class="ccp-bar"><i style="width:${Math.max(6, done / files.length * 100)}%"></i></span>
+        </div>`);
+        progress();
+        // De dos en dos: rápido sin agotar la cuota del lector.
+        await Promise.all([0, 1].map(async () => {
+            while (next < files.length) {
+                const i = next++;
+                try { results[i] = await readShot(files[i]); } catch (e) { errors.push(e.message); }
+                done++;
+                if (run === scanRun) progress();
+            }
+        }));
+        if (run !== scanRun || !$('cardScanModal').classList.contains('active')) return;
+        reviewScan(results.filter(Boolean), errors);
+    }
+
+    function reviewScan(shots, errors) {
+        const s = settings(), line = lineCur(s);
+        const other = shots.some(r => !r.isCard || (r.last4 && s.last4 && r.last4 !== s.last4));
+        const mine = r => r.isCard && !(r.last4 && s.last4 && r.last4 !== s.last4);
+        const good = shots.filter(mine);
+        const withDebt = good.find(r => r.debt);
+        // Sin "Deuda total" a la vista, sale de la línea menos lo disponible.
+        const avail = !withDebt && +s.limit > 0 && good.map(r => r.available).find(a => a && a.currency === line && a.amount <= +s.limit);
+        const debt = withDebt ? withDebt.debt : avail ? { PEN: 0, USD: 0, [line]: round2(+s.limit - avail.amount) } : null;
+        const month = (good.find(r => r.month) || {}).month || null;
+        const items = mergeScan(cardTxns || [], good.map(r => r.movements || []));
+        const unread = good.reduce((n, r) => n + (r.unread || 0), 0);
+        const notes = [
+            other ? 'Dejé fuera una captura que no es de esta tarjeta.' : '',
+            unread ? `${plural(unread, 'fila no se leyó completa', 'filas no se leyeron completas')}: súbela en otra captura o agrégala a mano.` : '',
+            errors.length ? `${plural(errors.length, 'captura falló', 'capturas fallaron')}: ${errors[0]}` : '',
+        ].filter(Boolean);
+        const warn = notes.map(n => `<p class="ccp-note">${esc(n)}</p>`).join('');
+        if (!debt && !items.length) {
+            scanStage('error', `<div class="ccp-reading"><span class="material-symbols-outlined" aria-hidden="true">image_search</span>
+                <strong>${shots.length ? 'No encontré datos de tu tarjeta' : 'No se pudo leer'}</strong></div>${warn || '<p class="ccp-note">Prueba con la pantalla de la deuda o la lista de movimientos.</p>'}`);
+            return;
+        }
+        scan = { items, debt, month };
+        const fresh = items.filter(m => !m.match).length;
+        const money2 = d => `${fmt(d.PEN, 'PEN')} + ${fmt(d.USD, 'USD')}`;
+        scanStage('review', `${warn}
+            ${debt ? `<label class="ccp-item ccp-debt"><input type="checkbox" data-debt checked>
+                <span class="cc-row-main"><b>Deuda total</b><small>${withDebt ? 'Según tu captura, hoy' : 'Tu línea menos lo disponible, hoy'}</small></span>
+                <span class="cc-row-amt">${withDebt ? money2(debt) : fmt(debt[line], line)}</span></label>` : ''}
+            ${items.length ? `<h3 class="ccp-hd">${fresh ? plural(fresh, 'movimiento nuevo', 'movimientos nuevos') : 'Ya tenías todos los movimientos'}</h3>` : ''}
+            ${items.map((m, i) => `<label class="ccp-item ${m.match ? 'is-known' : ''}"><input type="checkbox" data-i="${i}" ${m.match ? '' : 'checked'}>
+                <span class="cc-row-main"><b>${esc(m.merchant)}</b><small>${short(m.date)}${m.match ? ' · Ya registrado' : m.pending ? ' · En proceso' : ''}</small></span>
+                <span class="cc-row-amt ${m.kind === 'consumo' ? '' : 'is-in'}">${m.kind === 'consumo' ? '−' : '+'}${fmt(m.amount, m.currency)}</span></label>`).join('')}`);
+        scanCount();
+    }
+
+    function scanCount() {
+        const n = $('ccpBody').querySelectorAll('[data-i]:checked').length, d = !!$('ccpBody').querySelector('[data-debt]:checked');
+        $('ccpSave').disabled = !n && !d;
+        $('ccpSave').textContent = n ? `Guardar ${plural(n, 'movimiento', 'movimientos')}` : d ? 'Actualizar deuda' : 'Nada por guardar';
+    }
+
+    function saveScan() {
+        if (!scan) return;
+        const s = settings();
+        const picked = [...$('ccpBody').querySelectorAll('[data-i]:checked')].map(x => scan.items[+x.dataset.i]);
+        const useDebt = scan.debt && $('ccpBody').querySelector('[data-debt]:checked');
+        for (const m of picked) {
+            cardTxns.push({ id: uid(), source: 'scan', kind: m.kind, amount: m.amount, currency: m.currency, date: m.date,
+                merchant: m.merchant, installments: null, status: 'ok', fxRate: +s.fxRate || null, ...(m.pending ? { pending: true } : {}) });
+        }
+        // Lo que ya salió de "En proceso" en el banco deja de marcarse así.
+        scan.items.forEach(m => { const t = m.match && cardTxns.find(x => x.id === m.match.id); if (t && t.pending && !m.pending) delete t.pending; });
+        if (useDebt) {
+            const date = today();
+            card = { ...(card || {}), v: 2, anchor: { date, ...scan.debt, at: Date.now() } };
+            if (scan.month) card.statementOverride = { closing: cycleFor(date, s.closingDay, -1).end, asOf: date, ...scan.month };
+        }
+        scan = null; cycleOffset = 0;
+        persist(); closeM('cardScanModal'); renderCard();
+        toast(picked.length ? `${plural(picked.length, 'movimiento guardado', 'movimientos guardados')}` : 'Deuda actualizada');
+    }
+
     /* ---------- Formularios ---------- */
     function openTxn(kind, t) {
         editId = t ? t.id : null;
@@ -548,7 +707,7 @@
         const values = { kind, date, merchant, amount: Math.round(amount * 100) / 100, currency, installments, fxRate: fxRate > 0 && fxRate < 100 ? fxRate : null };
         const t = editId && cardTxns.find(x => x.id === editId);
         if (t) Object.assign(t, values, { status: 'ok' });
-        else cardTxns.push({ id: uid(), source: 'manual', status: 'ok', ...values });
+        else cardTxns.push({ id: uid(), source: 'manual', status: 'ok', at: Date.now(), ...values });
         persist(); closeM('cardTxnModal'); renderCard();
         toast(t ? 'Movimiento actualizado' : kind === 'pago' ? 'Pago registrado' : 'Consumo agregado');
     }
@@ -606,7 +765,7 @@
         const closing = cycleFor(date, s.closingDay, -1).end;
         const dueGiven = $('ccrDuePen').value.trim() || $('ccrDueUsd').value.trim();
         card = { ...(card || {}), v: 2,
-            anchor: { date, PEN: round2(PEN), USD: round2(USD) },
+            anchor: { date, PEN: round2(PEN), USD: round2(USD), at: Date.now() },
             statementOverride: dueGiven ? { closing, asOf: date, PEN: round2(duePEN), USD: round2(dueUSD) } : null };
         persist(); closeM('cardReconcileModal'); renderCard();
     }
@@ -623,7 +782,6 @@
         if (!b || b.disabled) return;
         const act = b.dataset.cc, t = b.dataset.id && cardTxns.find(x => x.id === b.dataset.id);
         if (act === 'sync') syncEmails();
-        else if (act === 'sync-close') { syncStatus = null; renderCard(); }
         else if (act === 'day') {
             const el = $('ccd-' + b.dataset.day);
             if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('cc-day--flash'); void el.offsetWidth; el.classList.add('cc-day--flash'); }
@@ -634,6 +792,7 @@
         else if (act === 'add') openTxn('consumo');
         else if (act === 'pay') openTxn('pago');
         else if (act === 'settings') openSettings();
+        else if (act === 'scan') openScan();
         else if (act === 'reconcile') openReconcile();
         else if (act === 'edit' && t) openTxn(t.kind, t);
         else if (act === 'confirm' && t) { t.status = 'ok'; persist(); renderCard(); }
@@ -653,6 +812,18 @@
             cardTxns = cardTxns.filter(x => x.id !== id); persist(); closeM('cardTxnModal'); renderCard(); toast('Movimiento eliminado');
         }, { item: { icon: '<span class="material-symbols-outlined">credit_card</span>', name: cur.kind === 'pago' ? 'Pago a la tarjeta' : cur.merchant || 'Movimiento', sub: short(cur.date), amount: (cur.kind === 'consumo' ? '−' : '+') + fmt(cur.amount, cur.currency) } });
     });
+    $('ccpPick').addEventListener('click', () => $('ccpInput').click());
+    $('ccpInput').addEventListener('change', e => {
+        const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
+        e.target.value = '';
+        if (files.length > MAX_SHOTS) toast(`Leo las primeras ${MAX_SHOTS} capturas`);
+        if (files.length) readShots(files.slice(0, MAX_SHOTS));
+    });
+    $('ccpBody').addEventListener('change', scanCount);
+    $('ccpBody').addEventListener('click', e => {
+        if (e.target.closest('[data-ccp="manual"]')) { closeM('cardScanModal'); openReconcile(); }
+    });
+    $('ccpSave').addEventListener('click', saveScan);
     $('ccsSave').addEventListener('click', saveSettings);
     $('ccrSave').addEventListener('click', saveReconcile);
     $('ccrClear').addEventListener('click', () => {
