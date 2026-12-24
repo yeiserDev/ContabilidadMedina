@@ -53,7 +53,7 @@
         const period = scope();
         const query = get('distSheetSearch').value.trim().toLocaleLowerCase('es');
         const rows = period.rows.filter(record => (!selected || record.category === selected) &&
-            (!query || `${record.description || ''} ${record.category || ''}`.toLocaleLowerCase('es').includes(query)))
+            (!query || `${window.expenseName(record)} ${record.category || ''}`.toLocaleLowerCase('es').includes(query)))
             .sort((a, b) => recordOrder === 'amount' ? amount(b) - amount(a) || d2(b.date) - d2(a.date) : d2(b.date) - d2(a.date));
         get('distSheetTitle').textContent = selected || 'Gastos del ciclo';
         get('distSheetCycle').textContent = period.cycle?.name || 'Selecciona un ciclo';
@@ -80,7 +80,7 @@
             const copy = node('span', 'dist-record-copy');
             const method = record.wallet && window.getWalletName ? window.getWalletName(record.wallet) : '';
             const metadata = [recordOrder === 'amount' ? shortDate.format(d2(record.date)) : '', !selected ? record.category || 'Sin rubro' : '', method].filter(Boolean).join(' · ');
-            copy.append(node('strong', '', record.description || record.category || 'Gasto'),
+            copy.append(node('strong', '', window.expenseName(record) || record.category || 'Gasto'),
                 node('span', '', metadata || 'Ver movimiento'));
             const trailing = node('span', 'dist-record-trailing');
             const chevron = node('span', 'material-symbols-outlined', 'chevron_right');chevron.setAttribute('aria-hidden', 'true');

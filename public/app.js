@@ -530,9 +530,19 @@ function confirm_(title, msg, fn, opts = {}) {
     openM('confirmModal');
 }
 const confirmDate = s => `${dayNum(s)} ${monShort(s).toLowerCase()} ${s.slice(0, 4)}`;
+// Un pago del atajo o del correo que nadie editó solo dice a quién fue: «Yapeo - Persona».
+// Es solo al mostrarlo: lo guardado sigue siendo el nombre, con el que se aprende el rubro.
+// Una constancia BCP puede ser de una persona o de un comercio: por eso no dice «Transferencia».
+const paymentKinds = { yape: 'Yapeo', plin: 'Plin', bcp: 'BCP' };
+window.expenseName = e => {
+    const name = (e.description || '').trim(), person = e.yapeRecipient || e.bankRecipient;
+    const kind = person && name.normalize('NFKC').toLocaleLowerCase('es-PE') === person ? paymentKinds[e.wallet] : '';
+    // «Transferencia BCP», «Cargo BCP», «Pago con Plin» o «Yapeo» ya dicen qué son.
+    return !kind || /^(?:yapeo|plin|pago con plin|cargo bcp|transferencia)(?!\p{L})/iu.test(name) ? name : `${kind} - ${name}`;
+};
 const symbolIcon = glyph => `<span class="material-symbols-outlined">${esc(glyph)}</span>`;
 function expenseConfirmItem(e) {
-    return { icon: window.getWalletIcon(e.wallet, 30), name: (e.description || '').trim() || e.category,
+    return { icon: window.getWalletIcon(e.wallet, 30), name: window.expenseName(e) || e.category,
         sub: `${confirmDate(e.date)} · ${window.getWalletName ? window.getWalletName(e.wallet || 'efectivo') : e.category}`, amount: '-' + money(e.amount) };
 }
 // Las filas del registro se pliegan donde estén a la vista (inicio, historial, Personal Yei).
@@ -752,7 +762,7 @@ function renderYeiMonth(items) {
             row.dataset.rec = e.id;
             icon.setAttribute('aria-hidden', 'true');
             icon.innerHTML = window.getWalletIcon(e.wallet, 22);
-            text.append(el('b', '', e.description?.trim() || e.category), el('small', '', window.getWalletName(e.wallet || 'efectivo')));
+            text.append(el('b', '', window.expenseName(e) || e.category), el('small', '', window.getWalletName(e.wallet || 'efectivo')));
             row.append(icon, text, el('span', 'mrow-amt yei-money', money(e.amount)));
             row.addEventListener('click', () => window.viewRecord('expense', e.id));
             group.append(row);
@@ -1128,7 +1138,7 @@ function renderCatBreakdown(){
             const descTotals = {};
             dailyExpenses.forEach(e => {
                 const key = (e.description || 'Sin descripción').trim().toLowerCase();
-                const label = (e.description || 'Sin descripción').trim();
+                const label = window.expenseName(e) || 'Sin descripción';
                 if(!descTotals[key]) descTotals[key] = { label: label, total: 0, count: 0 };
                 descTotals[key].total += +e.amount;
                 descTotals[key].count++;
@@ -1444,7 +1454,7 @@ function renderDaily(){
         const cycle = getCycles().find(c=>c.id===fv);
         if(cycle) dates=dates.filter(dt=>{const d=d2(dt);return d>=cycle.start&&d<=cycle.end;});
     }
-    if(searchQuery){const q=searchQuery.toLowerCase();dates=dates.filter(dt=>dayDeps(dt).some(d=>(d.description||'').toLowerCase().includes(q)||d.type.includes(q)||String(d.amount).includes(q))||dayExps(dt).some(e=>(e.description||'').toLowerCase().includes(q)||(e.category||'').toLowerCase().includes(q)||String(e.amount).includes(q)));}
+    if(searchQuery){const q=searchQuery.toLowerCase();dates=dates.filter(dt=>dayDeps(dt).some(d=>(d.description||'').toLowerCase().includes(q)||d.type.includes(q)||String(d.amount).includes(q))||dayExps(dt).some(e=>window.expenseName(e).toLowerCase().includes(q)||(e.category||'').toLowerCase().includes(q)||String(e.amount).includes(q)));}
     container.querySelectorAll('.day-card').forEach(c=>c.remove());
     const skeleton = document.getElementById('skeletonFeed');
     if(skeleton) skeleton.style.display = 'none';
@@ -1477,7 +1487,7 @@ function renderDaily(){
                     <span class="material-symbols-outlined show-on-mobile" style="color:var(--signal-orange); font-size:18px;">visibility</span>
                 </button>`;
                 // Las #etiquetas se separan del texto sin escapar: si no, el «&#39;» de un apóstrofo parecería una.
-                const styledDesc = (exp.description||'—').split(/(#[a-zA-Z0-9_]+)/).map((part,i)=>i%2?`<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">${part}</span>`:esc(part)).join('');
+                const styledDesc = (window.expenseName(exp)||'—').split(/(#[a-zA-Z0-9_]+)/).map((part,i)=>i%2?`<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">${part}</span>`:esc(part)).join('');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
                 return `<div class="row-expense${cls}" data-rec="${esc(exp.id)}" onclick="viewRecord('expense',${escJs(exp.id)})" onmouseenter="window.preloadExpenseReceipts(${escJs(exp.id)})" ontouchstart="window.preloadExpenseReceipts(${escJs(exp.id)})" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${esc(exp.category)}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
             };
@@ -1539,7 +1549,7 @@ function renderRecent(){
         const icon=el('span','mrow-ic'+(dep?' is-in':''));icon.setAttribute('aria-hidden','true');
         icon.innerHTML=dep?'<span class="material-symbols-outlined">arrow_downward</span>':window.getWalletIcon(r.wallet,22);
         const text=el('span','mrow-tx');
-        text.append(el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',`${when} · ${dep?'Depósito':r.category}`));
+        text.append(el('b','',(dep?(r.description||'').trim():window.expenseName(r))||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',`${when} · ${dep?'Depósito':r.category}`));
         row.append(icon,text,el('span','mrow-amt'+(dep?' is-in':''),(dep?'+':'-')+money(r.amount)));
         return row;
     }));
@@ -1693,7 +1703,7 @@ window.editLoan=requireAuth(function(id){
 // Hoja de detalle del celular (.vd). En pantallas anchas se ve la de dos paneles (.vr-*).
 function paintDetailSheet(type, rec) {
     const $ = id => document.getElementById(id), dep = type === 'deposit';
-    const wallet = rec.wallet || 'efectivo', name = (rec.description || '').trim();
+    const wallet = rec.wallet || 'efectivo', name = dep ? (rec.description || '').trim() : window.expenseName(rec);
     const kind = dep ? `Depósito ${rec.type || ''}`.trim() : rec.category;
     $('vdTitle').textContent = dep ? 'Detalle del ingreso' : 'Detalle del gasto';
     $('vdLogo').className = 'vd-logo' + (dep ? ' is-in' : wallet === 'efectivo' ? ' is-cash' : '');
@@ -1803,7 +1813,7 @@ window.viewRecord = function(type, id) {
     }
 
     document.getElementById('viewRecordDate').textContent = fmtDate(rec.date);
-    document.getElementById('viewRecordDesc').textContent = rec.description || 'Sin descripción adicional.';
+    document.getElementById('viewRecordDesc').textContent = (type === 'expense' ? window.expenseName(rec) : rec.description) || 'Sin descripción adicional.';
     
     let walletWrap = document.getElementById('viewRecordWalletWrap');
     let walletDiv = document.getElementById('viewRecordWallet');

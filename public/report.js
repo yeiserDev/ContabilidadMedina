@@ -183,7 +183,7 @@
         const facts = data.totalOut ? [
             ['Gasto por día', money(data.totalOut / data.days), `Promedio de ${count(data.days, 'día', 'días')}`],
             ['Donde más gastaste', top.key, `${money(top.total)}, el ${share(top.total)}`],
-            ['Tu gasto más alto', money(biggest.amount), `${clean(biggest.description) || clean(biggest.category)}, ${shortDate(biggest.date)}`]
+            ['Tu gasto más alto', money(biggest.amount), `${clean(window.expenseName(biggest)) || clean(biggest.category)}, ${shortDate(biggest.date)}`]
         ] : [];
         let y = 88;
         if (facts.length) {
@@ -260,7 +260,7 @@
                 right += 9;
                 data.top.forEach((row, i) => {
                     if (i) rule(split, RIGHT, right - 4.6);
-                    write(fit(row.description || row.category, 45, 10), split, right, { size: 10 });
+                    write(fit(window.expenseName(row) || row.category, 45, 10), split, right, { size: 10 });
                     write(money(row.amount), RIGHT, right, { size: 10, font: 'bold', align: 'right' });
                     write(fit(`${shortDate(row.date)}, ${clean(row.category)}`, 60, 8.5), split, right + 3.9, { size: 8.5, color: GRAY });
                     right += 10.4;
@@ -296,7 +296,7 @@
             const isNew = row.date !== previous, entry = kind === 'in';
             if (previous) rule(isNew ? M : cols.text, RIGHT, y - 4.6);
             if (isNew) write(`${shortDate(row.date)}${severalYears ? ` ${row.date.slice(2, 4)}` : ''}`, cols.date + 3, y, { size: 9.5, font: 'bold' });
-            write(fit(row.description || (entry ? `Depósito ${row.type || ''}` : row.category), cols.category - cols.text - 4, 9.5), cols.text, y);
+            write(fit((entry ? row.description : window.expenseName(row)) || (entry ? `Depósito ${row.type || ''}` : row.category), cols.category - cols.text - 4, 9.5), cols.text, y);
             write(fit(entry ? 'Ingreso' : row.category, cols.wallet - cols.category - 4, 9), cols.category, y, { size: 9, color: GRAY });
             if (!entry) write(fit(window.getWalletName(row.wallet), 24, 9), cols.wallet, y, { size: 9, color: GRAY });
             write(`${entry ? '+' : '-'}${money(row.amount)}`, RIGHT - 3, y, { font: 'bold', color: entry ? GREEN : INK, align: 'right' });

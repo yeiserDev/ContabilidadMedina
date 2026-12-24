@@ -243,8 +243,8 @@
         if (!r.rows.length && r.kind !== 'compare') out.sub = 'No hay movimientos.';
         else if (r.kind === 'count') Object.assign(out, { value: plural(r.count, r.type === 'deposit' ? 'depósito' : 'movimiento'), sub: `${cash(r)} en total` });
         else if (r.kind === 'average') Object.assign(out, { value: f.money(r.each), sub: `en promedio ${{ day: 'al día', week: 'a la semana', month: 'al mes' }[r.unit]} · ${cash(r)} en ${plural(r.days, 'día')}` });
-        else if (r.kind === 'last') Object.assign(out, { title: `Lo último: ${top.description || top.category}`, value: cap(f.day(top.date)), sub: `${cash(split([top]))}${r.count > 1 ? ` · ${plural(r.count, 'movimiento')} en total` : ''}` });
-        else if (r.kind === 'top') Object.assign(out, { title: `Lo más alto en ${head.toLowerCase()}, ${r.period.text}`, value: cash(split([top])), sub: `${top.description || top.category} · ${f.day(top.date)}` });
+        else if (r.kind === 'last') Object.assign(out, { title: `Lo último: ${top.label || top.description || top.category}`, value: cap(f.day(top.date)), sub: `${cash(split([top]))}${r.count > 1 ? ` · ${plural(r.count, 'movimiento')} en total` : ''}` });
+        else if (r.kind === 'top') Object.assign(out, { title: `Lo más alto en ${head.toLowerCase()}, ${r.period.text}`, value: cash(split([top])), sub: `${top.label || top.description || top.category} · ${f.day(top.date)}` });
         else if (g) {
             const name = groupName(r, g, f), share = r.pen ? Math.round(g.pen / r.pen * 100) : 0;
             Object.assign(out, { title: `${r.kind === 'people' ? 'A quien más le pagaste' : r.by === 'month' ? 'El mes en que más gastaste' : r.by === 'day' ? 'El día en que más gastaste' : 'En lo que más gastaste'}, ${r.period.text}`, value: name, sub: cash(g) + (share && r.groups.length > 1 ? `, el ${share} % de ${cash(r)}` : '') });
@@ -297,7 +297,7 @@
         ic.setAttribute('aria-hidden', 'true');
         ic.innerHTML = x.type === 'deposit' ? '<span class="material-symbols-outlined">arrow_downward</span>' : window.getWalletIcon(x.wallet, 22);
         const day = f.day(x.date);
-        tx.append(el('b', '', x.description.trim() || x.category || 'Sin descripción'), el('small', '', [day[0].toUpperCase() + day.slice(1), x.category || (x.type === 'deposit' ? 'Depósito' : '')].filter(Boolean).join(' · ')));
+        tx.append(el('b', '', (x.label || x.description).trim() || x.category || 'Sin descripción'), el('small', '', [day[0].toUpperCase() + day.slice(1), x.category || (x.type === 'deposit' ? 'Depósito' : '')].filter(Boolean).join(' · ')));
         b.append(ic, tx, el('span', 'mrow-amt' + (x.type === 'deposit' ? ' is-in' : ''), (x.type === 'deposit' ? '+' : '-') + (x.currency === 'USD' ? 'US' + money(x.amount).replace('S/', '$') : money(x.amount))));
         if (x.type === 'card') b.disabled = true; else b.onclick = () => window.viewRecord(x.type, x.id);
         return b;

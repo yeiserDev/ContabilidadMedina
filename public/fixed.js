@@ -41,7 +41,7 @@
      *  también está como gasto (Apple Pay con esa tarjeta) no se cuenta dos veces. */
     function ledger(expenses, deposits, cardTxns) {
         const ok = x => x && x.date && +x.amount > 0;
-        const list = (expenses || []).filter(ok).map((x, i) => ({ id: x.id, type: 'expense', order: i, date: x.date, amount: +x.amount, currency: 'PEN', description: x.description || '', category: x.category || '', wallet: x.wallet || 'efectivo' }));
+        const list = (expenses || []).filter(ok).map((x, i) => ({ id: x.id, type: 'expense', order: i, date: x.date, amount: +x.amount, currency: 'PEN', description: x.description || '', label: window.expenseName?.(x), category: x.category || '', wallet: x.wallet || 'efectivo' }));
         const twin = (d, amount) => list.some(e => e.type === 'expense' && Math.abs(e.amount - amount) < .005 && Math.abs(gapDays(e.date, d)) <= 2 && /applepay|scotiabank/.test(e.wallet));
         const card = (cardTxns || []).filter(t => ok(t) && t.kind === 'consumo' && t.status !== 'review' && !(t.currency !== 'USD' && twin(t.date, +t.amount)))
             .map((t, i) => ({ id: t.id, type: 'card', order: i, date: t.date, amount: +t.amount, currency: t.currency === 'USD' ? 'USD' : 'PEN', description: t.merchant || '', category: 'Tarjeta', wallet: 'scotiabank' }));
