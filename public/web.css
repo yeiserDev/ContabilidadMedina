@@ -266,6 +266,66 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
     .web-tabs::after { display: none; }
 }
 
+/* ---- Detalle de un movimiento: ficha a la izquierda, comprobante a la derecha ---- */
+#viewRecordModal .modal--detail { display: grid; grid-template-columns: minmax(0, 1fr) 348px; width: 92%; max-width: 860px; overflow: hidden; border: 0; border-radius: 20px; background: var(--white); }
+#viewRecordModal .dist-detail-back { grid-column: 1 / -1; }
+#viewRecordModal .vd { padding-bottom: 10px; }
+#viewRecordModal .vd-hero { position: static; padding: 22px 26px 58px; border-radius: 0 0 24px 24px; }
+#viewRecordModal .vd-top h2 { font-size: 17px; opacity: .9; }
+#viewRecordModal .vd-who { margin-top: 18px; }
+#viewRecordModal .vd-card { margin-inline: 20px; border-radius: 16px; }
+#viewRecordModal .vd-acts { padding: 16px 16px 13px; }
+#viewRecordModal .vd-acts[hidden] + .vd-data { margin-bottom: 20px; }
+#viewRecordModal .vd-act { cursor: pointer; border-radius: 12px; }
+#viewRecordModal .vd-x { position: absolute; z-index: 3; top: 14px; right: 14px; width: 40px; height: 40px; background: var(--brand-soft); color: var(--brand); cursor: pointer; transition: background .2s, transform .3s var(--web-ease); }
+#viewRecordModal .vd-x:hover { background: #D3E1FF; transform: rotate(90deg); }
+[data-theme="dark"] #viewRecordModal .vd-x { background: #26376F; color: #DCE6FF; }
+#viewRecordModal .vr-grid { display: flex; padding: 0 !important; overflow: hidden; }
+#viewRecordModal .modal--detail .vr-side { flex: 1; min-width: 0; min-height: 404px; padding: 24px 24px 18px; border: 0; }
+#viewRecordModal #viewRecordImgLabel { margin: 0 48px 18px 0 !important; color: var(--web-title) !important; font: 600 16px/1.3 var(--font-title) !important; letter-spacing: 0 !important; text-transform: none !important; }
+#viewRecordModal .vr-photo-hint { justify-content: center; padding-top: 12px; font-size: 12.5px; white-space: nowrap; }
+#viewRecordModal .vr-photo { border-radius: 14px; background: var(--canvas-cream); }
+#viewRecordModal #vdReceipts { display: none; }
+#viewRecordModal .vr-escena { width: 100%; margin: 0; }
+#viewRecordModal .vr-has-scene .vr-side { background: var(--brand-soft); text-align: center; }
+#viewRecordModal .vr-has-scene .vr-side::after { content: 'Este movimiento no tiene comprobante'; margin-top: 18px; font-size: 14px; color: var(--slate-gray); }
+#viewRecordModal .vr-has-scene .vd-x { background: var(--white); }
+[data-theme="dark"] #viewRecordModal .vr-has-scene .vr-side { background: #1B294E; }
+#viewRecordModal .vr-precio { display: none; }
+/* Constancia de Yape sin sesión */
+.vr-locked { display: grid; flex: 1; align-content: center; justify-items: center; gap: 6px; padding: 20px; border-radius: 14px; background: var(--brand-soft); text-align: center; }
+.vr-locked .material-symbols-outlined { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 8px; border-radius: 50%; background: var(--white); color: var(--action); font-size: 28px; }
+.vr-locked b { font: 600 17px var(--font-title); color: var(--web-title); }
+.vr-locked p { margin: 0 0 14px; max-width: 24ch; font-size: 14px; line-height: 1.45; color: var(--slate-gray); }
+.vr-locked button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: var(--action); color: #fff; font: 600 14.5px var(--font-family); cursor: pointer; transition: background .2s, transform .16s; }
+.vr-locked button:hover { background: #0B4BD0; }
+.vr-locked button:active { transform: scale(.96); }
+.vr-is-locked .vr-photo-hint { display: none; }
+.vr-is-locked .vr-photos { flex: 1; padding: 0; }
+/* Junto a la hoja de distribución puede no haber ancho para dos columnas. */
+#viewRecordModal.vd-narrow .modal--detail { grid-template-columns: minmax(0, 1fr); }
+#viewRecordModal.vd-narrow .vr-grid { display: none; }
+#viewRecordModal.vd-narrow #vdReceipts { display: block; }
+#viewRecordModal.vd-narrow .vd-receipt { width: calc(100% - 40px); }
+#viewRecordModal.vd-narrow .vd-x { background: rgba(1, 21, 85, .55); color: #fff; }
+
+/* ---- Menú de los tres puntos ---- */
+.row-menu, [data-theme="dark"] .row-menu { min-width: 196px; padding: 8px; border: 0; border-radius: 14px; background: var(--white); }
+.row-menu button { gap: 12px; padding: 7px 10px 7px 7px; border-radius: 10px; font-size: 14.5px; font-weight: 500; }
+.row-menu button .material-symbols-outlined { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 18px; }
+[data-theme="dark"] .row-menu button .material-symbols-outlined { color: #A9C3FF; }
+.row-menu button:hover { background: rgba(22, 95, 250, .06); }
+.row-menu button.is-del { color: #C22F28; }
+.row-menu button.is-del .material-symbols-outlined { background: #FDEBEA; color: #C22F28; }
+[data-theme="dark"] .row-menu button.is-del { color: #FF9E96; }
+[data-theme="dark"] .row-menu button.is-del .material-symbols-outlined { background: #47232F; color: #FF9E96; }
+
+/* ---- Ventanas ---- */
+/* Con el mouse no se desliza: todos los medios de pago quedan a la vista. */
+#expensePays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+#expensePays .exp-chip { min-width: 0; padding-inline: 4px; font-size: 11.5px; line-height: 1.15; white-space: normal; }
+.modal-bg { background: rgba(0, 18, 66, .42); }
+
 @media (max-width: 1080px) {
     .layout { grid-template-columns: 256px minmax(0, 1fr); column-gap: 28px; padding-inline: 24px; }
     .web-nav button { padding: 0 9px; }
@@ -298,6 +358,41 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
     @keyframes webFloat { 50% { translate: 0 -8px; } }
     @keyframes webWin { 50% { opacity: .35; } }
     @keyframes webGrow { from { transform: scaleY(.2); } }
+    .modal-bg:not(.active) .modal { transform: translate(var(--from-x, 0), var(--from-y, 16px)) scale(.9); }
+    .modal-bg.active .modal { transition: transform .46s cubic-bezier(.22, 1.18, .36, 1); }
+    #viewRecordModal.active .modal--detail .vr-side > * { animation: webRise .5s .16s var(--web-ease) backwards; }
+    .vr-locked .material-symbols-outlined { animation: webPop .5s .34s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+
+    /* Cada acción mueve su propio icono. */
+    @keyframes webPencil { 25% { transform: rotate(-16deg) translate(-1px, 1px); } 60% { transform: rotate(10deg) translate(2px, 0); } }
+    @keyframes webShake { 20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-6deg); } }
+    @keyframes webTurn { to { transform: rotate(360deg); } }
+    @keyframes webPeek { 50% { transform: scale(1.16); } }
+    .vd-act .material-symbols-outlined { transition: transform .18s ease, box-shadow .25s; }
+    .vd-act:hover .material-symbols-outlined { box-shadow: 0 8px 18px -8px rgba(0, 42, 141, .55); }
+    :is(.vd-act--main:hover .material-symbols-outlined, .row-menu [data-a="editar"]:hover .material-symbols-outlined) { animation: webPencil .55s ease; }
+    :is(.vd-act--del:hover .material-symbols-outlined, .row-menu .is-del:hover .material-symbols-outlined) { animation: webShake .5s ease; }
+    #vdRepeat:hover .material-symbols-outlined { animation: webTurn .6s var(--web-ease); }
+    .row-menu [data-a="ver"]:hover .material-symbols-outlined { animation: webPeek .4s ease; }
+    .row-menu { transform-origin: 90% 0; animation: webMenu .24s var(--web-ease); }
+    .row-menu button { animation: webItem .3s var(--web-ease) backwards; }
+    .row-menu button:nth-child(2) { animation-delay: .04s; }
+    .row-menu button:nth-child(3) { animation-delay: .08s; }
+    @keyframes webItem { from { opacity: 0; transform: translateX(10px); } }
+
+    /* El movimiento nuevo entra y se ilumina; el editado solo se ilumina. */
+    @keyframes webAdded { from { opacity: 0; transform: translateX(-26px); } 22% { opacity: 1; transform: none; } }
+    @keyframes webGlow { 0%, 45% { background: rgba(22, 95, 250, .16); box-shadow: inset 4px 0 0 var(--web-orange); } to { background: rgba(22, 95, 250, 0); box-shadow: inset 4px 0 0 transparent; } }
+    #dailyView .web-added { animation: webAdded 2.4s var(--web-ease), webGlow 2.4s ease-out; }
+    #dailyView .web-edited { animation: webGlow 2.4s ease-out; }
+
+    /* Cambiar entre Mi cuenta y Tarjeta, avisos y botones de las ventanas. */
+    .card-mode .card-view, body:not(.card-mode) :is(#dailyView, #webMoves) { animation: webRise .42s var(--web-ease); }
+    @keyframes webToast { from { opacity: 0; transform: translateX(60px) scale(.94); } }
+    .toast { animation: webToast .42s cubic-bezier(.22, 1.18, .36, 1); }
+    .toast .material-symbols-outlined { animation: webPop .45s .16s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+    :is(.mb, .mb--green, .mb--blue) { transition: transform .16s ease, background .2s, box-shadow .2s; }
+    .mb:not(:disabled):active { transform: scale(.97); }
     @keyframes webMenu { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
     /* Empieza al irse la pantalla de carga (html.sp). */
     html:not(.sp) .web-hi > * { animation: webRise .6s var(--web-ease) backwards; }

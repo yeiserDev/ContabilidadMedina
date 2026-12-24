@@ -23,7 +23,7 @@
         if (hint) {
             const anyTall = !!photos.querySelector('.vr-photo.is-tall');
             hint.innerHTML = anyTall
-                ? '<span class="material-symbols-outlined" style="font-size: 14px; vertical-align: -2px;">swipe_down</span> Pasa el cursor para recorrerlo · clic para ampliar'
+                ? '<span class="material-symbols-outlined" style="font-size: 14px; vertical-align: -2px;">swipe_down</span> Recórrelo con el cursor · clic para ampliar'
                 : defaultHint();
         }
     }

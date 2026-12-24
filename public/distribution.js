@@ -146,6 +146,7 @@
     }
     function setDockLayout(width) {
         dockWidthNow = width;
+        detail.classList.toggle('vd-narrow', width < 640);
         overlay.style.setProperty('--dist-sheet-shift', `${-(width + GAP) / 2}px`);
         detail.style.setProperty('--dist-dock-shift', `${(sheet.offsetWidth + GAP) / 2}px`);
         detail.style.setProperty('--dist-dock-width', `${width}px`);
@@ -244,7 +245,7 @@
         markCurrent();
         const finish = () => {
             if (token !== dockToken) return;
-            detail.classList.remove('dist-docked', 'dist-docked-leaving');
+            detail.classList.remove('dist-docked', 'dist-docked-leaving', 'vd-narrow');
             overlay.classList.remove('is-docked');
             // Keep the panel clipped while the hidden backdrop finishes fading.
             setTimeout(() => { if (token === dockToken) clearDockEffects(); }, 400);

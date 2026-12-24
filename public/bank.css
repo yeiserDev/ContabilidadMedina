@@ -320,77 +320,79 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 .cc-bank { display: inline-flex; align-items: center; }
 .cc-bank .wallet-logo { margin-right: 9px !important; outline-color: rgba(255, 255, 255, .5); }
 
+/* ---- Detalle de un movimiento (en la computadora, web.css pone el comprobante al costado) ---- */
+#viewRecordModal :is(.vr-hd, .vr-main) { display: none; }
+.vd { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(18px + env(safe-area-inset-bottom)); background: var(--canvas-cream); color: var(--ink-black); }
+.vd-hero { position: relative; padding: 20px 16px 54px 20px; border-radius: 0 0 28px 28px; background: var(--mesh-bar); color: #fff; }
+.vd-top { display: flex; align-items: center; justify-content: space-between; }
+.vd-top h2 { margin: 0; font: 500 20px/1.2 var(--font-title); color: #fff; }
+.vd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(1, 21, 85, .55); color: #fff; }
+.vd-x:active { background: rgba(1, 21, 85, .85); }
+.vd-x .material-symbols-outlined { font-size: 22px; }
+.vd-who { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.vd-who > div { min-width: 0; }
+.vd-who small { display: block; font-size: 13.5px; color: rgba(255, 255, 255, .88); }
+.vd-who strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 500 18px/1.25 var(--font-title); overflow-wrap: anywhere; }
+.vd-logo { display: grid; flex: none; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28); }
+.vd-logo .wallet-icon { grid-area: auto; margin: 0 !important; }
+.vd-logo .wallet-logo { width: 100%; height: 100%; border-radius: 0; outline: 0; }
+.vd-logo.is-cash { background: #fff; }
+.vd-logo.is-cash .wallet-icon { width: 38px; height: 21px; }
+.vd-logo.is-in { background: #DDF3E5; color: #15803D; }
+.vd-amt { margin-top: 10px; font: 500 46px/1.15 var(--font-title); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vd-amt.is-long { font-size: 34px; }
+.vd-amt b { font-weight: inherit; }
+.vd-amt small { font-size: .62em; font-weight: 400; white-space: pre; }
+
+.vd-card { margin: 0 14px 12px; border: 0; border-radius: 20px; background: var(--white); box-shadow: var(--shadow-flat); }
+[data-theme="dark"] .vd { background: #101A36; }
+[data-theme="dark"] .vd-card { background: #1B294E; box-shadow: none; }
+.vd-hero + .vd-acts { position: relative; margin-top: -34px; }
+.vd-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 14px 6px 11px; }
+.vd-acts[hidden] { display: none; }
+.vd-acts[hidden] + .vd-data { position: relative; margin-top: -34px; }
+.vd-act { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--ink-black); font: 400 14.5px/1.2 var(--font-title); }
+.vd-act[hidden] { display: none; }
+.vd-act .material-symbols-outlined { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 23px; transition: transform .18s ease; }
+.vd-act--main .material-symbols-outlined { background: var(--action); color: #fff; }
+.vd-act--del .material-symbols-outlined { background: #FDEBEA; color: #C22F28; }
+[data-theme="dark"] .vd-act--del .material-symbols-outlined { background: #47232F; color: #FF9E96; }
+.vd-act:active .material-symbols-outlined { transform: scale(.92); }
+.vd button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.vd-data { padding: 3px 18px; }
+.vd-data > div { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; }
+.vd-data > div + div { border-top: 1px solid var(--line); }
+.vd-data dt { font-size: 15px; color: var(--slate-gray); }
+.vd-data dd { min-width: 0; margin: 0; font-size: 15px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.vd-data i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; }
+.vd-data i[hidden] { display: none; }
+
+.vd-receipt { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: calc(100% - 28px); padding: 11px 14px 11px 12px; color: var(--ink-black); font-family: var(--font-family); text-align: left; }
+button.vd-receipt:active { background: var(--brand-soft); }
+.vd-thumb { display: block; width: 48px; height: 60px; overflow: hidden; border-radius: 10px; background: var(--brand-soft); }
+.vd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; opacity: 0; transition: opacity .3s ease; }
+.vd-thumb.is-ready img { opacity: 1; }
+.vd-receipt-tx > * { display: block; }
+.vd-receipt-tx b { font-size: 16px; font-weight: 500; }
+.vd-receipt-tx small { font-size: 13.5px; color: var(--slate-gray); }
+.vd-go { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.vd-go .material-symbols-outlined { font-size: 19px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    #viewRecordModal.active :is(.vd-who, .vd-amt, .vd-acts, .vd-data, .vd-receipt) { animation: vrEntra .42s var(--ease-out) backwards; }
+    #viewRecordModal.active .vd-amt { animation-delay: .05s; }
+    #viewRecordModal.active .vd-acts { animation-delay: .1s; }
+    #viewRecordModal.active .vd-data { animation-delay: .15s; }
+    #viewRecordModal.active .vd-receipt { animation-delay: .2s; }
+}
+
 @media (max-width: 768px) {
-    /* ---- Detalle de un movimiento ---- */
+    #viewRecordModal .vr-grid { display: none; }
     #viewRecordModal .modal { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 26px 26px 0 0; background: var(--night); }
-    #viewRecordModal :is(.vr-hd, .vr-grid) { display: none; }
-    .vd { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(18px + env(safe-area-inset-bottom)); background: var(--canvas-cream); color: var(--ink-black); }
-    .vd-hero { position: relative; padding: 20px 16px 54px 20px; border-radius: 0 0 28px 28px; background: var(--mesh-bar); color: #fff; }
     .vd-hero::before { content: ''; position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(255, 255, 255, .42); }
     .dist-detail-back { margin: 8px 16px -10px; color: #fff; }
     .dist-detail-back:not([hidden]) ~ .vd .vd-hero::before { display: none; }
-    .vd-top { display: flex; align-items: center; justify-content: space-between; }
-    .vd-top h2 { margin: 0; font: 500 20px/1.2 var(--font-title); color: #fff; }
-    .vd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(1, 21, 85, .55); color: #fff; }
-    .vd-x:active { background: rgba(1, 21, 85, .85); }
-    .vd-x .material-symbols-outlined { font-size: 22px; }
-    .vd-who { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-    .vd-who > div { min-width: 0; }
-    .vd-who small { display: block; font-size: 13.5px; color: rgba(255, 255, 255, .88); }
-    .vd-who strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 500 18px/1.25 var(--font-title); overflow-wrap: anywhere; }
-    .vd-logo { display: grid; flex: none; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28); }
-    .vd-logo .wallet-icon { grid-area: auto; margin: 0 !important; }
-    .vd-logo .wallet-logo { width: 100%; height: 100%; border-radius: 0; outline: 0; }
-    .vd-logo.is-cash { background: #fff; }
-    .vd-logo.is-cash .wallet-icon { width: 38px; height: 21px; }
-    .vd-logo.is-in { background: #DDF3E5; color: #15803D; }
-    .vd-amt { margin-top: 10px; font: 500 46px/1.15 var(--font-title); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .vd-amt.is-long { font-size: 34px; }
-    .vd-amt b { font-weight: inherit; }
-    .vd-amt small { font-size: .62em; font-weight: 400; white-space: pre; }
-
-    .vd-card { margin: 0 14px 12px; border: 0; border-radius: 20px; background: var(--white); box-shadow: var(--shadow-flat); }
-    [data-theme="dark"] .vd { background: #101A36; }
-    [data-theme="dark"] .vd-card { background: #1B294E; box-shadow: none; }
-    .vd-hero + .vd-acts { position: relative; margin-top: -34px; }
-    .vd-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 14px 6px 11px; }
-    .vd-acts[hidden] { display: none; }
-    .vd-acts[hidden] + .vd-data { position: relative; margin-top: -34px; }
-    .vd-act { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--ink-black); font: 400 14.5px/1.2 var(--font-title); }
-    .vd-act[hidden] { display: none; }
-    .vd-act .material-symbols-outlined { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 23px; transition: transform .18s ease; }
-    .vd-act--main .material-symbols-outlined { background: var(--action); color: #fff; }
-    .vd-act--del .material-symbols-outlined { background: #FDEBEA; color: #C22F28; }
-    [data-theme="dark"] .vd-act--del .material-symbols-outlined { background: #47232F; color: #FF9E96; }
-    .vd-act:active .material-symbols-outlined { transform: scale(.92); }
-    .vd button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-
-    .vd-data { padding: 3px 18px; }
-    .vd-data > div { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 0; }
-    .vd-data > div + div { border-top: 1px solid var(--line); }
-    .vd-data dt { font-size: 15px; color: var(--slate-gray); }
-    .vd-data dd { min-width: 0; margin: 0; font-size: 15px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-    .vd-data i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; }
-    .vd-data i[hidden] { display: none; }
-
-    .vd-receipt { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: calc(100% - 28px); padding: 11px 14px 11px 12px; color: var(--ink-black); font-family: var(--font-family); text-align: left; }
-    button.vd-receipt:active { background: var(--brand-soft); }
-    .vd-thumb { display: block; width: 48px; height: 60px; overflow: hidden; border-radius: 10px; background: var(--brand-soft); }
-    .vd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; opacity: 0; transition: opacity .3s ease; }
-    .vd-thumb.is-ready img { opacity: 1; }
-    .vd-receipt-tx > * { display: block; }
-    .vd-receipt-tx b { font-size: 16px; font-weight: 500; }
-    .vd-receipt-tx small { font-size: 13.5px; color: var(--slate-gray); }
-    .vd-go { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
-    .vd-go .material-symbols-outlined { font-size: 19px; }
-
-    @media (prefers-reduced-motion: no-preference) {
-        #viewRecordModal.active :is(.vd-who, .vd-amt, .vd-acts, .vd-data, .vd-receipt) { animation: vrEntra .42s var(--ease-out) backwards; }
-        #viewRecordModal.active .vd-amt { animation-delay: .05s; }
-        #viewRecordModal.active .vd-acts { animation-delay: .1s; }
-        #viewRecordModal.active .vd-data { animation-delay: .15s; }
-        #viewRecordModal.active .vd-receipt { animation-delay: .2s; }
-    }
 
     /* ---- Todas las ventanas suben desde abajo, como el detalle y el gasto ---- */
     .modal-bg:not(#viewRecordModal, #expenseModal, #depositModal, #loginModal, #lightboxModal) { top: var(--dep-visible-top, 0px); bottom: auto; height: var(--dep-visible-height, 100dvh); align-items: flex-end; transition: opacity .28s ease, visibility .28s; }

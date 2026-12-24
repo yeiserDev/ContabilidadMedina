@@ -141,7 +141,45 @@
         if (!tab) return;
         tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === tab)));
         $('dailyView').dataset.only = tab.dataset.only;
+        if (!calm.matches) $('dailyView').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     });
+
+    /* ---------- Acciones ---------- */
+    // Las ventanas nacen (y se guardan) hacia el lugar donde se hizo clic.
+    document.addEventListener('pointerdown', e => {
+        if (!wide.matches || document.querySelector('.modal-bg.active')) return;
+        root.style.setProperty('--from-x', `${Math.round((e.clientX - innerWidth / 2) * .22)}px`);
+        root.style.setProperty('--from-y', `${Math.round((e.clientY - innerHeight / 2) * .22)}px`);
+    }, true);
+
+    // Lo recién guardado, editado o sincronizado se resalta en la lista. Si se guardó desde una
+    // ventana, espera a que se cierre y baja hasta la fila.
+    const stamp = r => [r.date, r.amount, r.description, r.category, r.wallet, r.type].join('|');
+    let known = null, fresh = new Map();
+    function track() {
+        const now = new Map([...expenses, ...deposits].map(r => [String(r.id), stamp(r)]));
+        const changed = known?.size ? [...now].filter(([id, mark]) => known.get(id) !== mark).map(([id]) => id) : [];
+        const bulk = changed.length > 3;   // una carga o una copia restaurada, no una acción
+        if (!bulk) changed.forEach(id => fresh.set(id, { added: !known.has(id), saved: document.body.classList.contains('modal-open') }));
+        known = now;
+        if (!document.body.classList.contains('modal-open')) reveal();
+    }
+    function reveal() {
+        const items = fresh;
+        fresh = new Map();
+        if (!wide.matches) return;
+        items.forEach(({ added, saved }, id) => {
+            const row = document.querySelector(`#dailyView [data-rec="${CSS.escape(id)}"]`);
+            if (!row?.offsetHeight) return;
+            const box = row.getBoundingClientRect();
+            if (saved && (box.top < 90 || box.bottom > innerHeight - 20)) row.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
+            row.classList.add(added ? 'web-added' : 'web-edited');
+            setTimeout(() => row.classList.remove('web-added', 'web-edited'), 2600);
+        });
+    }
+    mirror($('dailyView'), track);
+    new MutationObserver(() => { if (fresh.size && !document.body.classList.contains('modal-open')) reveal(); })
+        .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     /* ---------- Al bajar ---------- */
     const mini = $('webMini');

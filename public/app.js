@@ -1867,9 +1867,11 @@ window.viewRecord = function(type, id) {
                 setReceiptImage(imgEl, url, true);
             });
             if (!currentUser && imgs.some(isPrivateYapeReceipt)) {
-                const prompt = document.createElement('p');
-                prompt.textContent = 'Inicia sesión para ver la constancia de Yape.';
-                multiWrap.appendChild(prompt);
+                const locked = document.createElement('div');
+                locked.className = 'vr-locked';
+                locked.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">lock_open</span><b>Constancia protegida</b><p>Inicia sesión para ver la constancia de Yape.</p><button type="button">Iniciar sesión</button>';
+                locked.querySelector('button').onclick = () => { closeM('viewRecordModal'); document.getElementById('loginBtn').click(); };
+                multiWrap.appendChild(locked);
             }
             imgWrap.style.display = '';
             const lbl = document.getElementById('viewRecordImgLabel');
@@ -1913,6 +1915,7 @@ window.viewRecord = function(type, id) {
     if (vrModal) {
         vrModal.classList.toggle('vr-has-photos', hasPhotos);
         vrModal.classList.toggle('vr-has-scene', !hasPhotos);
+        vrModal.classList.toggle('vr-is-locked', !currentUser && recImgs.some(isPrivateYapeReceipt));
         vrModal.querySelector('.vr-grid').scrollTop = 0;
     }
 

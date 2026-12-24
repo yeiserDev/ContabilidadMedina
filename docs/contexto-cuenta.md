@@ -172,3 +172,8 @@ El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel e
 - `#currentBalance` vive en "Mis productos"; en el celular `mobile-shell.js` lo mueve a su tarjeta.
 - El resumen anual (`#sidebar`) es una ventana lateral también en la computadora.
 - Las animaciones respetan "reducir movimiento".
+- El detalle de un movimiento usa la misma ficha (`.vd`, `paintDetailSheet`) en todas las pantallas; en la
+  computadora se le suma a la derecha el comprobante (`.vr-side`). Junto a "Distribución por rubro", si no
+  hay ancho, `vd-narrow` deja solo la ficha.
+- `track`/`reveal` (`web.js`) iluminan la fila recién guardada, editada o sincronizada; más de tres cambios a
+  la vez se toman como una carga y no se animan.

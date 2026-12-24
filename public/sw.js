@@ -1,5 +1,5 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v234';
+const CACHE_NAME = 'contamedina-v235';
 
 // All app shell files to pre-cache on install
 const SHELL = [
@@ -13,23 +13,23 @@ const SHELL = [
     './payments.css?v=1',
     './sidebar.css?v=5',
     './card.css?v=14',
-    './bank.css?v=18',
+    './bank.css?v=19',
     './insights.css?v=1',
-    './web.css?v=2',
+    './web.css?v=3',
     './fonts/source-sans-3.woff2',
     './fonts/exo-2.woff2',
     './fonts/iconos.woff2?v=1',
     './firebase-config.js',
     './escenas.js?v=73',
-    './app.js?v=166',
+    './app.js?v=167',
     './yei-activo.webp',
     './yei-preocupado.webp',
     './yei-descanso.webp',
     './payments.js?v=7',
     './apple-pay.js?v=3',
-    './distribution.js?v=6',
+    './distribution.js?v=7',
     './balance-gauge.js?v=6',
-    './record-detail.js?v=2',
+    './record-detail.js?v=3',
     './receipt-scan.js?v=9',
     './ui-controls.js?v=1',
     './mobile-shell.js?v=103',
@@ -37,7 +37,7 @@ const SHELL = [
     './report.js?v=3',
     './fixed.js?v=2',
     './ask.js?v=2',
-    './web.js?v=2',
+    './web.js?v=3',
     './fonts/report-regular.ttf',
     './fonts/report-bold.ttf',
     './fonts/report-title.ttf',
