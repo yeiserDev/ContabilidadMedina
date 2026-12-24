@@ -927,10 +927,13 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     @media (prefers-reduced-motion: no-preference) {
         body.is-mshell:not(.card-mode) :is(.mwallet, .mrecent, .fx-card, #chartsSection, .mdots),
         body.is-mshell.card-mode .card-view { animation: bankIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+        /* La cuenta sube sin aparecer de la nada: si naciera transparente, al irse la
+           pantalla de carga se vería un hueco blanco de la mitad hacia abajo. */
+        body.is-mshell:not(.card-mode) :is(.mwallet, .mrecent, .fx-card, #chartsSection, .mdots) { animation-name: bankRise; }
         body.is-mshell:not(.card-mode) :is(.mrecent, .fx-card) { animation-delay: .09s; }
         body.is-mshell:not(.card-mode) :is(#chartsSection, .mdots) { animation-delay: .13s; }
         /* Espera a que la pantalla de carga se vaya para que la entrada se vea. */
-        body:has(#splash:not(.hide)) :is(.mwallet, .mrecent, #chartsSection, .mdots) { animation-play-state: paused !important; }
+        body:has(#splash:not(.hide)) :is(.mwallet, .mrecent, .fx-card, #chartsSection, .mdots) { animation-play-state: paused !important; }
         :is(.mrow, .mwallet-credit) { transition: background-color .15s ease; }
         .mrow > * { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
         .mrow:active > * { transform: scale(.975); }
@@ -939,5 +942,6 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
         .mshell-actions .hdr-btn:active { transform: scale(.92); }
     }
     @keyframes bankDots { from { opacity: 0; letter-spacing: -.2em; filter: blur(6px); } }
+    @keyframes bankRise { from { transform: translateY(14px); } }
     @keyframes bankIn { from { opacity: 0; transform: translateY(14px); } }
 }

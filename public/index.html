@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="sp">
 
 <head>
     <meta charset="UTF-8">
@@ -28,58 +28,34 @@
     <link rel="apple-touch-startup-image" href="splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
     <link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
     <link rel="icon" type="image/png" href="icon.png?v=2">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
-        rel="stylesheet">
     <link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/exo-2.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=160">
-    <link rel="stylesheet" href="receipt-scan.css?v=6">
-    <link rel="stylesheet" href="distribution.css?v=5">
-    <link rel="stylesheet" href="balance-gauge.css?v=7">
-    <link rel="stylesheet" href="record-detail.css?v=2">
-    <link rel="stylesheet" href="payments.css?v=1">
-    <link rel="stylesheet" href="sidebar.css?v=5">
-    <link rel="stylesheet" href="card.css?v=13">
-    <link rel="stylesheet" href="bank.css?v=16">
-    <link rel="stylesheet" href="insights.css?v=1">
+    <link rel="preload" href="fonts/iconos.woff2?v=1" as="font" type="font/woff2" crossorigin>
     <style>
-        /* ===== SPLASH SCREEN =====
-           Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
-           El primer cuadro (M con la barra baja) es idéntico a la imagen de
-           arranque de iOS. La barra sube, aparece el nombre y entra la app: ~1 s
-           al abrir; al recargar en la misma sesión solo un instante. */
+        /* ===== PANTALLA DE CARGA =====
+           Degradado de la marca, igual en claro y en oscuro. El primer cuadro (M con la
+           barra baja) es idéntico a la imagen de arranque de iOS. La barra sube, aparece
+           el nombre y, cuando la app está pintada debajo, se desvanece.
+           Mientras html tenga la clase .sp no se ve nada más y el fondo es azul: así
+           no asoma la página clara. Estos estilos van aquí, y las hojas de la app detrás
+           de #splash, para que se pinte sin esperar a ninguna descarga. */
+        html.sp, html.sp body { background: #011C4B !important; }
+        html.sp body > :not(#splash) { visibility: hidden !important; }
+        body { margin: 0; }
         #splash {
             position: fixed;
             inset: 0;
             z-index: 99999;
-            background: linear-gradient(#0A1A4A, rgba(10, 26, 74, 0) 22%), linear-gradient(rgba(1, 28, 75, 0) 58%, #011C4B 88%), #011F5F;
-            transition: opacity 0.32s ease;
+            background:
+                radial-gradient(95% 50% at 105% 28%, #022EAB 24%, rgba(2, 46, 171, .84) 42%, rgba(2, 46, 171, .5) 62%, rgba(2, 46, 171, .17) 82%, rgba(2, 46, 171, 0)),
+                radial-gradient(110% 46% at 0 38%, #D2540A, rgba(210, 84, 10, .9) 16%, rgba(210, 84, 10, .68) 34%, rgba(210, 84, 10, .38) 56%, rgba(210, 84, 10, .13) 78%, rgba(210, 84, 10, 0)),
+                linear-gradient(#0A1A4A, rgba(10, 26, 74, 0) 22%), linear-gradient(rgba(1, 28, 75, 0) 58%, #011C4B 88%), #011F5F;
+            /* Al abrir, iOS puede dar una pantalla más corta que la real: la sombra tapa lo que falte. */
+            box-shadow: 0 0 0 100vmax #011C4B;
+            transition: opacity 0.3s ease;
+            will-change: opacity;
             font-family: 'Exo 2', system-ui, -apple-system, sans-serif;
             overflow: hidden;
-            isolation: isolate;
-        }
-        /* Dos luces, naranja y azul, que se mueven despacio; en el primer cuadro están quietas. */
-        #splash::before, #splash::after {
-            content: '';
-            position: absolute;
-            z-index: -1;
-            left: -110%;
-            top: -8%;
-            width: 220%;
-            height: 92%;
-            background: radial-gradient(closest-side, #D2540A, rgba(210, 84, 10, .9) 16%, rgba(210, 84, 10, .68) 34%, rgba(210, 84, 10, .38) 56%, rgba(210, 84, 10, .13) 78%, rgba(210, 84, 10, 0));
-            animation: spDrift 2.4s ease-out both;
-        }
-        #splash::after {
-            left: 10%;
-            top: -22%;
-            width: 190%;
-            height: 100%;
-            background: radial-gradient(closest-side, #022EAB 24%, rgba(2, 46, 171, .84) 42%, rgba(2, 46, 171, .5) 62%, rgba(2, 46, 171, .17) 82%, rgba(2, 46, 171, 0));
-            animation-name: spDrift2;
         }
         #splash .sp-mark {
             position: absolute;
@@ -88,10 +64,22 @@
             width: 112px;
             height: 97.72px;
             margin: -48.86px 0 0 -56px;
-            overflow: visible;
-            transition: transform 0.32s cubic-bezier(0.4, 0, 0.6, 1);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.6, 1), opacity 0.16s ease;
+            will-change: transform;
         }
-        #splash .sp-rise { animation: spRise 0.62s cubic-bezier(0.3, 1.25, 0.5, 1) 0.1s both; }
+        #splash svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        /* La barra es un bloque aparte, no parte del SVG: así la mueve la tarjeta gráfica
+           y no se traba mientras carga la app. */
+        #splash .sp-slot { position: absolute; left: 90.96px; bottom: 0; width: 21.05px; height: 140px; overflow: hidden; border-radius: 0 0 10.52px 10.52px; }
+        #splash .sp-rise {
+            position: absolute;
+            inset: 42.28px 0 auto;
+            height: 116.51px;
+            border-radius: 10.52px;
+            background: linear-gradient(#FF8A3D, #F2590C 97.72px);
+            will-change: transform;
+            animation: spRise 0.62s cubic-bezier(0.3, 1.25, 0.5, 1) 0.1s both;
+        }
         #splash .sp-word {
             position: absolute;
             left: 0;
@@ -107,9 +95,11 @@
         }
         #splash .sp-word b { font-weight: 700; }
         #splash.hide { opacity: 0; pointer-events: none; }
-        #splash.hide .sp-mark { transform: scale(1.18); }
-        #splash.quick *, #splash.quick::before, #splash.quick::after { animation: none; }
-        @keyframes spRise { from { transform: translateY(330px); } to { transform: translateY(0); } }
+        /* El logo se va antes que el azul: no queda flotando sobre las tarjetas. */
+        #splash.hide .sp-mark { transform: scale(1.14); opacity: 0; }
+        #splash.hide .sp-word, #splash.hide .sp-spin { visibility: hidden; }
+        #splash.quick * { animation: none; }
+        @keyframes spRise { from { transform: translateY(62.02px); } to { transform: translateY(0); } }
         @keyframes spWord { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         #splash .sp-spin {
             position: absolute;
@@ -123,11 +113,9 @@
             border-radius: 50%;
             animation: spWord 0.3s ease 0.3s both, spSpin 0.8s linear infinite;
         }
-        @keyframes spDrift { from { transform: none; } to { transform: translate(9%, -7%) scale(1.08); } }
-        @keyframes spDrift2 { from { transform: none; } to { transform: translate(-7%, 8%) scale(1.06); } }
         @keyframes spSpin { to { rotate: 1turn; } }
         @media (prefers-reduced-motion: reduce) {
-            #splash *, #splash::before, #splash::after { animation: none !important; transition: none !important; }
+            #splash * { animation: none !important; transition: none !important; }
             #splash { transition: opacity 0.15s ease !important; }
         }
     </style>
@@ -136,36 +124,57 @@
 <body>
     <!-- SPLASH SCREEN -->
     <div id="splash" role="img" aria-label="Conta Medina">
-        <svg class="sp-mark" viewBox="214 252 596 520" aria-hidden="true">
-            <defs>
-                <linearGradient id="spBar" gradientUnits="userSpaceOnUse" x1="0" y1="252" x2="0" y2="772"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F2590C"/></linearGradient>
-                <mask id="spGap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="668" y="222" width="172" height="600" rx="86"/></mask>
-                <clipPath id="spClip"><path d="M698 100H810V716A56 56 0 0 1 698 716Z"/></clipPath>
-            </defs>
-            <path mask="url(#spGap)" d="M270 716V436L474 612 700 406" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
-            <g clip-path="url(#spClip)"><rect class="sp-rise" x="698" y="252" width="112" height="620" rx="56" fill="url(#spBar)"/></g>
-        </svg>
+        <div class="sp-mark" aria-hidden="true">
+            <svg viewBox="214 252 596 520">
+                <defs><mask id="spGap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><rect x="668" y="222" width="172" height="600" rx="86"/></mask></defs>
+                <path mask="url(#spGap)" d="M270 716V436L474 612 700 406" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="sp-slot"><div class="sp-rise"></div></div>
+        </div>
         <div class="sp-word" aria-hidden="true">Conta <b>Medina</b></div>
         <div class="sp-spin" aria-hidden="true"></div>
     </div>
     <script>(function(){
-        var s = document.getElementById('splash');
-        if (!s) return;
+        var s = document.getElementById('splash'), root = document.documentElement;
+        window.swAtOpen = navigator.serviceWorker && navigator.serviceWorker.controller;
+        // Del tamaño real de la pantalla desde el primer cuadro, para que la M no salte.
+        if (navigator.standalone && innerHeight > innerWidth) s.style.height = Math.max(screen.height, innerHeight) + 'px';
         // La animación completa solo al abrir; al recargar no hace esperar.
-        var again = false;
+        var again = false, start = performance.now(), gone = false;
         try {
             again = sessionStorage.getItem('ct_splash') === '1';
             sessionStorage.setItem('ct_splash', '1');
         } catch(e){}
-        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (again) s.classList.add('quick');
-        setTimeout(function(){
-            s.classList.add('hide');
-            setTimeout(function(){
-                if (s.parentNode) s.parentNode.removeChild(s);
-            }, 340);
-        }, again || reduce ? 120 : 980);
+        var least = again || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
+        // Primero se pinta la app debajo, ya completa, y dos cuadros después se desvanece lo azul.
+        function leave(){
+            if (gone) return;
+            gone = true;
+            root.classList.remove('sp');
+            requestAnimationFrame(function(){ requestAnimationFrame(function(){
+                s.classList.add('hide');
+                setTimeout(function(){ s.remove(); }, 340);
+            }); });
+        }
+        document.addEventListener('DOMContentLoaded', function(){
+            var fonts = document.fonts ? Promise.race([document.fonts.ready, new Promise(function(ok){ setTimeout(ok, 600); })]) : Promise.resolve();
+            fonts.then(function(){ setTimeout(leave, Math.max(0, least - (performance.now() - start))); });
+        });
+        setTimeout(leave, 5000);   // pase lo que pase, la app se muestra
     })();</script>
+
+    <!-- Las hojas de estilo van detrás de la pantalla de carga: no la hacen esperar. -->
+    <link rel="stylesheet" href="styles.css?v=161">
+    <link rel="stylesheet" href="receipt-scan.css?v=6">
+    <link rel="stylesheet" href="distribution.css?v=5">
+    <link rel="stylesheet" href="balance-gauge.css?v=7">
+    <link rel="stylesheet" href="record-detail.css?v=2">
+    <link rel="stylesheet" href="payments.css?v=1">
+    <link rel="stylesheet" href="sidebar.css?v=5">
+    <link rel="stylesheet" href="card.css?v=13">
+    <link rel="stylesheet" href="bank.css?v=17">
+    <link rel="stylesheet" href="insights.css?v=1">
 
     <!-- Color de la barra de estado en móvil (bank.css, .mcap) -->
     <div class="mcap" aria-hidden="true"></div>
@@ -1384,6 +1393,21 @@
     <script src="ask.js?v=1"></script>
     <script>
         if ('serviceWorker' in navigator) {
+            // Cuando se instala una versión nueva, recargar una vez para mostrarla (solo si ya
+            // había una anterior al abrir). Se mira desde ya: puede instalarse antes de 'load'.
+            const before = window.swAtOpen;
+            let reloaded = false;
+            const newVersion = () => {
+                if (reloaded || !before || navigator.serviceWorker.controller === before) return;
+                reloaded = true;
+                // Con una ventana abierta se espera: no se pierde lo que se está escribiendo.
+                (function reload() {
+                    if (document.querySelector('.modal-bg.active')) setTimeout(reload, 1000);
+                    else location.reload();
+                })();
+            };
+            navigator.serviceWorker.addEventListener('controllerchange', newVersion);
+            newVersion();
             window.addEventListener('load', () => {
                 // En desarrollo, una copia offline puede ocultar que el servidor
                 // está apagado y mezclar HTML antiguo con archivos nuevos.
@@ -1398,22 +1422,9 @@
                         .catch(err => console.warn('No se pudo desactivar el SW local:', err));
                     return;
                 }
-                // Cuando se instala una versión nueva, recargar una vez para mostrarla
-                // (solo si ya había una versión anterior controlando la página).
-                if (navigator.serviceWorker.controller) {
-                    let reloaded = false;
-                    navigator.serviceWorker.addEventListener('controllerchange', () => {
-                        if (reloaded) return;
-                        reloaded = true;
-                        // Con una ventana abierta se espera: no se pierde lo que se está escribiendo.
-                        (function reload() {
-                            if (document.querySelector('.modal-bg.active')) setTimeout(reload, 1000);
-                            else location.reload();
-                        })();
-                    });
-                }
                 navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-                    .then(() => console.log('✅ Service Worker registrado'))
+                    // La página sale de la copia guardada: hay que preguntar si hay versión nueva.
+                    .then(reg => reg.update())
                     .catch((err) => console.warn('SW no disponible:', err));
             });
         }

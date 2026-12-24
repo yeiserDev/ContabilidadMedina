@@ -1,3 +1,7 @@
+/* Iconos: solo los que usa la app (scripts/build-icons.cjs los reúne). */
+@font-face { font-family: 'Material Symbols Outlined'; font-style: normal; font-weight: 300 600; font-display: block; src: url(fonts/iconos.woff2?v=1) format('woff2'); }
+.material-symbols-outlined { display: inline-block; font-family: 'Material Symbols Outlined'; font-size: 24px; font-style: normal; font-weight: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+
 /* DESIGN SYSTEM: Mastercard-Inspired */
 
 :root {

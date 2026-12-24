@@ -8,7 +8,7 @@ const sharp = require('sharp');
 
 const dir = path.join(__dirname, '../public');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-const first = html.slice(0, html.indexOf('<!-- HEADER -->')).replace(/<link[^>]*>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+const first = html.slice(0, html.indexOf('<!-- Color de la barra de estado')).replace(/<link[^>]*>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
 
 (async () => {
     const browser = await chromium.launch();

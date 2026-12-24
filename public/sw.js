@@ -1,11 +1,11 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v229';
+const CACHE_NAME = 'contamedina-v230';
 
 // All app shell files to pre-cache on install
 const SHELL = [
     './',
     './index.html',
-    './styles.css?v=160',
+    './styles.css?v=161',
     './receipt-scan.css?v=6',
     './distribution.css?v=5',
     './balance-gauge.css?v=7',
@@ -13,10 +13,11 @@ const SHELL = [
     './payments.css?v=1',
     './sidebar.css?v=5',
     './card.css?v=13',
-    './bank.css?v=16',
+    './bank.css?v=17',
     './insights.css?v=1',
     './fonts/source-sans-3.woff2',
     './fonts/exo-2.woff2',
+    './fonts/iconos.woff2?v=1',
     './firebase-config.js',
     './escenas.js?v=73',
     './app.js?v=164',
@@ -59,8 +60,6 @@ const SHELL = [
 
 // External CDN resources to cache on first use
 const CDN_HOSTS = [
-    'fonts.googleapis.com',
-    'fonts.gstatic.com',
     'cdn.jsdelivr.net',
     'cdnjs.cloudflare.com',
     'www.gstatic.com',
@@ -110,7 +109,7 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    // 2. CDN Resources (Chart.js, fonts, jsPDF) — Stale-While-Revalidate
+    // 2. CDN Resources (Chart.js, jsPDF) — Stale-While-Revalidate
     const isCDN = CDN_HOSTS.some(h => url.hostname.includes(h));
     if (isCDN) {
         e.respondWith(
@@ -160,23 +159,23 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    // 2.8 Páginas (index.html) — Network-First: con internet siempre llega la
-    // versión publicada; sin internet (o si la red tarda más de 4 s) se usa la
-    // copia guardada. Los JS/CSS llevan ?v= y pueden seguir en Cache-First.
+    // 2.8 Página de inicio — la copia guardada abre al instante y se renueva por detrás.
+    // Una versión publicada cambia CACHE_NAME: este archivo se reinstala y la app recarga sola.
     if (request.mode === 'navigate') {
-        e.respondWith(
-            caches.open(CACHE_NAME).then(async (cache) => {
-                try {
-                    const res = await fetch(request, { signal: AbortSignal.timeout(4000) });
-                    // Solo la página de inicio: una descarga abierta en la app no debe ocupar su lugar.
-                    if (res && res.ok && (url.pathname === '/' || url.pathname === '/index.html')) cache.put('./index.html', res.clone());
-                    return res;
-                } catch (err) {
-                    return (await cache.match(request)) || (await cache.match('./index.html'))
-                        || new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
-                }
-            })
-        );
+        const home = url.origin === self.location.origin && (url.pathname === '/' || url.pathname === '/index.html');
+        const fresh = caches.open(CACHE_NAME).then(async cache => {
+            const res = await fetch(request);
+            if (home && res.ok && !res.redirected) await cache.put('./index.html', res.clone());
+            return res;
+        });
+        if (home) e.waitUntil(fresh.catch(() => {}));
+        e.respondWith((async () => {
+            const saved = await caches.match('./index.html', { cacheName: CACHE_NAME });
+            if (home && saved) return saved;
+            try { return await fresh; } catch (err) {
+                return saved || new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+            }
+        })());
         return;
     }
 

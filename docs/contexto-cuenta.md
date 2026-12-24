@@ -74,7 +74,11 @@ Letra: Source Sans 3 para el texto y Exo 2 para títulos e importes, alojadas en
 
 ## Icono y pantalla de carga
 
-El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) usa el mismo degradado en claro y en oscuro: la barra sube, aparecen el nombre y un indicador de carga, y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.
+El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) usa el mismo degradado en claro y en oscuro: la barra sube, aparecen el nombre y un indicador de carga, y entra la app en cerca de un segundo al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido no espera.
+
+El usuario vio una parte blanca de la mitad hacia abajo al abrir (24 de diciembre de 2026). Para que no vuelva: html lleva la clase `sp` (fondo azul y todo lo demás oculto) hasta que la app está lista y pintada debajo; las hojas de estilo van detrás de #splash para no retrasarlo; las tarjetas de la cuenta entran subiendo (bankRise), nunca desde transparentes. sw.js abre la página desde la copia guardada y la renueva por detrás: por eso hay que cambiar CACHE_NAME en cada publicación, que es lo que hace que la app se recargue con la versión nueva.
+
+Los iconos salen de public/fonts/iconos.woff2, que solo trae los que usa la app (36 KB en vez de 4 MB). Al usar uno nuevo ejecuta `node scripts/build-icons.cjs` y sube el ?v= de la fuente; tests/icons.test.cjs avisa si falta.
 
 Las imágenes de public/splash/ son el arranque de iOS y deben coincidir con el primer cuadro del splash: tras cambiarlo, ejecuta scripts/build-splash.cjs, que lo fotografía. iOS toma el icono y esas imágenes al agregar la app a inicio: para verlas hay que quitarla y volver a agregarla.
 
