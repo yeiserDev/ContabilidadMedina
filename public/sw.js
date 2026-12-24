@@ -1,5 +1,5 @@
 // v83 — Nuevo logo corporativo integrado: transporte & contabilidad
-const CACHE_NAME = 'contamedina-v218';
+const CACHE_NAME = 'contamedina-v219';
 
 // All app shell files to pre-cache on install
 const SHELL = [
@@ -13,7 +13,7 @@ const SHELL = [
     './payments.css?v=1',
     './sidebar.css?v=5',
     './card.css?v=12',
-    './bank.css?v=5',
+    './bank.css?v=6',
     './fonts/source-sans-3.woff2',
     './fonts/exo-2.woff2',
     './firebase-config.js',

@@ -597,24 +597,31 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     /* Iconos de trazo fino, como en la referencia. */
     :is(.mshell, .mrecent) .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
 
-    /* ---- Barra inferior: cápsula de cristal que flota sobre el contenido ----
-       El cristal va en .bnav-actions; .bnav-lens (mobile-shell.js) es la gota que
-       aparece bajo el dedo y viaja con él de un botón a otro. */
+    /* ---- Barra inferior: cápsula de cristal líquido que flota sobre el contenido ----
+       .bnav-glass es el material: el centro difumina y el canto deja pasar el fondo casi
+       nítido y más vivo, como un vidrio grueso (Safari no permite refractar de verdad).
+       .bnav-lens (mobile-shell.js) es la gota que viaja bajo el dedo de un botón a otro. */
     #bottomNav {
-        --glass: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .82));
-        --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .8), inset 0 1.5px 1px -.5px #fff, inset 0 -1.5px 1px -.5px rgba(255, 255, 255, .75), inset 0 0 16px rgba(255, 255, 255, .4);
-        --glass-drop: 0 0 0 .5px rgba(13, 32, 82, .13), 0 2px 6px rgba(13, 32, 82, .08), 0 14px 30px -8px rgba(13, 32, 82, .34);
-        --lens: rgba(13, 32, 82, .075);
+        --glass: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(238, 243, 252, .16) 50%, rgba(255, 255, 255, .26));
+        --glass-vivid: saturate(180%) brightness(.985);
+        --glass-rim: conic-gradient(from 300deg, #fff, #fff 14%, rgba(120, 140, 180, .34) 30%, rgba(255, 255, 255, .7) 44%, #fff 56%, #fff 66%, rgba(120, 140, 180, .34) 82%, #fff);
+        --glass-depth: inset 0 2px 5px -1px rgba(255, 255, 255, .9), inset 0 -8px 12px -9px rgba(13, 32, 82, .3), inset 0 0 9px rgba(13, 32, 82, .07);
+        --glass-drop: 0 0 0 .5px rgba(13, 32, 82, .16), 0 3px 8px rgba(13, 32, 82, .1), 0 16px 32px -8px rgba(13, 32, 82, .34);
+        --pill: rgba(20, 60, 150, .085);
+        --pill-edge: inset 0 0 0 .5px rgba(255, 255, 255, .6), inset 0 1.5px 2px -.5px rgba(13, 32, 82, .1), inset 0 -1.5px 1px -.5px rgba(255, 255, 255, .95);
         width: calc(100% - 20px);
         max-width: 460px;
         gap: 0;
         bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px));
     }
     [data-theme="dark"] #bottomNav {
-        --glass: linear-gradient(180deg, rgba(44, 66, 118, .86), rgba(22, 36, 74, .84));
-        --glass-edge: inset 0 0 0 .5px rgba(200, 220, 255, .2), inset 0 1.5px 1px -.5px rgba(214, 229, 255, .5), inset 0 -1.5px 1px -.5px rgba(214, 229, 255, .2);
-        --glass-drop: 0 0 0 .5px rgba(0, 0, 0, .4), 0 14px 32px -8px rgba(0, 0, 0, .7);
-        --lens: rgba(190, 212, 245, .16);
+        --glass: linear-gradient(180deg, rgba(70, 98, 164, .42), rgba(20, 34, 76, .4) 55%, rgba(44, 66, 122, .44));
+        --glass-vivid: saturate(170%) brightness(.92);
+        --glass-rim: conic-gradient(from 300deg, rgba(222, 233, 255, .8), rgba(200, 218, 255, .55) 14%, rgba(200, 218, 255, .1) 30%, rgba(200, 218, 255, .2) 44%, rgba(222, 233, 255, .6) 56%, rgba(200, 218, 255, .35) 66%, rgba(200, 218, 255, .1) 82%, rgba(222, 233, 255, .8));
+        --glass-depth: inset 0 1px 6px rgba(200, 218, 255, .2), inset 0 -7px 12px -8px rgba(0, 0, 0, .5);
+        --glass-drop: 0 0 0 .5px rgba(0, 0, 0, .4), 0 16px 34px -8px rgba(0, 0, 0, .7);
+        --pill: rgba(190, 212, 255, .17);
+        --pill-edge: inset 0 0 0 .5px rgba(214, 229, 255, .28), inset 0 1px 1px rgba(214, 229, 255, .4);
     }
     #bottomNav .bnav-actions, [data-theme="dark"] #bottomNav .bnav-actions {
         position: relative;
@@ -624,14 +631,23 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
         padding: 5px;
         border: 0;
         border-radius: 999px;
-        background: var(--glass);
-        backdrop-filter: blur(18px) saturate(180%);
-        -webkit-backdrop-filter: blur(18px) saturate(180%);
-        box-shadow: var(--glass-edge), var(--glass-drop);
+        background: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
         touch-action: none;
         transition: transform .32s cubic-bezier(.3, 1.5, .5, 1);
     }
-    #bottomNav .bnav-actions.is-held { transform: scale(1.025); }
+    #bottomNav .bnav-actions.is-held { transform: scale(1.03, 1.05); }
+
+    .bnav-glass { position: absolute; z-index: -1; inset: 0; border-radius: 999px; background: var(--glass); box-shadow: var(--glass-depth), var(--glass-drop); pointer-events: none; }
+    .bnav-glass, .bnav-glass::before, .bnav-glass::after { border-radius: 999px; }
+    /* Canto: apenas difumina. */
+    .bnav-glass::before { content: ''; position: absolute; z-index: -2; inset: 0; -webkit-backdrop-filter: blur(1.5px) var(--glass-vivid); backdrop-filter: blur(1.5px) var(--glass-vivid); }
+    /* Filo de luz: más intenso arriba a la izquierda y abajo a la derecha. */
+    .bnav-glass::after { content: ''; position: absolute; inset: 0; padding: 1.25px; background: var(--glass-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+    /* Centro: el que da legibilidad. Se retira antes de llegar al canto. */
+    #bottomNav .bnav-actions::before { content: ''; position: absolute; z-index: -2; inset: 6px; border-radius: 999px; -webkit-backdrop-filter: blur(11px); backdrop-filter: blur(11px); }
     /* Reflejo que sigue al dedo dentro del cristal. */
     #bottomNav .bnav-actions::after {
         content: '';
@@ -639,13 +655,17 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
         z-index: -1;
         inset: 0;
         border-radius: inherit;
-        background: radial-gradient(90px 60px at var(--glint, 50%) 50%, rgba(255, 255, 255, .75), transparent);
+        background: radial-gradient(110px 70px at var(--glint, 50%) 50%, rgba(255, 255, 255, .8), transparent);
         opacity: 0;
         transition: opacity .25s ease;
         pointer-events: none;
     }
     #bottomNav .bnav-actions.is-held::after { opacity: 1; }
-    [data-theme="dark"] #bottomNav .bnav-actions.is-held::after { opacity: .16; }
+    [data-theme="dark"] #bottomNav .bnav-actions.is-held::after { opacity: .18; }
+
+    /* Dónde estás: una píldora del mismo cristal, que cede su sitio a la gota. */
+    #bnavHome::before { content: '' !important; display: block; position: absolute; z-index: -1 !important; inset: 0; border-radius: 999px; background: var(--pill); box-shadow: var(--pill-edge); opacity: 1; transform: none; transition: opacity .2s ease, transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+    #bottomNav .is-held #bnavHome::before { opacity: 0; transform: scale(.86); }
 
     #bottomNav .bnav-lens {
         position: absolute;
@@ -655,14 +675,13 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
         left: 0;
         width: var(--lens-w, 60px);
         border-radius: 999px;
-        background: var(--lens);
+        background: var(--pill);
         opacity: 0;
         transform: translateX(var(--lens-x, 0)) scale(.8);
         transition: transform .36s cubic-bezier(.3, 1.45, .5, 1), opacity .2s ease, box-shadow .2s ease;
         pointer-events: none;
     }
-    #bottomNav .is-held .bnav-lens { opacity: 1; transform: translateX(var(--lens-x, 0)) scale(1.1, 1.14); box-shadow: var(--glass-edge), 0 6px 16px -6px rgba(13, 32, 82, .3); }
-    [data-theme="dark"] #bottomNav .is-held .bnav-lens { box-shadow: var(--glass-edge); }
+    #bottomNav .is-held .bnav-lens { opacity: 1; transform: translateX(var(--lens-x, 0)) scale(1.1, 1.16); box-shadow: var(--pill-edge), 0 8px 18px -8px rgba(13, 32, 82, .4); }
 
     #bottomNav .bnav-btn, [data-theme="dark"] #bottomNav .bnav-btn { position: relative; z-index: 1; border-radius: 999px; min-height: 54px; color: var(--graphite); -webkit-tap-highlight-color: transparent; }
     #bottomNav .bnav-icon svg { stroke-width: 1.4; }
@@ -676,8 +695,8 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
     #bottomNav :is(#bnavHome, .is-aim, .is-selected) .bnav-label { color: var(--brand); }
 
     /* Quien pide menos transparencia, o un navegador sin desenfoque, recibe la barra sólida. */
-    @media (prefers-reduced-transparency: reduce) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); } }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); } }
+    @media (prefers-reduced-transparency: reduce) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); --pill: var(--brand-soft); } }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #bottomNav, [data-theme="dark"] #bottomNav { --glass: var(--white); --pill: var(--brand-soft); } }
     @media (prefers-reduced-motion: reduce) {
         #bottomNav :is(.bnav-actions, .bnav-lens, .bnav-btn) { transition: none; }
         #bottomNav :is(.bnav-actions.is-held, .bnav-btn.is-aim) { transform: none; }

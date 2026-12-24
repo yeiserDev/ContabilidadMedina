@@ -52,7 +52,7 @@ public/bank.css es el tema de la app y se carga después de los demás estilos. 
 
 La portada móvil va en este orden: barra con buscar y tema, pestañas Mi cuenta / Tarjeta (.acct-mini, card.js), la ficha de la cuenta con sus acciones y la tarjeta de crédito asomando por debajo (card.js escribe la deuda), Escanear y Reporte, los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo) y los gráficos. Los accesos con `data-go` solo pulsan el botón que ya existía con ese id.
 
-La barra inferior es una sola cápsula flotante: Inicio, Rubros, Gasto, Escanear e Historial (el usuario probó una anclada al borde y no le gustó). lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro. En la vista de tarjeta no aparece.
+La barra inferior es una sola cápsula flotante de cristal líquido (.bnav-glass: centro difuminado, canto más nítido y filo de luz; Safari no permite refractar el fondo de verdad). Chromium sin GPU dibuja mal backdrop-filter a escala 2 (deja ver el texto nítido): revisa la barra a escala 1. Botones: Inicio, Rubros, Gasto, Escanear e Historial (el usuario probó una anclada al borde y no le gustó). lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro. En la vista de tarjeta no aparece.
 
 Excepción: #viewRecordModal en móvil conserva sus colores y letra anteriores porque el usuario pidió no tocarlo.
 
