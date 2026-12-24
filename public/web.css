@@ -344,6 +344,7 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
     .web-down .web-mini > span { display: none; }
 }
 @media (max-width: 900px) {
+    .web-hi h2 { font-size: 24px; }
     .layout { display: flex; flex-direction: column; align-items: stretch; }
     .web-side { position: static; }
     #webRight { order: 3; }

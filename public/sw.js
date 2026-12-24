@@ -15,7 +15,7 @@ const SHELL = [
     './card.css?v=14',
     './bank.css?v=19',
     './insights.css?v=1',
-    './web.css?v=4',
+    './web.css?v=5',
     './fonts/source-sans-3.woff2',
     './fonts/exo-2.woff2',
     './fonts/iconos.woff2?v=1',

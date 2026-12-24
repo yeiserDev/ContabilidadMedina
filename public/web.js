@@ -45,7 +45,7 @@
     sizes.observe(right);
 
     /* ---------- Saludo ---------- */
-    // «Hola, Yeiser» está fijo en index.html: así sale también sin sesión y sin esperar a que cargue.
+    // El saludo está fijo en index.html: así sale también sin sesión y sin esperar a que cargue.
     function greet() {
         const user = typeof currentUser === 'undefined' ? null : currentUser, signed = user && !user.isAnonymous;
         $('webAccount').textContent = user?.displayName || 'Conta Medina';
