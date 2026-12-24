@@ -30,10 +30,10 @@ En el historial, varios gastos personales de un día se agrupan en «Personal Ye
 
 ## Detalle de gasto
 
-viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.js) y la etiqueta del precio viven juntas en .vr-escena, que viewRecord mueve a la columna del comprobante (#viewRecordSceneSide dentro de .vr-side).
+viewRecord en public/app.js arma el modal #viewRecordModal. Lo que sigue describe la vista de pantallas anchas; la del celular está en «Tema visual». La escena (escenas.js) y la etiqueta del precio viven juntas en .vr-escena, que viewRecord mueve a la columna del comprobante (#viewRecordSceneSide dentro de .vr-side).
 
 - Con comprobante: la escena se oculta y el precio queda sobre el comprobante (clase vr-has-photos en el modal).
-- Sin comprobante: la escena ocupa la columna del comprobante con el precio colgado (clase vr-has-scene). En móvil mobile-shell.js pone .vr-side como segunda columna de .vr-card; ahí el precio va arriba y la escena debajo con preserveAspectRatio "slice" y aspect-ratio 1.15 para llenar la columna sin huecos.
+- Sin comprobante: la escena ocupa la columna del comprobante con el precio colgado (clase vr-has-scene).
 - Entrada: la escena rebota, el precio cae y se balancea (vrPrecioCuelga), la moneda gira y salen las chispas. Respeta reducir movimiento.
 
 ## Hoja de depósito
@@ -54,7 +54,11 @@ La portada móvil va en este orden: barra con buscar y tema, pestañas Mi cuenta
 
 La barra inferior es una sola cápsula flotante de cristal líquido (.bnav-glass: centro difuminado, canto más nítido y filo de luz; Safari no permite refractar el fondo de verdad). Chromium sin GPU dibuja mal backdrop-filter a escala 2 (deja ver el texto nítido): revisa la barra a escala 1. Botones: Inicio, Rubros, Gasto, Escanear e Historial (el usuario probó una anclada al borde y no le gustó). lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro. En la vista de tarjeta no aparece.
 
-Excepción: #viewRecordModal en móvil conserva sus colores y letra anteriores porque el usuario pidió no tocarlo.
+El detalle de un movimiento (#viewRecordModal) tiene dos vistas: en móvil la hoja .vd (cabecera con degradado, Editar / Repetir / Eliminar, ficha y comprobantes), que llena paintDetailSheet en public/app.js; en pantallas anchas la de dos paneles .vr-*, con la escena. «Repetir» abre el gasto nuevo con los mismos datos, la fecha de hoy y sin comprobante (openNewExpense).
+
+Con el detalle, el gasto o el depósito abiertos, .mcap se pone por encima del velo para que iOS no aclare la franja de la hora.
+
+Los logos de bancos y billeteras son los iconos oficiales de sus apps en la App Store de Perú (Plin, de plin.pe; Apple Pay, del paquete @xsolla/xui-logos-brand) y están en public/logos como WebP de 176 px. Son marcas de sus dueños: no los redibujes. walletLogo (app.js) los pinta, getBankLogo (payments.js) elige el de la tarjeta por su nombre y el efectivo es un dibujo propio. Un banco nuevo necesita su archivo y su línea en public/sw.js.
 
 Letra: Source Sans 3 para el texto y Exo 2 para títulos e importes, alojadas en public/fonts (licencias en public/licenses) y guardadas por el service worker.
 

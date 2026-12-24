@@ -364,9 +364,10 @@ function animateCount(el, targetNum) {
     balanceFrame = requestAnimationFrame(tick);
 }
 
+// Icono oficial de la app de cada banco o billetera (public/logos). El efectivo es un dibujo.
+window.walletLogo = (id, size = 22) => `<img src="logos/${esc(id)}.webp" width="${size}" height="${size}" alt="" decoding="async" class="wallet-icon wallet-logo" style="margin-right:6px; flex-shrink:0; vertical-align:middle;">`;
 window.getWalletIcon = (w, size=22) => {
-    if(w==='yape') return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle; box-shadow: 0 1px 3px rgba(0,0,0,0.15); border-radius: 22%;" title="Yape"><defs><linearGradient id="yg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#91139e"/><stop offset="100%" stop-color="#55006b"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#yg)"/><path d="M50 14 C 64 14 74 22 74 33 C 74 44 64 52 50 52 C 47 52 44 51.5 41 50 L 32 58 L 35 46 C 29 42 26 38 26 33 C 26 22 36 14 50 14 Z" fill="#00E5C0"/><text x="51" y="41" font-family="Arial, sans-serif" font-weight="bold" font-size="22" fill="#55006b" text-anchor="middle">S/</text><text x="50" y="86" font-family="'Brush Script MT', 'Comic Sans MS', cursive, sans-serif" font-weight="bold" font-size="44" fill="#ffffff" text-anchor="middle" transform="rotate(-6 50 86)">yape</text></svg>`;
-    if(w==='bcp') return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle;" title="BCP"><path d="M12.5 3.5 C 19 3.5 22 9.5 19.5 16.5 C 17 21.5 10 22 7.5 19 C 12.5 19 14.5 14 14.5 10 C 14.5 7.5 11.5 5.5 8.5 5.5 C 10.5 4 11.5 3.5 12.5 3.5 Z" fill="#FF7A00"/><path d="M8.5 5.5 C 11.5 5.5 14.5 7.5 14.5 10 C 13.5 10 12 11 10.5 13 C 7 13 4 8 8.5 5.5 Z" fill="#002A8D"/></svg>`;
+    if (w === 'yape' || w === 'bcp') return window.walletLogo(w, size);
     const efSize = size * 0.85;
     return `<svg width="${efSize*1.8}" height="${efSize}" viewBox="0 0 90 50" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12));" title="Efectivo"><rect width="90" height="50" fill="#91BED4"/><rect x="5" y="5" width="80" height="40" fill="#E8ECEB"/><rect x="62" y="5" width="18" height="40" fill="#586E9A"/><path d="M45 45 L 72 45 L 68 32 C 68 24 62 20 57 20 C 51 20 48 24 50 32 C 50 37 45 40 45 45 Z" fill="#505469"/><path d="M48 45 L 70 45 L 65 33 C 65 26 60 23 57 23 C 53 23 51 26 53 33 C 53 38 48 41 48 45 Z" fill="#9DA2B1"/><circle cx="53" cy="27" r="2.5" fill="#9DA2B1"/><path d="M57 32 Q 60 30 63 32 Q 60 34 57 32 Z" fill="#505469"/><path d="M55 20 Q 57 15 62 17 Q 60 21 55 20 Z" fill="#505469"/><text x="8" y="40" font-family="'Arial Black', sans-serif" font-weight="900" font-size="18" fill="#3670A0">100</text><text x="64" y="20" font-family="'Arial Black', sans-serif" font-weight="900" font-size="12" fill="#E8ECEB">100</text><path d="M70 33 L 80 33 L 83 40 L 70 40 Z" fill="#9C4C82"/><rect x="8" y="7" width="2" height="4" fill="#505469"/><rect x="12" y="7" width="2" height="4" fill="#505469"/><rect x="16" y="7" width="2" height="4" fill="#505469"/><rect x="20" y="7" width="2" height="4" fill="#505469"/><rect x="24" y="7" width="2" height="4" fill="#505469"/></svg>`;
 };
@@ -1544,6 +1545,49 @@ window.editLoan=requireAuth(function(id){
     setTimeout(()=>document.getElementById('loanAmount').focus(),120);
 });
 
+// Hoja de detalle del celular (.vd). En pantallas anchas se ve la de dos paneles (.vr-*).
+function paintDetailSheet(type, rec) {
+    const $ = id => document.getElementById(id), dep = type === 'deposit';
+    const wallet = rec.wallet || 'efectivo', name = (rec.description || '').trim();
+    const kind = dep ? `Depósito ${rec.type || ''}`.trim() : rec.category;
+    $('vdTitle').textContent = dep ? 'Detalle del ingreso' : 'Detalle del gasto';
+    $('vdLogo').className = 'vd-logo' + (dep ? ' is-in' : wallet === 'efectivo' ? ' is-cash' : '');
+    $('vdLogo').innerHTML = dep ? '<span class="material-symbols-outlined">arrow_downward</span>' : window.getWalletIcon(wallet, 48);
+    $('vdPay').textContent = dep ? 'Recibiste' : `Pagaste con ${window.getWalletName(wallet)}`;
+    $('vdName').textContent = name || kind;
+    $('vdKindLabel').textContent = dep ? 'Tipo' : 'Rubro';
+    $('vdKind').textContent = kind;
+    $('vdDot').hidden = dep;
+    $('vdDot').style.background = COLORS[Math.max(0, categories.indexOf(rec.category)) % COLORS.length];
+    const date = d2(rec.date), year = date.getFullYear();
+    $('vdDate').textContent = `${relDay(rec.date)}, ${date.getDate()} de ${MES[date.getMonth()].toLowerCase()}${year === d2(today()).getFullYear() ? '' : ` de ${year}`}`;
+    $('vdActions').hidden = !currentUser;
+    $('vdRepeat').hidden = dep;
+
+    const urls = dep ? [] : rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
+    const el = (tag, cls, text) => { const node = document.createElement(tag); node.className = cls; if (text) node.textContent = text; return node; };
+    $('vdReceipts').replaceChildren(...urls.map((url, index) => {
+        const locked = !currentUser && isPrivateYapeReceipt(url);
+        const row = el(locked ? 'div' : 'button', 'vd-card vd-receipt'), thumb = el('span', 'vd-thumb'), text = el('span', 'vd-receipt-tx');
+        const hint = el('small', '', locked ? 'Inicia sesión para verlo' : 'Toca para verlo completo');
+        text.append(el('b', '', urls.length > 1 ? `Comprobante ${index + 1}` : 'Comprobante'), hint);
+        row.append(thumb, text);
+        if (locked) return row;
+        const img = document.createElement('img'), go = el('span', 'vd-go');
+        img.alt = '';
+        img.onload = () => thumb.classList.add('is-ready');
+        img.onerror = () => { img.remove(); hint.textContent = 'No se pudo cargar la vista previa'; };
+        thumb.append(img);
+        setReceiptImage(img, url, true);
+        go.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>';
+        row.append(go);
+        row.type = 'button';
+        row.onclick = () => window.openLightbox(url);
+        return row;
+    }));
+    document.querySelector('#viewRecordModal .vd').scrollTop = 0;
+}
+
 window.viewRecord = function(type, id) {
     let rec = type === 'deposit' ? deposits.find(d => d.id === id) : expenses.find(e => e.id === id);
     if(!rec) return;
@@ -1567,6 +1611,11 @@ window.viewRecord = function(type, id) {
     
     const targetAmt = Number(rec.amount);
     const prefix = isDep ? '+' : '-';
+    paintDetailSheet(type, rec);
+    const sheetAmt = document.getElementById('vdAmount');
+    sheetAmt.classList.toggle('is-long', money(targetAmt).length > 12);
+    const paintSheet = value => { paintBalance(sheetAmt, value); sheetAmt.firstChild.prepend(prefix); };
+    paintSheet(targetAmt);
     let startTs = null;
     const dur = 700; 
     
@@ -1575,13 +1624,15 @@ window.viewRecord = function(type, id) {
         const progress = Math.min((ts - startTs) / dur, 1);
         const easeOut = 1 - Math.pow(1 - progress, 4); 
         amtEl.textContent = prefix + money(easeOut * targetAmt);
+        paintSheet(progress < 1 ? easeOut * targetAmt : targetAmt);
         if (progress < 1) {
             window.requestAnimationFrame(step);
         } else {
             amtEl.textContent = prefix + money(targetAmt);
         }
     };
-    window.requestAnimationFrame(step);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.requestAnimationFrame(step);
+    else amtEl.textContent = prefix + money(targetAmt);
     
     // La chapa del rubro sólo recibe su color, en una variable. El material
     // —cristal, filo, sombra— lo pone el CSS a partir de ella; pintarle aquí
@@ -1719,6 +1770,7 @@ window.viewRecord = function(type, id) {
     if (actionsWrap) {
         actionsWrap.style.display = currentUser ? 'flex' : 'none';
     }
+    document.getElementById('vdRepeat').onclick = () => { closeM('viewRecordModal'); openNewExpense(rec); };
 
     openM('viewRecordModal');
 };
@@ -1866,7 +1918,22 @@ function keepAboveKeyboard(modal) {
 }
 
 // ====== EVENTS: EXPENSE ======
-document.getElementById('openExpenseModal').addEventListener('click',requireAuth(()=>{editExpenseId=null;document.getElementById('expenseModalTitle').textContent='Nuevo gasto';document.getElementById('expenseDate').value=today();document.getElementById('expenseAmount').value='';document.getElementById('expenseDescription').value='';document.getElementById('expenseWallet').value='bcp';populateCatSelect();resetImageUI();openM('expenseModal');setTimeout(()=>document.getElementById('expenseAmount').focus({preventScroll:true}),120);}));
+// `from` repite un gasto: mismos datos, fecha de hoy y sin comprobante. Solo falta confirmar.
+const openNewExpense = requireAuth(from => {
+    const $ = id => document.getElementById(id);
+    editExpenseId = null;
+    $('expenseModalTitle').textContent = from ? 'Repetir gasto' : 'Nuevo gasto';
+    $('expenseDate').value = today();
+    $('expenseAmount').value = from ? formatMoneyInput(from.amount) : '';
+    $('expenseDescription').value = from?.description || '';
+    $('expenseWallet').value = from ? from.wallet || 'efectivo' : 'bcp';
+    populateCatSelect();
+    if (from && categories.includes(from.category)) $('expenseCategory').value = from.category;
+    resetImageUI();
+    openM('expenseModal');
+    if (!from) setTimeout(() => $('expenseAmount').focus({ preventScroll: true }), 120);
+});
+document.getElementById('openExpenseModal').addEventListener('click', () => openNewExpense());
 async function saveExpense({ quiet = false } = {}) {
     if (!currentUser) { toast('Inicia sesión para guardar.', 'err'); return false; }
     if (document.getElementById('saveExpense').disabled || imagenesProcesando) return false;
@@ -2031,7 +2098,7 @@ const syncExpenseForm = (() => {
         const ids = [...wallet.options].map(option => option.value).sort((a, b) => (uses[b] || 0) - (uses[a] || 0));
         $('expensePays').replaceChildren(...ids.map(id => {
             const icon = document.createElement('span');
-            icon.innerHTML = window.getWalletIcon(id, 24);
+            icon.innerHTML = window.getWalletIcon(id, 28);
             return chip(id, window.getWalletName(id), icon);
         }));
     }

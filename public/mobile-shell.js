@@ -538,7 +538,7 @@
         if (!fondo) return;
         var hoja = fondo.querySelector('.modal');
         if (!hoja) return;
-        var contenido = hoja.querySelector('.vr-grid');
+        var contenido = hoja.querySelector('.vd');
 
         var y0 = 0, x0 = 0, t0 = 0;
         var eje = 0;          /* 0 sin decidir · 1 vertical · -1 horizontal */
@@ -566,8 +566,8 @@
             eje = 0;
             /* Sólo cuenta con la hoja arriba del todo: si el dedo baja con el
                contenido desplazado, lo que quiere es leer, no cerrar. */
-            activo = MQ.matches && !e.target.closest('button, .vr-photos')
-                && (e.target.closest('.vr-hd') || contenido.scrollTop <= 0);
+            activo = MQ.matches && !e.target.closest('button')
+                && (contenido.scrollTop <= 0);
         }, { passive: true });
 
         hoja.addEventListener('touchmove', function (e) {
@@ -731,12 +731,6 @@
         registrar(document.querySelector('.header-actions'), document.getElementById('mshellActions'));
         registrar(document.querySelector('.bal-pill'), document.getElementById('mcardBal'));
         registrar(document.getElementById('dailyView'), document.getElementById('mhistBody'));
-        /* Los comprobantes, dentro de la misma ficha que fecha, método y
-           descripción. Sueltos debajo alargaban la hoja de detalle casi el
-           doble en cuanto el gasto llevaba una foto. */
-        registrar(document.getElementById('viewRecordImageWrap'),
-                  document.querySelector('#viewRecordModal .vr-card'));
-
         /* Los accesos de la portada no repiten lógica: pulsan el botón de siempre. */
         document.querySelectorAll('[data-go]').forEach(function (boton) {
             boton.addEventListener('click', function () {

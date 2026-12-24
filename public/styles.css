@@ -7727,26 +7727,6 @@ body.modal-open { overflow: hidden; }
         transition: transform 0.34s var(--ease-out);
     }
     #viewRecordModal.active .modal { transform: none; }
-
-    /* El asa. Es la señal de que la hoja se arrastra; sin ella el gesto
-       existe pero no lo encuentra nadie. */
-    #viewRecordModal .modal-hd {
-        position: relative;
-        padding-top: 26px !important;
-    }
-    #viewRecordModal .modal-hd::before {
-        content: '';
-        position: absolute;
-        top: 10px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 42px;
-        height: 4px;
-        border-radius: var(--radius-pill);
-        background: var(--line-strong);
-    }
-
-    #viewRecordModal .modal-hd h2 { font-size: var(--text-lg) !important; }
 }
 
 
@@ -7894,170 +7874,6 @@ body.modal-open { overflow: hidden; }
    ============================================================ */
 @media (max-width: 768px) {
 
-    /* ---- La ficha, en cristal ----
-       Misma receta que la banda de KPIs y las tarjetas de gráfico. */
-    #viewRecordModal .vr-card {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
-        padding: 16px;
-        border-radius: var(--radius-xl);
-        background:
-            radial-gradient(75% 60% at 95% 0%, rgba(207, 69, 0, 0.06), transparent 62%),
-            linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6));
-        backdrop-filter: blur(14px) saturate(1.5);
-        -webkit-backdrop-filter: blur(14px) saturate(1.5);
-        border: 1px solid rgba(255, 255, 255, 0.85);
-        box-shadow:
-            0 4px 14px rgba(20, 20, 19, 0.07),
-            inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    }
-
-    #viewRecordModal .vr-has-photos .vr-card {
-        /* Los datos fijan el alto. La foto se adapta a la columna completa. */
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-rows: auto auto auto;
-        column-gap: 14px;
-        overflow-wrap: anywhere;
-    }
-    #viewRecordModal .vr-has-photos .vr-card .vr-side { display: contents; }
-    #viewRecordModal .vr-has-photos .vr-side-escena {
-        grid-area: 1 / 1;
-        min-width: 0;
-    }
-    #viewRecordModal .vr-has-photos .vr-card #viewRecordImgLabel {
-        grid-area: 1 / 2;
-        align-self: center;
-        text-align: center;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-    #viewRecordModal .vr-has-photos .vr-photo-hint { display: none; }
-
-    [data-theme="dark"] #viewRecordModal .vr-card {
-        background:
-            radial-gradient(75% 60% at 95% 0%, rgba(242, 120, 60, 0.10), transparent 62%),
-            linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.05));
-        border-color: rgba(255, 255, 255, 0.12);
-        box-shadow:
-            0 4px 14px rgba(0, 0, 0, 0.25),
-            inset 0 1px 0 rgba(255, 255, 255, 0.13);
-    }
-
-    /* Sin backdrop-filter el cristal cae a superficie opaca */
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        #viewRecordModal .vr-card { background: rgba(255, 255, 255, 0.94); }
-        [data-theme="dark"] #viewRecordModal .vr-card { background: rgba(255, 255, 255, 0.11); }
-    }
-
-    /* ---- Fecha, método y descripción ---- */
-    #viewRecordModal .vr-card .vr-row {
-        grid-column: 1;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    #viewRecordModal .vr-card .vr-field--end { text-align: left; }
-    #viewRecordModal .vr-card .vr-field--end .vr-value { justify-content: flex-start; }
-
-    #viewRecordModal .vr-card .vr-sep {
-        grid-column: 1;
-        margin-top: 12px;
-        padding-top: 12px;
-    }
-
-    /* ---- El método, envuelto en el color con el que se pagó ---- */
-    .vr-pago {
-        padding: 10px 12px;
-        border-radius: var(--radius-lg);
-        border: 1px solid transparent;
-    }
-    .vr-pago .vr-label { margin-bottom: 8px; }
-
-    .vr-pago--yape {
-        background: rgba(142, 42, 158, 0.10);
-        border-color: rgba(142, 42, 158, 0.24);
-    }
-    .vr-pago--yape .vr-label { color: #8E2A9E; }
-
-    .vr-pago--bcp {
-        background: rgba(10, 63, 176, 0.09);
-        border-color: rgba(10, 63, 176, 0.22);
-    }
-    .vr-pago--bcp .vr-label { color: #0A3FB0; }
-
-    .vr-pago--efectivo {
-        background: rgba(20, 20, 19, 0.05);
-        border-color: rgba(20, 20, 19, 0.12);
-    }
-
-    [data-theme="dark"] .vr-pago--yape    { background: rgba(196, 92, 214, 0.16); border-color: rgba(196, 92, 214, 0.3); }
-    [data-theme="dark"] .vr-pago--yape .vr-label { color: #D592E4; }
-    [data-theme="dark"] .vr-pago--bcp     { background: rgba(110, 151, 242, 0.16); border-color: rgba(110, 151, 242, 0.3); }
-    [data-theme="dark"] .vr-pago--bcp .vr-label { color: #9DB8F7; }
-    [data-theme="dark"] .vr-pago--efectivo { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.14); }
-
-    #viewRecordModal .vr-card .vr-side {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: none;
-    }
-
-    #viewRecordModal .vr-has-photos .vr-card .vr-pago {
-        padding: 0;
-        border: 0;
-        background: none;
-    }
-    #viewRecordModal .vr-has-photos .vr-pay {
-        max-width: 100%;
-        padding: 6px 9px;
-        gap: 5px;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-    #viewRecordModal .vr-has-photos .vr-pago .vr-label { color: var(--slate-gray); }
-
-    #viewRecordModal .vr-card #viewRecordImgLabel {
-        margin-bottom: 8px !important;
-        font-size: 9px !important;
-        letter-spacing: 0.07em !important;
-        white-space: nowrap;
-    }
-
-    #viewRecordModal .vr-card .vr-photos {
-        grid-area: 2 / 2 / 4 / 3;
-        align-self: stretch;
-        display: grid;
-        grid-auto-rows: minmax(0, 1fr);
-        grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
-        contain: size;
-        min-height: 0;
-        max-height: 320px;
-        padding: 0;
-        overflow: visible;
-        scroll-snap-type: none;
-    }
-    #viewRecordModal .vr-card .vr-photos:has(p) { contain: none; }
-    #viewRecordModal .vr-card .vr-photo {
-        display: block;
-        width: 100%;
-        height: 100%;
-        min-width: 0;
-        min-height: 0;
-        object-fit: contain;
-        object-position: center;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        filter: drop-shadow(0 2px 4px rgba(20, 20, 19, .12));
-    }
-
-
     #lightboxModal.active {
         align-items: stretch;
     }
@@ -8079,31 +7895,9 @@ body.modal-open { overflow: hidden; }
         max-height: none;
     }
 
-    /* ---- Entrada escalonada ----
-       Al abrir, las piezas llegan una detrás de otra en el mismo orden
-       en que se leen. Arranca con .active, así que se repite en cada
-       apertura sin tocar nada desde el JS. */
-    #viewRecordModal.active .vr-card .vr-row,
-    #viewRecordModal.active .vr-card .vr-sep,
-    #viewRecordModal.active .vr-card .vr-side,
-    #viewRecordModal.active .vr-actions {
-        animation: vrEntra 0.5s var(--ease-out) both;
-    }
-    #viewRecordModal.active .vr-card .vr-row  { animation-delay: 0.06s; }
-    #viewRecordModal.active .vr-card .vr-sep  { animation-delay: 0.13s; }
-    #viewRecordModal.active .vr-card .vr-side { animation-delay: 0.2s; }
-    #viewRecordModal.active .vr-actions       { animation-delay: 0.26s; }
-
     @keyframes vrEntra {
         from { opacity: 0; transform: translateY(10px); }
         to   { opacity: 1; transform: none; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        #viewRecordModal.active .vr-card .vr-row,
-        #viewRecordModal.active .vr-card .vr-sep,
-        #viewRecordModal.active .vr-card .vr-side,
-        #viewRecordModal.active .vr-actions { animation: none; }
     }
 }
 
@@ -9739,35 +9533,6 @@ body.modal-open { overflow: hidden; }
 @media (min-width: 768px) {
     #viewRecordModal .vr-has-scene .vr-side { justify-content: center; }
 }
-@media (max-width: 768px) {
-    /* En móvil el comprobante va como segunda columna dentro de la tarjeta
-       (mobile-shell.js mueve .vr-side ahí): la escena usa ese mismo lugar. */
-    #viewRecordModal .vr-has-scene .vr-card {
-        grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-        column-gap: 12px;
-        overflow-wrap: anywhere;
-    }
-    /* La columna derecha se llena: precio arriba y la escena ocupa el resto. */
-    #viewRecordModal .vr-has-scene .vr-card .vr-side { align-self: stretch; display: flex; flex-direction: column; }
-    #viewRecordModal .vr-has-scene .vr-side-escena { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-    #viewRecordModal .vr-has-scene .vr-escena { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-bottom: 0; }
-    #viewRecordModal .vr-has-scene .vr-escena .vr-precio { position: relative; right: auto; bottom: auto; order: -1; align-self: flex-start; }
-    /* Un poco más alta que la escena original: llena la columna recortando solo las orillas. */
-    #viewRecordModal .vr-has-scene .vr-escena .vr-scene { flex: 0 0 auto; aspect-ratio: 1.15; display: flex; }
-    #viewRecordModal .vr-has-scene .vr-escena .vr-scene .es { width: 100%; height: 100%; }
-    #viewRecordModal .vr-side-escena .vr-scene { border-width: 2px; border-radius: 16px; }
-    #viewRecordModal .vr-card .vr-precio { right: 6px; bottom: -14px; gap: 6px; padding: 4px 11px 4px 4px; max-width: none; }
-    #viewRecordModal .vr-card .vr-precio-coin { width: 26px; height: 26px; }
-    #viewRecordModal .vr-card .vr-precio-coin svg { width: 16px; height: 16px; }
-    #viewRecordModal .vr-card .vr-precio .vr-amount { font-size: 17px; }
-    #viewRecordModal .vr-card .vr-has-photos .vr-precio,
-    #viewRecordModal .vr-has-photos .vr-card .vr-precio {
-        right: auto;
-        bottom: auto;
-        max-width: 100%;
-    }
-    #viewRecordModal .vr-has-photos .vr-card .vr-amount { white-space: normal; }
-}
 
 /* Resumen personal del día, debajo del carrusel móvil. */
 .yei-day { display: none; }
@@ -10335,10 +10100,6 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { #viewRecordModal .vr-has-photos .vr-precio.is-in { animation: none; } }
 #viewRecordModal .vr-has-photos #viewRecordSceneSide { display: none !important; }
 
-/* Chip del método con marca (Plin, Scotiabank…): el cuadrito interior era del
-   mismo degradado y se veía desvaído. Ahora es un sello translúcido. */
-.vr-pay .vr-pay-ic svg { box-shadow: none !important; }
-.vr-pay .vr-pay-ic svg > rect:first-of-type { fill: rgba(255,255,255,.22); }
 }
 
 /* ---- Yape en iPhone: configuración por pasos ----

@@ -203,7 +203,7 @@
         return `
         <article class="cc-card" aria-label="Resumen de la tarjeta">
             <div class="cc-card-top">
-                <span class="cc-bank">${esc(s.name)}</span>
+                <span class="cc-bank">${window.getBankLogo(s.name, 28)}${esc(s.name)}</span>
                 <span class="cc-num">${s.last4 ? '•••• ' + esc(s.last4) : 'Crédito'}</span>
             </div>
             <div class="cc-used">
@@ -356,7 +356,12 @@
         const view = $('cardView');
         const s = settings();
         const mobileName = $('mobileCreditName');
-        if (mobileName && mobileName.textContent !== s.name) mobileName.textContent = s.name;
+        if (mobileName && mobileName.textContent !== s.name) {
+            mobileName.textContent = s.name;
+            const logo = window.getBankLogo(s.name, 34), icon = document.querySelector('.mwallet-credit-icon');
+            icon.classList.toggle('has-logo', !!logo);
+            icon.innerHTML = logo || '<span class="material-symbols-outlined">credit_card</span>';
+        }
         const txns = Array.isArray(cardTxns) ? cardTxns : [];
         const debt = $('mobileCreditDebt');
         if (debt) debt.textContent = fmt(Math.max(0, usedInLine(txns, s)), lineCur(s));

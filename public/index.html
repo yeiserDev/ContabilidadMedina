@@ -35,7 +35,7 @@
         rel="stylesheet">
     <link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/exo-2.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=157">
+    <link rel="stylesheet" href="styles.css?v=158">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=5">
     <link rel="stylesheet" href="balance-gauge.css?v=7">
@@ -1173,6 +1173,30 @@
     <!-- MODAL: VIEW RECORD -->
     <div class="modal-bg" id="viewRecordModal">
         <div class="modal modal--detail">
+            <!-- Celular: cabecera con degradado, acciones en círculos y ficha (paintDetailSheet en app.js). -->
+            <div class="vd">
+                <div class="vd-hero">
+                    <div class="vd-top">
+                        <h2 id="vdTitle">Detalle del gasto</h2>
+                        <button type="button" class="vd-x" data-close="viewRecordModal" aria-label="Cerrar detalle"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                    </div>
+                    <div class="vd-who">
+                        <span class="vd-logo" id="vdLogo" aria-hidden="true"></span>
+                        <div><small id="vdPay"></small><strong id="vdName"></strong></div>
+                    </div>
+                    <div class="vd-amt" id="vdAmount"></div>
+                </div>
+                <div class="vd-acts vd-card" id="vdActions">
+                    <button type="button" class="vd-act vd-act--main" data-go="viewRecordEditBtn"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar</button>
+                    <button type="button" class="vd-act" id="vdRepeat"><span class="material-symbols-outlined" aria-hidden="true">repeat</span>Repetir</button>
+                    <button type="button" class="vd-act vd-act--del" data-go="viewRecordDelBtn"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Eliminar</button>
+                </div>
+                <dl class="vd-card vd-data">
+                    <div><dt id="vdKindLabel">Rubro</dt><dd><i id="vdDot"></i><span id="vdKind"></span></dd></div>
+                    <div><dt>Fecha</dt><dd id="vdDate"></dd></div>
+                </dl>
+                <div id="vdReceipts"></div>
+            </div>
             <div class="modal-hd vr-hd" style="border-bottom: none; padding-bottom: 0;">
                 <div class="vr-hd-l">
                     <h2 id="viewRecordTitle">Gasto</h2>
@@ -1292,16 +1316,16 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=156"></script>
-    <script src="payments.js?v=6"></script>
+    <script src="app.js?v=157"></script>
+    <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
     <script src="balance-gauge.js?v=6"></script>
     <script src="record-detail.js?v=2"></script>
     <script src="receipt-scan.js?v=8"></script>
     <script src="ui-controls.js?v=1"></script>
-    <script src="mobile-shell.js?v=98"></script>
-    <script src="card.js?v=15"></script>
+    <script src="mobile-shell.js?v=99"></script>
+    <script src="card.js?v=16"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
