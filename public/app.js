@@ -424,7 +424,10 @@ const openM = id => {
 };
 const closeM = id => {
     const modal = document.getElementById(id);
-    if ((id === 'depositModal' || id === 'expenseModal') && modal.contains(document.activeElement)) { document.activeElement.blur(); clearTimeout(receiptTimer); }
+    if (modal.contains(document.activeElement)) {
+        document.activeElement.blur();   // guarda el teclado antes de que baje la ventana
+        if (id === 'depositModal' || id === 'expenseModal') clearTimeout(receiptTimer);
+    }
     const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
     modal.classList.remove('active');
     if (finishDeposit) {
@@ -454,9 +457,92 @@ const closeM = id => {
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeM(b.dataset.close)));
 document.querySelectorAll('.modal-bg').forEach(bg=>bg.addEventListener('click',e=>{if(e.target===bg)closeM(bg.id);}));
-let pendingConfirm=null;
-function confirm_(title,msg,fn){document.getElementById('confirmTitle').textContent=title;document.getElementById('confirmMessage').textContent=msg;pendingConfirm=fn;openM('confirmModal');}
-document.getElementById('confirmAction').addEventListener('click',()=>{if(pendingConfirm)pendingConfirm();pendingConfirm=null;closeM('confirmModal');});
+// ====== CONFIRMAR ======
+// `opts.item` muestra qué se va a borrar ({icon, name, sub, amount, plus}); `opts.rec` es el
+// id de sus filas, que se pliegan antes de quitarlo; `opts.action` cambia el texto del botón
+// y, si no es un borrado, el basurero por un icono de archivo.
+let pendingConfirm = null, finishConfirm = null;
+const calmMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confirm_(title, msg, fn, opts = {}) {
+    finishConfirm?.();   // un borrado que aún se animaba termina antes de preguntar otra cosa
+    const $ = id => document.getElementById(id), box = $('confirmItem'), item = opts.item;
+    $('confirmTitle').textContent = title;
+    $('confirmMessage').textContent = msg;
+    $('confirmAction').textContent = opts.action || 'Eliminar';
+    $('confirmModal').classList.toggle('is-info', !!opts.action);
+    box.hidden = !item;
+    box.replaceChildren();
+    if (item) {
+        const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; n.textContent = text || ''; return n; };
+        const icon = el('span', 'mrow-ic' + (item.plus ? ' is-in' : '')), text = el('span', 'cf-tx');
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = item.icon;
+        text.append(el('b', '', item.name), el('small', '', item.sub));
+        box.append(icon, text, el('strong', 'mrow-amt' + (item.plus ? ' is-in' : ''), item.amount));
+    }
+    pendingConfirm = { fn, rec: opts.rec };
+    openM('confirmModal');
+}
+const confirmDate = s => `${dayNum(s)} ${monShort(s).toLowerCase()} ${s.slice(0, 4)}`;
+const symbolIcon = glyph => `<span class="material-symbols-outlined">${esc(glyph)}</span>`;
+function expenseConfirmItem(e) {
+    return { icon: window.getWalletIcon(e.wallet, 30), name: (e.description || '').trim() || e.category,
+        sub: `${confirmDate(e.date)} · ${window.getWalletName ? window.getWalletName(e.wallet || 'efectivo') : e.category}`, amount: '-' + money(e.amount) };
+}
+// Las filas del registro se pliegan donde estén a la vista (inicio, historial, Personal Yei).
+function foldRows(rec) {
+    if (rec == null) return;
+    document.querySelectorAll(`[data-rec="${CSS.escape(String(rec))}"]`).forEach(row => {
+        const height = row.offsetHeight;
+        if (!height) return;
+        row.style.overflow = 'hidden';
+        row.style.pointerEvents = 'none';
+        row.animate([
+            { height: height + 'px', minHeight: 0, opacity: 1, transform: 'none' },
+            { height: height + 'px', minHeight: 0, opacity: 0, transform: 'translateX(-28px)', offset: .45 },
+            { height: 0, minHeight: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, opacity: 0, transform: 'translateX(-28px)' }
+        ], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+    });
+}
+document.getElementById('confirmAction').addEventListener('click', () => {
+    const job = pendingConfirm, modal = document.getElementById('confirmModal');
+    if (!job) return;
+    pendingConfirm = null;
+    const buttons = modal.querySelectorAll('button'), timers = [];
+    const finish = () => {
+        if (finishConfirm !== finish) return;
+        finishConfirm = null;
+        timers.forEach(clearTimeout);
+        document.removeEventListener('visibilitychange', onHide);
+        closeM('confirmModal');
+        job.fn();
+    };
+    // Si se sale de la app a mitad de la animación, el borrado se hace igual.
+    const onHide = () => { if (document.hidden) finish(); };
+    finishConfirm = finish;
+    if (calmMotion() || modal.classList.contains('is-info')) return finish();
+
+    document.addEventListener('visibilitychange', onHide);
+    buttons.forEach(b => { b.disabled = true; });
+    const icon = modal.querySelector('.cf-ic'), item = document.getElementById('confirmItem');
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    icon.classList.add('is-open');
+    let flight = null;
+    if (!item.hidden) {
+        const a = item.getBoundingClientRect(), b = icon.getBoundingClientRect();
+        const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+        flight = item.animate([
+            { transform: 'none', opacity: 1 },
+            { transform: `translateY(${dy - 34}px) scale(.3)`, opacity: 1, offset: .68, easing: 'ease-in' },
+            { transform: `translateY(${dy + 6}px) scale(.07)`, opacity: 0 }
+        ], { duration: 460, delay: 90, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    }
+    later(() => { icon.classList.remove('is-open'); icon.classList.add('is-full'); }, flight ? 540 : 260);
+    later(() => { closeM('confirmModal'); foldRows(job.rec); }, flight ? 800 : 520);
+    later(finish, flight ? 1170 : 890);
+    // Fuera de `timers`: la ventana vuelve a su estado aunque el borrado se adelante.
+    setTimeout(() => { flight?.cancel(); icon.classList.remove('is-open', 'is-full'); buttons.forEach(b => { b.disabled = false; }); }, 1250);
+});
 
 let editDepositId=null, editExpenseId=null, editLoanId=null;
 
@@ -618,6 +704,7 @@ function renderYeiMonth(monthItems) {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'yei-month-row';
+        row.dataset.rec = expense.id;
         const concept = document.createElement('span');
         concept.textContent = expense.description?.trim() || expense.category;
         const amount = document.createElement('strong');
@@ -1144,7 +1231,7 @@ function renderCatList(){
         deleteButton.setAttribute('aria-label', `Eliminar ${category}`);
         deleteButton.addEventListener('click', requireAuth(() => {
             document.getElementById('sidebarOverlay').click();
-            confirm_('Eliminar rubro', `¿Eliminar “${category}” de la lista? Sus gastos históricos se conservarán con ese nombre.`, requireAuth(() => {
+            confirm_('¿Eliminar este rubro?', `“${category}” saldrá de la lista. Sus gastos anteriores se conservan con ese nombre.`, requireAuth(() => {
                 categories = categories.filter(name => name !== category);
                 delete budgets[category];
                 persist(); renderAll(); toast('Rubro eliminado. Sus movimientos se conservaron.');
@@ -1336,7 +1423,7 @@ function renderDaily(){
         const card=document.createElement('div');card.className='day-card';card.dataset.date=dt;card.style.animationDelay=`${idx*.04}s`;
         const totalItems = deps.length + exps.length;
         let h=`<div class="day-head" onclick="toggleDay(${escJs(dt)})" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${relDay(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
-        deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit',${escJs(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
+        deps.forEach(dep=>{h+=`<div class="row-deposit" data-rec="${esc(dep.id)}" onclick="viewRecord('deposit',${escJs(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
             const expRow=(exp,cls='')=>{
@@ -1349,7 +1436,7 @@ function renderDaily(){
                 // Las #etiquetas se separan del texto sin escapar: si no, el «&#39;» de un apóstrofo parecería una.
                 const styledDesc = (exp.description||'—').split(/(#[a-zA-Z0-9_]+)/).map((part,i)=>i%2?`<span style="display:inline-block; background:var(--canvas-cream); color:var(--ink-black); border:1px solid rgba(20,20,19,0.1); border-radius:4px; padding:0 4px; font-size:11px; margin-left:4px; font-weight:600;">${part}</span>`:esc(part)).join('');
                 let walletHtml = window.getWalletIcon(exp.wallet, 20);
-                return `<div class="row-expense${cls}" onclick="viewRecord('expense',${escJs(exp.id)})" onmouseenter="window.preloadExpenseReceipts(${escJs(exp.id)})" ontouchstart="window.preloadExpenseReceipts(${escJs(exp.id)})" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${esc(exp.category)}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
+                return `<div class="row-expense${cls}" data-rec="${esc(exp.id)}" onclick="viewRecord('expense',${escJs(exp.id)})" onmouseenter="window.preloadExpenseReceipts(${escJs(exp.id)})" ontouchstart="window.preloadExpenseReceipts(${escJs(exp.id)})" style="cursor:pointer"><span class="exp-badge" style="background:${col}12;color:${col};border:1px solid ${col}30">${esc(exp.category)}</span>${walletHtml}<div class="exp-desc"><span>${styledDesc}</span></div>${imgBtn}<span class="exp-amt">-${money(exp.amount)}</span>${rowMenu('expense',exp.id)}</div>`;
             };
             // Los gastos personales del día (PERSONAL_CATS) se resumen en una fila
             // "Personal" que se despliega con cada gasto en una línea. Al buscar,
@@ -1405,7 +1492,7 @@ function renderRecent(){
     list.replaceChildren(...rows.map(({r,type})=>{
         const dep=type==='deposit',time=d2(r.date).getTime();
         const when=time===now.getTime()?'Hoy':time===yesterday.getTime()?'Ayer':`${dayNum(r.date)} ${monShort(r.date).toLowerCase()}`;
-        const row=el('button','mrow');row.type='button';row.onclick=()=>window.viewRecord(type,r.id);
+        const row=el('button','mrow');row.type='button';row.dataset.rec=r.id;row.onclick=()=>window.viewRecord(type,r.id);
         const icon=el('span','mrow-ic'+(dep?' is-in':''));icon.setAttribute('aria-hidden','true');
         icon.innerHTML=dep?'<span class="material-symbols-outlined">arrow_downward</span>':window.getWalletIcon(r.wallet,22);
         const text=el('span','mrow-tx');
@@ -1515,7 +1602,11 @@ window.toggleDay = function(dt) {
 // ====== EDIT / DELETE ======
 window.editDeposit=requireAuth(function(id){const dep=deposits.find(d=>d.id===id);if(!dep)return;editDepositId=id;document.getElementById('depositModalTitle').textContent='Editar Depósito';document.getElementById('depositDate').value=dep.date;document.getElementById('depositType').value=dep.type;document.getElementById('depositAmount').value=formatMoneyInput(dep.amount);document.getElementById('depositDescription').value=dep.description||'';document.getElementById('depositCycleStart').checked=!!dep.isCycleStart;openM('depositModal');});
 window.editExpense=requireAuth(function(id){const exp=expenses.find(e=>e.id===id);if(!exp)return;editExpenseId=id;document.getElementById('expenseModalTitle').textContent='Editar gasto';document.getElementById('expenseDate').value=exp.date;populateCatSelect();document.getElementById('expenseCategory').value=exp.category;document.getElementById('expenseDescription').value=exp.description||'';document.getElementById('expenseAmount').value=formatMoneyInput(exp.amount);document.getElementById('expenseWallet').value=exp.wallet||'efectivo';resetImageUI();const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);if(imgs.length){pendingImagesData=[...imgs];renderPendingImages();document.getElementById('imgUploadBtn').querySelector('span:last-child').textContent='Adjuntar fotos';}openM('expenseModal');});
-window.deleteDeposit=requireAuth(function(id){confirm_('Eliminar Depósito','¿Estás seguro?',()=>{deposits=deposits.filter(d=>d.id!==id);persist();renderAll();toast('Depósito eliminado');});});
+window.deleteDeposit=requireAuth(function(id){
+    const dep=deposits.find(d=>d.id===id);if(!dep)return;
+    confirm_('¿Eliminar este depósito?','No se puede deshacer.',()=>{deposits=deposits.filter(d=>d.id!==id);persist();renderAll();toast('Depósito eliminado');},
+        {rec:id,item:{plus:true,icon:symbolIcon('arrow_downward'),name:(dep.description||'').trim()||`Depósito ${dep.type||''}`,sub:confirmDate(dep.date),amount:'+'+money(dep.amount)}});
+});
 // Borra en Google Drive los comprobantes cuyas URLs apuntan a nuestro backend.
 // Las URLs viejas de ImgBB (no coinciden con el patrón) se ignoran.
 async function deleteDriveComprobantes(urls){
@@ -1530,8 +1621,19 @@ async function deleteDriveComprobantes(urls){
         catch(e){ console.warn('No se pudo borrar comprobante de Drive:',e.message); }
     }
 }
-window.deleteExpense=requireAuth(function(id){const exp=expenses.find(e=>e.id===id);const imgs=exp?(exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[])):[];confirm_('Eliminar Gasto','¿Estás seguro?',()=>{deleteDriveComprobantes(imgs);expenses=expenses.filter(e=>e.id!==id);persist();renderAll();toast('Gasto eliminado');});});
-window.deleteLoan=requireAuth(function(id){confirm_('Eliminar Préstamo','¿Eliminar este registro de préstamo?',()=>{loans=loans.filter(l=>l.id!==id);persist();renderLoans();toast('Préstamo eliminado');});});
+window.deleteExpense=requireAuth(function(id){
+    const exp=expenses.find(e=>e.id===id);if(!exp)return;
+    const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);
+    confirm_('¿Eliminar este gasto?',imgs.length?'También se borrará su comprobante. No se puede deshacer.':'No se puede deshacer.',
+        ()=>{deleteDriveComprobantes(imgs);expenses=expenses.filter(e=>e.id!==id);persist();renderAll();toast('Gasto eliminado');},
+        {rec:id,item:expenseConfirmItem(exp)});
+});
+window.deleteLoan=requireAuth(function(id){
+    const loan=loans.find(l=>l.id===id);if(!loan)return;
+    confirm_('¿Eliminar este préstamo?',loan.devolutions?.length?'También se borrarán sus devoluciones. No se puede deshacer.':'No se puede deshacer.',
+        ()=>{loans=loans.filter(l=>l.id!==id);persist();renderLoans();toast('Préstamo eliminado');},
+        {rec:id,item:{icon:symbolIcon('handshake'),name:loan.person,sub:confirmDate(loan.date),amount:money(loan.amount)}});
+});
 window.editLoan=requireAuth(function(id){
     const loan=loans.find(l=>l.id===id);if(!loan)return;
     editLoanId=id;
@@ -1837,14 +1939,14 @@ function showReceipt(modalId, receiptId) {
 // El teclado del iPhone tapa una hoja pegada abajo: se ajusta a la parte visible.
 function keepAboveKeyboard(modal) {
     const viewport = window.visualViewport;
-    const fields = modal.querySelector('.dep-body');
+    const fields = modal.querySelector('.dep-body, .modal-bd');
     let fitFrame = 0;
     const fit = () => {
         if (!viewport || !modal.classList.contains('active')) return;
         modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
         modal.style.setProperty('--dep-visible-top', viewport.offsetTop + 'px');
         const field = document.activeElement;
-        if (!fields.contains(field) || !field.matches('input[type="text"], textarea')) return;
+        if (!fields.contains(field) || !field.matches('input[type="text"], input[type="number"], textarea')) return;
         const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
         if (overflow > 0) fields.scrollTop += overflow;
     };
@@ -1857,6 +1959,12 @@ function keepAboveKeyboard(modal) {
     modal.addEventListener('focusin', schedule);
     return schedule;
 }
+// Las demás hojas con campos tampoco quedan tapadas por el teclado.
+document.querySelectorAll('.modal-bg:not(#depositModal, #expenseModal, #loginModal)').forEach(modal => {
+    if (!modal.querySelector('.modal-bd .mi')) return;
+    const fit = keepAboveKeyboard(modal);
+    new MutationObserver(fit).observe(modal, { attributes: true, attributeFilter: ['class'] });
+});
 
 {
     const modal = document.getElementById('depositModal');
@@ -2366,6 +2474,7 @@ function renderReminders(){
                  : f.estado==='done'?'check_circle':'event';
         const div=document.createElement('div');
         div.className=`rem-item is-${f.estado}`;
+        div.dataset.rec=f.rem.id;
         div.innerHTML=`<div class="rem-icon ${f.estado}"><span class="material-symbols-outlined">${ic}</span></div>`
             + `<div class="rem-info"><div class="rem-desc">${esc(f.rem.desc)}</div><div class="rem-when">${esc(f.cuando)}</div></div>`
             + (f.monto!==null?`<div class="rem-amt">${money(f.monto)}</div>`:'')
@@ -2373,7 +2482,11 @@ function renderReminders(){
         list.appendChild(div);
     });
 }
-window.deleteReminder=requireAuth(function(id){confirm_('Eliminar Recordatorio','¿Eliminar este recordatorio?',()=>{reminders=reminders.filter(r=>r.id!==id);persist();renderReminders();toast('Recordatorio eliminado');});});
+window.deleteReminder=requireAuth(function(id){
+    const rem=reminders.find(r=>r.id===id);if(!rem)return;
+    confirm_('¿Eliminar este recordatorio?','Ya no te avisará.',()=>{reminders=reminders.filter(r=>r.id!==id);persist();renderReminders();toast('Recordatorio eliminado');},
+        {rec:id,item:{icon:symbolIcon('alarm'),name:rem.desc,sub:rem.repeat==='inicio'?'Inicio de mes':rem.repeat==='fin'?'Fin de mes':`Día ${rem.day} de cada mes`,amount:rem.amount!=null?money(rem.amount):''}});
+});
 document.getElementById('addReminderBtn')?.addEventListener('click',requireAuth(()=>{document.getElementById('reminderModalTitle').textContent='Nuevo Recordatorio';document.getElementById('reminderDesc').value='';document.getElementById('reminderDay').value='';document.getElementById('reminderAmount').value='';document.getElementById('reminderRepeat').value='mensual';openM('reminderModal');setTimeout(()=>document.getElementById('reminderDesc').focus(),120);}));
 document.getElementById('saveReminder').addEventListener('click',()=>{
     const desc=document.getElementById('reminderDesc').value.trim();const day=parseInt(document.getElementById('reminderDay').value);const repeat=document.getElementById('reminderRepeat').value;
@@ -2413,7 +2526,7 @@ document.getElementById('importFile').addEventListener('change', (e) => {
                 Array.isArray(data.expenses) &&
                 Array.isArray(data.categories);
             if(!isValid){toast('Archivo no válido','err');return;}
-            confirm_('Importar Datos',`Se reemplazarán todos los datos con "${file.name}". ¿Continuar?`,()=>{
+            confirm_('¿Reemplazar todos los datos?',`Lo que tienes ahora se cambiará por lo que hay en “${file.name}”.`,()=>{
                 deposits = data.deposits;
                 expenses = data.expenses;
                 categories = data.categories;
@@ -2879,7 +2992,7 @@ function renderLoans() {
             const acts = isLoan
                 ? `<button class="loan-tl-act" onclick="editLoan(${escJs(ev.id)})" title="Editar"><span class="material-symbols-outlined">edit</span></button><button class="loan-tl-act loan-tl-act--del" onclick="deleteLoan(${escJs(ev.id)})" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>`
                 : `<button class="loan-tl-act loan-tl-act--del" onclick="deleteDevolution(${escJs(ev.loanId)},${escJs(ev.devId)})" title="Eliminar devolución"><span class="material-symbols-outlined">close</span></button>`;
-            html += `<div class="loan-tl-item${i===events.length-1?' is-last':''}">
+            html += `<div class="loan-tl-item${i===events.length-1?' is-last':''}" data-rec="${esc(isLoan?ev.id:ev.devId)}">
                 <div class="loan-tl-dot loan-tl-dot--${isLoan?'in':'out'}"><span class="material-symbols-outlined">${isLoan?'south_west':'check'}</span></div>
                 <div class="loan-tl-content">
                     <div class="loan-tl-top">
@@ -2961,7 +3074,7 @@ window.deleteLender = requireAuth(function(idx) {
         renderLendersModal();
         toast(`Prestador "${name}" eliminado`);
     };
-    if (inUse) confirm_('Eliminar Prestador', `"${name}" tiene préstamos registrados. ¿Eliminar de todas formas?`, doIt);
+    if (inUse) confirm_('¿Eliminar este prestador?', `“${name}” tiene préstamos registrados. Se conservarán en la lista.`, doIt);
     else doIt();
 });
 
@@ -3011,12 +3124,14 @@ if (document.getElementById('saveDevolution')) {
 window.deleteDevolution = requireAuth(function(loanId, devId) {
     const loan = loans.find(l => l.id === loanId);
     if (!loan || !loan.devolutions) return;
-    confirm_('Eliminar Devolución', '¿Eliminar esta devolución?', () => {
+    const dev = loan.devolutions.find(d => d.id === devId);
+    if (!dev) return;
+    confirm_('¿Eliminar esta devolución?', 'La deuda volverá a subir por ese monto.', () => {
         loan.devolutions = loan.devolutions.filter(d => d.id !== devId);
         persist();
         renderLoans();
         toast('Devolución eliminada');
-    });
+    }, { rec: devId, item: { icon: symbolIcon('payments'), name: loan.person, sub: confirmDate(dev.date), amount: money(dev.amount) } });
 });
 
 if (document.getElementById('addLoanBtn')) {

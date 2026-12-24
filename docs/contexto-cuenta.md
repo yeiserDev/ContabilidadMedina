@@ -66,6 +66,12 @@ El reporte PDF está en public/report.js (jsPDF, sin autoTable): #openReportModa
 
 Letra: Source Sans 3 para el texto y Exo 2 para títulos e importes, alojadas en public/fonts (licencias en public/licenses) y guardadas por el service worker.
 
+### Ventanas y borrados
+
+- En el celular todas las ventanas (`.modal-bg`) suben desde abajo con cabecera azul; las reglas están en `bank.css` («Todas las ventanas suben desde abajo»). En computadora siguen centradas. `keepAboveKeyboard` las ajusta al teclado.
+- `confirm_(título, mensaje, fn, { item, rec, action })` pregunta antes de borrar. `item` muestra lo que se borra, `rec` es el `data-rec` de sus filas (se pliegan) y `action` cambia el botón cuando no es un borrado.
+- `fn` se ejecuta una sola vez, al terminar la animación (cerca de 1,2 s) o al instante si se sale de la app o hay movimiento reducido.
+
 ## Icono y pantalla de carga
 
 El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) usa el mismo degradado en claro y en oscuro: la barra sube, aparecen el nombre y un indicador de carga, y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.

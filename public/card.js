@@ -646,10 +646,12 @@
     $('ctxSave').addEventListener('click', saveTxn);
     $('ctxDelete').addEventListener('click', () => {
         const id = editId;
-        confirm_('Eliminar movimiento', '¿Eliminar este movimiento de la tarjeta?', () => {
+        const cur = cardTxns.find(x => x.id === id);
+        if (!cur) return;
+        confirm_('¿Eliminar este movimiento?', 'La deuda de la tarjeta se volverá a calcular.', () => {
             const t = cardTxns.find(x => x.id === id); if (t) forget(t);
             cardTxns = cardTxns.filter(x => x.id !== id); persist(); closeM('cardTxnModal'); renderCard(); toast('Movimiento eliminado');
-        });
+        }, { item: { icon: '<span class="material-symbols-outlined">credit_card</span>', name: cur.kind === 'pago' ? 'Pago a la tarjeta' : cur.merchant || 'Movimiento', sub: short(cur.date), amount: (cur.kind === 'consumo' ? '−' : '+') + fmt(cur.amount, cur.currency) } });
     });
     $('ccsSave').addEventListener('click', saveSettings);
     $('ccrSave').addEventListener('click', saveReconcile);

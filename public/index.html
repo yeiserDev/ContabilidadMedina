@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=12">
-    <link rel="stylesheet" href="bank.css?v=11">
+    <link rel="stylesheet" href="bank.css?v=12">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -1085,16 +1085,21 @@
 
     <!-- MODAL: CONFIRM -->
     <div class="modal-bg" id="confirmModal">
-        <div class="modal modal--sm">
-            <div class="modal-hd">
-                <h2 id="confirmTitle">Confirmar</h2><button class="modal-x" data-close="confirmModal"><span
-                        class="material-symbols-outlined">close</span></button>
+        <div class="modal modal--sm cf" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+            <div class="cf-ic" aria-hidden="true">
+                <svg class="cf-bin" viewBox="0 0 48 48" focusable="false">
+                    <path class="cf-can" d="M13 18l1.9 20.2a3.4 3.4 0 0 0 3.4 3.1h11.4a3.4 3.4 0 0 0 3.4-3.1L35 18M20.5 24.5l.7 10.5M27.5 24.5l-.7 10.5"/>
+                    <path class="cf-lid" d="M9.5 13.5h29M18.5 13.5l1.3-4a2 2 0 0 1 1.9-1.4h4.6a2 2 0 0 1 1.9 1.4l1.3 4"/>
+                </svg>
+                <span class="material-symbols-outlined">upload_file</span>
             </div>
-            <div class="modal-bd">
-                <p id="confirmMessage" style="text-align:center;color:#5a6a7e;padding:8px 0"></p>
+            <h2 id="confirmTitle">Confirmar</h2>
+            <div class="cf-item" id="confirmItem" hidden></div>
+            <p id="confirmMessage"></p>
+            <div class="cf-ft">
+                <button type="button" class="cf-yes" id="confirmAction">Eliminar</button>
+                <button type="button" class="cf-no" data-close="confirmModal">Cancelar</button>
             </div>
-            <div class="modal-ft"><button class="mb mb--ghost" data-close="confirmModal">Cancelar</button><button
-                    class="mb mb--red" id="confirmAction">Eliminar</button></div>
         </div>
     </div>
 
@@ -1175,7 +1180,7 @@
             </div>
             <div class="modal-ft">
                 <button class="mb mb--ghost" id="mobileSearchClear" style="display:none; color:var(--slate-gray);">Limpiar</button>
-                <button class="mb mb--blue" data-close="searchModal" style="background:var(--ink-black);">Ver Resultados</button>
+                <button class="mb mb--blue" data-close="searchModal">Ver resultados</button>
             </div>
         </div>
     </div>
@@ -1325,7 +1330,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=160"></script>
+    <script src="app.js?v=161"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1334,7 +1339,7 @@
     <script src="receipt-scan.js?v=9"></script>
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=101"></script>
-    <script src="card.js?v=16"></script>
+    <script src="card.js?v=17"></script>
     <script src="report.js?v=2"></script>
     <script>
         if ('serviceWorker' in navigator) {
