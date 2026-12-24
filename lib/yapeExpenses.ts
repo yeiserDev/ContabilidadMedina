@@ -53,7 +53,7 @@ export const AUTOMATIC_CATEGORY = "Automático";
 
 // Nombres que pone el lector cuando la constancia no trae a quién se pagó, y los
 // traslados propios: no identifican a nadie, así que no sirven para aprender el rubro.
-const genericRecipients = new Set(["transferencia bcp", "cargo bcp", "pago con plin", "transferencia entre mis cuentas bcp"]);
+const genericRecipients = new Set(["yapeo", "transferencia bcp", "cargo bcp", "pago con plin", "transferencia entre mis cuentas bcp"]);
 const shortcutWallets = new Set(["yape", "bcp", "plin"]);
 
 // Último rubro usado con la misma persona o comercio, sea por Yape, BCP o Plin.

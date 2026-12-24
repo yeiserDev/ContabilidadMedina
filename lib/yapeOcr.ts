@@ -106,21 +106,51 @@ export function withoutOffers(text: string) {
   return (end ? text.slice(0, end.index) : text).replace(offer, "");
 }
 
-function readAmount(text: string) {
+// Del título a la fecha: ahí están el monto y el nombre.
+function receiptHead(text: string) {
   const body = text.slice(direction.exec(text)?.index ?? 0);
-  const head = body.slice(0, date.exec(body)?.index).replace(/(?<=\d[.,]?)o(?=[\d.,\s]|$)/gimu, "0");
+  return body.slice(0, date.exec(body)?.index);
+}
+
+function readAmount(text: string) {
+  const head = receiptHead(text).replace(/(?<=\d[.,]?)o(?=[\d.,\s]|$)/gimu, "0");
   const found = matchAmount(head)
     || head.split(/\r?\n/).slice(1).map(line => bareAmount.exec(line)?.[1]).find(Boolean)
     || matchAmount(withoutOffers(text));
   return found.replace(/[ \t]/g, "");
 }
 
-export function readYapeOcr(text: string) {
+// Línea sin el monto, «Compartir», la hora ni los iconos que el OCR lee como signos sueltos.
+function nameIn(line: string) {
+  const name = line.replace(/compart[ií][rø](?!\p{L})/giu, " ")
+    .replace(/^[ \t]*(?:[s5$][ \t]*[/|／\\il]\.?[ \t]*)?\d[\d.,]*(?=[ \t]+\p{L}{2})/iu, "")
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}*.)]+$/gu, "");
+  return /\p{L}{2}/u.test(name) && !bareAmount.test(name) && !/^s[il]$/iu.test(name)
+    && !/^(?:\p{L}{1,2}[ \t]+)?\d{1,2}[:.]\d{2}[ \t]*[ap]\.?[ \t]*m/iu.test(name) ? name : "";
+}
+
+// La lectura exacta exige el nombre pegado a la fecha; un icono de calendario mal leído
+// («8 23 dic.», «E3 23 dic.») la rompe. Si falla, vale la primera línea con un nombre.
+// Sin nombre legible queda «Yapeo»: monto, fecha y operación bastan para guardarlo.
+export const UNKNOWN_RECIPIENT = "Yapeo";
+function readRecipient(text: string) {
+  const strict = nameIn(recipient.exec(text)?.[0] ?? "");
+  if (strict.length > 4) return strict;
+  const lines = receiptHead(text).split(/\r?\n/).slice(1);
+  const besideDate = nameIn(lines.pop() ?? "");
+  return lines.map(nameIn).find(Boolean) || (besideDate.length > 3 ? besideDate : "") || UNKNOWN_RECIPIENT;
+}
+
+// Fecha con los espacios perdidos o un cero leído como O: «23dic.2026», «23 dic. 2O26».
+const looseDate = /(?<![\p{L}\d])(\d{1,2})[ \t]*(?:de[ \t]+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*[ \t]*[.,]?\s*(?:de[ \t]+)?2[0o](\d{2})(?!\d)/giu;
+
+export function readYapeOcr(raw: string) {
+  const text = raw.replace(looseDate, "$1 $2. 20$3");
   const amountText = readAmount(text);
   return {
     direction: direction.exec(text)?.[0] ?? "",
     amount: /,\d{3}/.test(amountText) ? amountText.replaceAll(",", "") : amountText,
-    recipient: recipient.exec(text)?.[0] ?? "",
+    recipient: readRecipient(text),
     date: date.exec(text)?.[0] ?? "",
     operation: operation.exec(text)?.[1] ?? "",
     note: note.exec(text)?.[1] ?? "",

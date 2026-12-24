@@ -914,3 +914,27 @@ test('el monto es el de la constancia aunque el OCR lea mal «S/» y haya oferta
     }
     assert.equal(readers[2]('S/10 DSCTO.\nS/ 12.50').payment.recipient, 'Persona Prue');
 });
+
+test('el nombre y la fecha se leen aunque el OCR confunda los iconos de la constancia', () => {
+    const rest = ['CÓDIGO DE SEGURIDAD', '2', '5', '0', 'DATOS DE LA TRANSACCIÓN', 'Nro. de celular', '*** *** 111',
+        'Destino', 'Yape', 'Nro. de operación', '00123456', 'Nuevo Yapeo', 'Más en Yape', 'S/10 DSCTO.'];
+    const read = (...middle) => yapeShortcut.parseYapeShortcutReceipt({ version: '6', category: 'Comida',
+        ...yapeOcr.readYapeOcr(yapeOcr.yapeOcrText(['¡Yapeaste!', ...middle, ...rest].join('\n'))) });
+    const names = ['Persona Pru*', 'Ana*', 'Tienda 24 S.A.C.', 'Compañía Ñandú*'];
+    const amounts = ['S/ 12.50', '$ 12.50', '8/12.50', 'SI12.50', 'S/\n12.50'];
+    const dates = ['23 dic. 2026 | 8:40 p.m.', '白 23 dic. 2026 | © 8:40 p.m.', '8 23 dic. 2026 | 8:40 p.m.', 'E3 23 dic. 2026', 'Cal 23 dic. 2026',
+        '4\n23 dic. 2026', '8:40 p.m.\n23 dic. 2026', '1 | © 8:40 p.m.\n23 dic. 2026', '<\n23 dic. 2026', '23dic.2026 | 8:40 p.m.', '23 dic. 2O26', '23/12/2026'];
+    for (const name of names) for (const amount of amounts) for (const date of dates) for (const middle of [
+        ['Compartir', amount, name, date], [amount, 'Compartir', name, date], [name, amount, date],
+    ]) {
+        const { payment } = read(...middle);
+        assert.deepEqual([payment?.amount, payment?.recipient, payment?.date, payment?.operationId], [12.5, name, '2026-12-23', '00123456'], middle.join(' ⏎ '));
+    }
+    assert.equal(read('Compartir', 'S/ 12.50 Persona Pru*', '23 dic. 2026').payment.recipient, 'Persona Pru*');
+    // Sin nombre legible no se pierde el pago, y ese nombre genérico nunca decide el rubro.
+    const unnamed = read('Compartir', 'S/ 12.50', '23 dic. 2026').payment;
+    assert.deepEqual([unnamed.amount, unnamed.recipient], [12.5, 'Yapeo']);
+    const { category, ...details } = unnamed;
+    const past = { id: 'yp_x', date: '2026-12-20', amount: 5, category: 'Comida', wallet: 'yape', description: 'Yapeo', yapeRecipient: 'yapeo' };
+    assert.equal(appendYapeExpenses({ expenses: [past], categories: [category] }, [details]).needsCategory, true);
+});
