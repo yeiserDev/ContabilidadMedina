@@ -354,6 +354,7 @@
             partiaAbierto = panel.classList.contains('is-open');
             activo = MQ.matches &&
                 !document.querySelector('.modal-bg.active') &&
+                !document.body.classList.contains('is-yei-open') &&
                 zonaLibre(e.target);
         }, { passive: true });
 
@@ -425,6 +426,103 @@
            sería dejar un cajón vacío tapando media pantalla. */
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) { if (!e.matches) abrir(false); });
         else if (MQ.addListener) MQ.addListener(function (e) { if (!e.matches) abrir(false); });
+    }
+
+    /* ========================================================
+       PERSONAL YEI — panel izquierdo
+       --------------------------------------------------------
+       El reverso del historial: entra deslizando de izquierda a
+       derecha y se va hacia la izquierda, pegado al dedo.
+       ======================================================== */
+    function panelYei() {
+        var panel = document.getElementById('yeiPanel');
+        var velo = document.getElementById('yeiOverlay');
+        var boton = document.getElementById('yeiOpen');
+        var cerrar = document.getElementById('yeiClose');
+        var barra = document.getElementById('bottomNav');
+        if (!panel || !velo) return;
+        var x0 = 0, y0 = 0, eje = 0, activo = false, abierto = false, rastro = [];
+
+        function abrir(si, desde) {
+            if (si && !MQ.matches) return;
+            var cambia = si !== abierto;
+            abierto = si;
+            panel.classList.toggle('is-open', si);
+            velo.classList.toggle('is-open', si);
+            panel.toggleAttribute('inert', !si);
+            panel.setAttribute('aria-hidden', String(!si));
+            document.body.classList.toggle('is-yei-open', si);
+            if (!cambia) return;
+            barra.toggleAttribute('inert', si);
+            document.body.style.overflow = si ? 'hidden' : '';
+            if (si) {
+                // Yei saluda al entrar.
+                if (!REDUCIDO.matches) setTimeout(function () { if (abierto) document.getElementById('yeiReact').click(); }, 240);
+                if (desde) cerrar.focus({ preventScroll: true });
+            } else if (panel.contains(document.activeElement)) document.activeElement.blur();
+        }
+
+        boton.addEventListener('click', function () { abrir(true, boton); });
+        cerrar.addEventListener('click', function () { abrir(false); });
+        velo.addEventListener('click', function () { abrir(false); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && abierto && !document.querySelector('.modal-bg.active')) abrir(false);
+        });
+        var alCambiar = function (e) { if (!e.matches && abierto) abrir(false); };
+        if (MQ.addEventListener) MQ.addEventListener('change', alCambiar);
+        else if (MQ.addListener) MQ.addListener(alCambiar);
+
+        document.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1) { if (eje === 1) soltar(); activo = false; return; }
+            var t = e.touches[0];
+            x0 = t.clientX; y0 = t.clientY; eje = 0; rastro = [];
+            activo = MQ.matches && !document.body.classList.contains('is-mhist-open')
+                && !document.querySelector('.modal-bg.active, .sidebar-left.open')
+                && !(e.target.closest && e.target.closest('.charts-section, #bottomNav, .mhist'));
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (e) {
+            if (!activo) return;
+            var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+            if (!eje) {
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                eje = Math.abs(dx) > Math.abs(dy) * 1.3 ? 1 : -1;
+                // Cerrado solo entra hacia la derecha; abierto solo sale hacia la izquierda.
+                if (eje !== 1 || (abierto ? dx > 0 : dx < 0)) { eje = -1; activo = false; return; }
+                panel.classList.add('is-drag');
+                velo.classList.add('is-drag');
+            }
+            if (e.cancelable) e.preventDefault();
+            rastro.push([Date.now(), t.clientX]);
+            if (rastro.length > 6) rastro.shift();
+            var p = Math.max(0, Math.min(1, (abierto ? 1 : 0) + dx / panel.offsetWidth));
+            panel.style.transform = 'translateX(' + ((p - 1) * 100) + '%)';
+            velo.style.opacity = p.toFixed(3);
+        }, { passive: false });
+
+        function soltar(e) {
+            if (!activo) return;
+            activo = false;
+            if (eje !== 1) return;
+            eje = 0;
+            var t = e && e.type === 'touchend' && e.changedTouches[0];
+            var queda = abierto;
+            if (t) {
+                var dx = t.clientX - x0, ini = rastro[0];
+                var v = ini ? (t.clientX - ini[1]) / Math.max(16, Date.now() - ini[0]) : 0;   /* px por ms, al final del gesto */
+                // Manda el impulso; si el dedo iba despacio, basta un tercio del recorrido.
+                queda = Math.abs(v) > 0.35 && Math.abs(dx) > 24 ? v > 0
+                    : Math.abs(dx) / panel.offsetWidth > 1 / 3 ? !abierto : abierto;
+            }
+            panel.classList.remove('is-drag');
+            velo.classList.remove('is-drag');
+            void panel.offsetWidth;   // que la transición parta de donde quedó el dedo
+            panel.style.transform = '';
+            velo.style.opacity = '';
+            abrir(queda);
+        }
+        document.addEventListener('touchend', soltar, { passive: true });
+        document.addEventListener('touchcancel', soltar, { passive: true });
     }
 
     /* ========================================================
@@ -689,6 +787,7 @@
            antes de que pase a la siguiente. Los gráficos no giran solos:
            ahí el usuario está comparando, no ojeando. */
         historial();
+        panelYei();
         hojaDetalle();
         navigationState();
 

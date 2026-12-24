@@ -113,7 +113,7 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
 /* ---- Personal Yei: días del mes ---- */
 .yei-day-heading time, [data-theme="dark"] .yei-day-heading time { background: var(--brand-soft); color: var(--brand); }
 
-.mrecent, .mcap { display: none; }
+.mrecent, .mcap, .yeip, .yeip-ov, .yei-open { display: none; }
 
 @media (max-width: 768px) {
     /* El detalle de gasto en móvil se queda como estaba (pedido del usuario). */
@@ -250,12 +250,72 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
         box-shadow: var(--shadow-flat);
     }
     [data-theme="dark"] .yei-day { --yei-halo: rgba(127, 176, 245, .12); background: linear-gradient(112deg, #121F37 30%, #1D3A66); }
-    .yei-day #yeiMonth, [data-theme="dark"] .yei-day #yeiMonth { background: var(--brand-soft); color: var(--brand); }
-    [data-theme="dark"] .yei-day p { color: var(--slate-gray); }
     .yei-bar, [data-theme="dark"] .yei-bar { background: var(--line); box-shadow: none; }
-    .yei-month-pill, [data-theme="dark"] .yei-month-pill { background: var(--white); color: var(--ink-black) !important; box-shadow: inset 0 0 0 1px var(--line); }
-    .yei-month-pill #yeiMonthLabel, [data-theme="dark"] .yei-month-pill #yeiMonthLabel { color: var(--brand); }
     #chartsSection + .mdots .mdot.is-on::before { background: var(--brand); }
+
+    /* ---- Personal Yei: panel que entra desde la izquierda ---- */
+    .yeip {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        z-index: 1200;
+        inset: 0 auto 0 0;
+        width: min(93vw, 440px);
+        overflow: hidden;
+        border-radius: 0 26px 26px 0;
+        background-color: var(--canvas-cream);
+        font-family: var(--font-family);
+        color: var(--ink-black);
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform .36s cubic-bezier(.22, 1, .36, 1), visibility 0s .36s;
+    }
+    [data-theme="dark"] .yeip { background-color: #0A1324; }
+    .yeip.is-open { transform: none; visibility: visible; box-shadow: 18px 0 44px rgba(11, 35, 71, .24); transition-delay: 0s; }
+    .yeip.is-drag { visibility: visible; transition: none; }
+    .yeip:not(.is-open):not(.is-drag) * { animation-play-state: paused !important; }
+    .yeip-ov { display: block; position: fixed; z-index: 1150; inset: 0; background: rgba(11, 35, 71, .45); opacity: 0; pointer-events: none; transition: opacity .28s ease-out; }
+    .yeip-ov.is-open { opacity: 1; pointer-events: auto; }
+    .yeip-ov.is-drag { transition: none; }
+    body.is-yei-open #bottomNav { opacity: 0; pointer-events: none; }
+
+    .yeip-hd { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 12px 64px 18px; background: linear-gradient(#1B5FB4, #0D3A7D); color: #fff; }
+    [data-theme="dark"] .yeip-hd { background: linear-gradient(#174E96, #0C2A59); }
+    .yeip-hd h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: inherit; }
+    .yeip-hd button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; }
+    .yeip-hd button:active { background: rgba(255, 255, 255, .28); }
+    .yeip-hd button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .yeip-hd .material-symbols-outlined { font-size: 20px; }
+    /* La ficha sube sobre la cabecera azul, como el saldo en la portada. */
+    .yeip-bd { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin-top: -54px; padding: 0 14px calc(24px + env(safe-area-inset-bottom)); }
+    .yeip .yei-day { margin: 0; min-height: 148px; box-shadow: 0 14px 30px -16px rgba(11, 35, 71, .32); }
+    .yeip .yei-title { font-size: 14px; font-weight: 500; color: var(--slate-gray); }
+    .yeip .yei-day strong { font-size: clamp(28px, 9vw, 38px); font-weight: 700; }
+    .yeip .yei-month-count { margin-bottom: 10px; font-size: 13px; }
+    .yeip .yei-limit { max-width: 88%; }
+    .yeip-month { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 20px 4px 10px; }
+    .yeip-month h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+    .yeip-month small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--slate-gray); }
+    .yeip-month b { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .yeip .yei-month-list { overflow: visible; padding: 0; font-size: 14px; color: var(--slate-gray); }
+    .yeip .yei-day-group { border: 0; background: var(--white); }
+    .yeip .yei-day-group + .yei-day-group { margin-top: 8px; }
+    .yeip .yei-day-heading { background: none; min-height: 54px; }
+    .yeip :is(.yei-day-heading h3, .yei-day-subtotal, .yei-day-heading time) { font-family: var(--font-family); }
+    .yeip .yei-day-heading h3 { font-size: 14px; font-weight: 600; }
+    .yeip .yei-day-subtotal { font-weight: 600; color: var(--ink-black); }
+    .yeip .yei-month-row strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    /* Con el saldo oculto, aquí tampoco se ven importes. */
+    body:has(#mcardBal.is-oculto) .yeip :is(#yeiAmount, #yeiCardMonthTotal, .yei-day-subtotal, .yei-month-row strong) { font-size: 0; }
+    body:has(#mcardBal.is-oculto) .yeip :is(#yeiAmount, #yeiCardMonthTotal, .yei-day-subtotal, .yei-month-row strong)::after { content: '••••'; font-size: 15px; }
+    body:has(#mcardBal.is-oculto) .yeip #yeiLeft { visibility: hidden; }
+
+    /* Solo aparece al llegar con el teclado; con el dedo se entra deslizando. */
+    .yei-open { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .yei-open:focus-visible { position: static; width: auto; height: 44px; margin-bottom: 12px; padding: 0 18px; clip-path: none; border: 0; border-radius: 14px; background: var(--action); color: #fff; font: 600 14px var(--font-family); }
+    body.card-mode .yei-open { display: none; }
+    @media (prefers-reduced-motion: reduce) { .yeip, .yeip-ov { transition: none; } }
 
     .sidebar-left { background: var(--drawer-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
     [data-theme="dark"] .sidebar-left { background: #0D182C; }
@@ -355,13 +415,12 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1324; }
 
     /* ---- Movimiento: entra una vez, en orden y sin rebotes; también al pasar de cuenta a tarjeta ---- */
     @media (prefers-reduced-motion: no-preference) {
-        body.is-mshell:not(.card-mode) :is(.mwallet, .mrecent, .yei-day, #chartsSection, .mdots),
+        body.is-mshell:not(.card-mode) :is(.mwallet, .mrecent, #chartsSection, .mdots),
         body.is-mshell.card-mode .card-view { animation: bankIn .42s cubic-bezier(.2, .8, .2, 1) backwards; }
         body.is-mshell:not(.card-mode) .mrecent { animation-delay: .06s; }
-        body.is-mshell:not(.card-mode) .yei-day { animation-delay: .12s; }
-        body.is-mshell:not(.card-mode) :is(#chartsSection, .mdots) { animation-delay: .18s; }
+        body.is-mshell:not(.card-mode) :is(#chartsSection, .mdots) { animation-delay: .12s; }
         /* Espera a que la pantalla de carga se vaya para que la entrada se vea. */
-        body:has(#splash:not(.hide)) :is(.mwallet, .mrecent, .yei-day, #chartsSection, .mdots) { animation-play-state: paused !important; }
+        body:has(#splash:not(.hide)) :is(.mwallet, .mrecent, #chartsSection, .mdots) { animation-play-state: paused !important; }
         :is(.mrow, .mwallet-credit) { transition: background-color .15s ease; }
     }
     @keyframes bankIn { from { opacity: 0; transform: translateY(14px); } }

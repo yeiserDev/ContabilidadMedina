@@ -18,9 +18,11 @@ La lógica está en public/mobile-shell.js y las reglas history-unfold, history-
 
 ## Personal Yei
 
-La tarjeta móvil bajo los gráficos resume los gastos de hoy correspondientes a PERSONAL_CATS, actualmente «Gastos yeiser Uni». renderPersonalDay en public/app.js usa la fecha local y actualiza el total cuando cambian los gastos, al volver a la aplicación y al cambiar de día. No incluye otros rubros.
+Desde el 24 de diciembre de 2026 no está en la portada: el usuario pidió que aparezca al deslizar de izquierda a derecha. Es el panel #yeiPanel (panelYei en public/mobile-shell.js, estilos .yeip en public/bank.css), el reverso del historial, que entra por la derecha. El gesto no empieza sobre los gráficos (son un carrusel) ni sobre la barra inferior; #yeiOpen da la misma entrada al teclado y al lector de pantalla. Debajo de la tarjeta va la lista del mes por día (renderYeiMonth), que antes era un modal aparte.
 
-La figura descansa si no hay gasto, está feliz por debajo del límite y se preocupa al alcanzarlo o superarlo. El límite inicial es S/ 30, se cambia en la tarjeta y se guarda en localStorage bajo ct_yei_daily_limit_cents, en centavos. Es local al dispositivo. En grande muestra el gasto de hoy (#yeiAmount, «Hoy · N gastos») y en pequeño el total del mes (#yeiCardMonthTotal; no confundir con #yeiMonthTotal, que es del modal mensual). Debajo del monto de hoy hay una barra del límite diario (#yeiBar: verde, naranja desde el 75 % con una marca en ese punto, roja y pulsando al pasarlo; a su derecha el límite #yeiLimit. «quedan S/ …» o «pasaste S/ …» va en la línea de Hoy, en #yeiLeft) y el total del mes va en una píldora destacada. Los montos cuentan hacia su valor con yeiCountUp y todo respeta reducir movimiento. El importe se oculta junto con el saldo.
+La tarjeta resume los gastos de hoy correspondientes a PERSONAL_CATS, actualmente «Gastos yeiser Uni». renderPersonalDay en public/app.js usa la fecha local y actualiza el total cuando cambian los gastos, al volver a la aplicación y al cambiar de día. No incluye otros rubros.
+
+La figura descansa si no hay gasto, está feliz por debajo del límite y se preocupa al alcanzarlo o superarlo. El límite inicial es S/ 30, se cambia en la tarjeta y se guarda en localStorage bajo ct_yei_daily_limit_cents, en centavos. Es local al dispositivo. En grande muestra el gasto de hoy (#yeiAmount, «N gastos») y sobre la lista el total del mes (#yeiCardMonthTotal). Debajo del monto de hoy hay una barra del límite diario (#yeiBar: verde, naranja desde el 75 % con una marca en ese punto, roja y pulsando al pasarlo; a su derecha el límite #yeiLimit. «quedan S/ …» o «pasaste S/ …» va junto al número de gastos, en #yeiLeft). Los montos cuentan hacia su valor con yeiCountUp y todo respeta reducir movimiento. El importe se oculta junto con el saldo.
 
 Las imágenes son public/yei-descanso.webp, yei-activo.webp y yei-preocupado.webp. Los estados se funden al cambiar. La figura respira, las expresiones de ojos abiertos parpadean y al tocarla reacciona según su estado. La figura del sillón ya tiene los ojos cerrados. Se respeta la preferencia de reducir movimiento y el botón de la figura es independiente del límite.
 
@@ -48,7 +50,7 @@ viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.j
 
 public/bank.css es el tema azul (el usuario pidió que la app se vea profesional, como la de un banco) y se carga después de los demás estilos: redefine los colores, la letra y la portada móvil. Azul para la marca y las acciones, naranja solo para gastar y para abrir el historial, blanco para las superficies. En móvil la cabecera azul es body.is-mshell::before y .mcap pinta la franja de la hora (Safari desde iOS 26 ignora theme-color y toma el color de un elemento fijo y opaco pegado arriba). La barra inferior es una cápsula flotante de cristal: el usuario probó una anclada al borde y no le gustó. lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro.
 
-La portada móvil va en este orden: la ficha con el saldo y la tarjeta de crédito como fila (card.js escribe la deuda), los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo), Personal Yei y los gráficos.
+La portada móvil va en este orden: la ficha con el saldo y la tarjeta de crédito como fila (card.js escribe la deuda), los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo) y los gráficos.
 
 Excepción: #viewRecordModal en móvil conserva sus colores y letra anteriores porque el usuario pidió no tocarlo.
 

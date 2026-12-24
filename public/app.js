@@ -405,21 +405,11 @@ const openM = id => {
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');
 };
-let yeiDetailReturn = null;
-const closeM = (id, returnToYei = true) => {
+const closeM = id => {
     const modal = document.getElementById(id);
     if (id === 'depositModal' && modal.contains(document.activeElement)) document.activeElement.blur();
     const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
     modal.classList.remove('active');
-    if (id === 'viewRecordModal' && yeiDetailReturn) {
-        const { row, scrollTop } = yeiDetailReturn;
-        yeiDetailReturn = null;
-        if (returnToYei) {
-            openM('yeiMonthModal');
-            document.getElementById('yeiMonthList').scrollTop = scrollTop;
-            row.focus({ preventScroll:true });
-        }
-    }
     if (finishDeposit) {
         clearTimeout(depositBalanceTimer);
         depositBalanceTimer = setTimeout(() => {
@@ -556,22 +546,18 @@ function createYeiDayToggle(group, rows) {
     };
 }
 
-document.getElementById('yeiMonthOpen').addEventListener('click', () => {
-    const date = today();
-    const items = personalMonthExpenses(date).sort((a, b) => b.date.localeCompare(a.date));
+// Día desplegado en el panel: el más reciente, hasta que el usuario elija otro.
+let yeiOpenDate;
+function renderYeiMonth(monthItems) {
+    const items = [...monthItems].sort((a, b) => b.date.localeCompare(a.date));
     const list = document.getElementById('yeiMonthList');
     list.replaceChildren();
-    list.scrollTop = 0;
-    document.getElementById('yeiMonthPeriod').textContent = d2(date).toLocaleDateString('es-PE', { month:'long', year:'numeric' });
+    const openDate = yeiOpenDate === undefined ? items[0]?.date : yeiOpenDate;
     const dayTotals = new Map();
-    let totalCents = 0;
     for (const expense of items) {
         const cents = Math.round((Number(expense.amount) || 0) * 100);
-        totalCents += cents;
         dayTotals.set(expense.date, (dayTotals.get(expense.date) || 0) + cents);
     }
-    document.getElementById('yeiMonthTotal').textContent = money(totalCents / 100);
-    document.getElementById('yeiMonthCount').textContent = items.length === 1 ? '1 gasto' : items.length + ' gastos';
     let previousDate, rows;
     let openDay = null;
     for (const expense of items) {
@@ -587,7 +573,10 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
             dateTile.textContent = String(day.getDate()).padStart(2, '0');
             dateTile.setAttribute('aria-hidden', 'true');
             const heading = document.createElement('h3');
-            heading.textContent = day.toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' });
+            // El número va en la ficha y el mes en el título de la lista.
+            const daysAgo = Math.round((d2(today()) - day) / 864e5);
+            heading.textContent = daysAgo === 0 ? 'Hoy' : daysAgo === 1 ? 'Ayer' : day.toLocaleDateString('es-PE', { weekday:'long' });
+            heading.setAttribute('aria-label', day.toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long' }));
             const subtotal = document.createElement('strong');
             subtotal.className = 'yei-day-subtotal';
             subtotal.textContent = money(dayTotals.get(expense.date) / 100);
@@ -597,11 +586,14 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
             rows.className = 'yei-day-rows';
             group.append(header, rows);
             const toggle = createYeiDayToggle(group, rows);
+            rows.inert = !(group.open = expense.date === openDate);
+            if (group.open) openDay = toggle;
             header.addEventListener('click', event => {
                 event.preventDefault();
                 const opening = openDay !== toggle;
                 openDay?.(false);
                 openDay = opening ? toggle : null;
+                yeiOpenDate = opening ? expense.date : null;
                 openDay?.(true);
             });
             list.append(group);
@@ -618,17 +610,11 @@ document.getElementById('yeiMonthOpen').addEventListener('click', () => {
         arrow.setAttribute('aria-hidden', 'true');
         arrow.textContent = 'chevron_right';
         row.append(concept, amount, arrow);
-        row.addEventListener('click', () => {
-            yeiDetailReturn = { row, scrollTop:list.scrollTop };
-            closeM('yeiMonthModal');
-            window.viewRecord('expense', expense.id);
-        });
+        row.addEventListener('click', () => window.viewRecord('expense', expense.id));
         rows.append(row);
     }
     if (!items.length) list.textContent = 'Todavía no tienes gastos personales este mes.';
-    openM('yeiMonthModal');
-    document.querySelector('#yeiMonthModal .modal-x').focus({ preventScroll:true });
-});
+}
 
 // Los montos de Personal Yei cuentan hacia arriba (o abajo) hasta su valor.
 function yeiCountUp(el, targetCents) {
@@ -663,10 +649,9 @@ function renderPersonalDay() {
     }
     const monthName = new Intl.DateTimeFormat('es-PE', { month:'long' }).format(d2(date));
     const plural = n => n === 1 ? '1 gasto' : n + ' gastos';
-    document.getElementById('yeiMonth').textContent = monthName;
     // En grande lo de hoy (lo que mide el límite diario); el mes queda en pequeño.
     yeiCountUp(document.getElementById('yeiAmount'), cents);
-    document.getElementById('yeiCount').textContent = todayCount ? 'Hoy · ' + plural(todayCount) : 'Hoy · sin gastos';
+    document.getElementById('yeiCount').textContent = todayCount ? plural(todayCount) : 'Sin gastos';
     document.getElementById('yeiMonthLabel').textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
     yeiCountUp(document.getElementById('yeiCardMonthTotal'), monthCents);
     document.getElementById('yeiCardMonthCount').textContent = items.length ? plural(items.length) : 'sin gastos';
@@ -703,6 +688,7 @@ function renderPersonalDay() {
     card.classList.toggle('is-worried', cents >= yeiLimit);
     card.setAttribute('aria-label', cents >= yeiLimit ? 'Gastos personales del mes, límite diario alcanzado' : 'Gastos personales del mes');
     card.hidden = false;
+    renderYeiMonth(items);
     clearTimeout(yeiMidnight);
     const next = new Date();
     next.setHours(24, 0, 0, 0);
@@ -1701,13 +1687,13 @@ window.viewRecord = function(type, id) {
     }
 
     document.getElementById('viewRecordEditBtn').onclick = () => {
-        closeM('viewRecordModal', false);
+        closeM('viewRecordModal');
         if (type === 'deposit') editDeposit(id);
         else editExpense(id);
     };
     
     document.getElementById('viewRecordDelBtn').onclick = () => {
-        closeM('viewRecordModal', false);
+        closeM('viewRecordModal');
         if (type === 'deposit') deleteDeposit(id);
         else deleteExpense(id);
     };
