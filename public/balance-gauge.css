@@ -110,7 +110,7 @@
 @media (max-width: 768px) {
     #chartsSection > .chart-card.cashflow-card { display: none; }
     #chartsSection > .chart-card.gauge-mcard { display: flex; flex-direction: column; padding: 14px 16px 12px; }
-    .gauge-mcard { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; }
+    .gauge-mcard { font-family: var(--font-family); }
     .gauge-mcard .gauge-head .insight-title { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
     .gauge-mstage { flex: 1; min-height: 0; display: flex; }
     .gauge-mstage > .bg-empty { margin: auto; }

@@ -23,7 +23,7 @@
 .distribution-card button:focus-visible { outline: 2px solid var(--link-blue); outline-offset: 1px; }
 .dist-empty { color: var(--slate-gray); font-size: 12px; line-height: 1.5; padding: 12px 4px; }
 .dist-overlay { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity 200ms ease; }
-.dist-overlay .dist-sheet { width: min(520px, calc(100% - 24px)); max-height: 85dvh; padding: 0; display: flex; flex-direction: column; border: 0; border-radius: 28px; background: var(--white); font-family: -apple-system, BlinkMacSystemFont, 'Sofia Sans', sans-serif; overflow: hidden; }
+.dist-overlay .dist-sheet { width: min(520px, calc(100% - 24px)); max-height: 85dvh; padding: 0; display: flex; flex-direction: column; border: 0; border-radius: 28px; background: var(--white); font-family: var(--font-family); overflow: hidden; }
 .dist-handle { display: none; }
 .dist-sheet-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 20px 12px; }
 .dist-sheet-header > div { min-width: 0; }

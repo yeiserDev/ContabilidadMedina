@@ -212,7 +212,7 @@
             var h = panel.offsetHeight;
             var x = w - window.innerWidth + boton.left + boton.width / 2;
             var y = boton.top + boton.height / 2;
-            var r = boton.width / 2;
+            var r = Math.min(boton.width, boton.height) / 2;
             var arco = r * .5523;
             var punta = Math.max(0, x - 118);
             // Las cuatro curvas conservan el mismo orden al cambiar de forma.
@@ -691,7 +691,7 @@
             if (!button) return;
             var motions = {
                 bnavMenu: ['rect', ['scale(1)', 'scale(.65)', 'scale(1)']],
-                bnavDeposit: ['path', ['translateY(-3px)', 'translateY(2px)', 'translateY(0)']],
+                bnavHome: ['.bnav-bar', ['scaleY(1)', 'scaleY(.35)', 'scaleY(1)']],
                 bnavScan: ['.scan-line', ['translateY(-5px)', 'translateY(5px)', 'translateY(0)']],
                 bnavExpense: ['svg', ['rotate(0deg)', 'translateX(2px) rotate(-10deg)', 'rotate(0deg)']],
                 bnavHistory: ['path', ['translateX(0)', 'translateX(3px)', 'translateX(0)']]
@@ -706,7 +706,7 @@
         nav.addEventListener('pointerdown', animateIcon);
         nav.addEventListener('click', function (event) { if (event.detail === 0) animateIcon(event); });
         lente(nav.querySelector('.bnav-actions'));
-        var targets = { bnavMenu: 'sidebar', bnavDeposit: 'depositModal',
+        var targets = { bnavMenu: 'sidebar',
             bnavExpense: 'expenseModal', bnavScan: 'scanModal' };
         Object.keys(targets).forEach(function (id) {
             var button = document.getElementById(id);
@@ -736,6 +736,19 @@
            doble en cuanto el gasto llevaba una foto. */
         registrar(document.getElementById('viewRecordImageWrap'),
                   document.querySelector('#viewRecordModal .vr-card'));
+
+        /* Los accesos de la portada no repiten lógica: pulsan el botón de siempre. */
+        document.querySelectorAll('[data-go]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                var destino = document.getElementById(boton.dataset.go);
+                if (destino) destino.click();
+            });
+        });
+        var inicio = document.getElementById('bnavHome');
+        if (inicio) inicio.addEventListener('click', function () {
+            var suave = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+            window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
+        });
 
         var cs = document.getElementById('mcardSwap');
         if (cs) cs.addEventListener('click', function () { openM('filterModal'); });

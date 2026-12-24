@@ -48,19 +48,21 @@ viewRecord en public/app.js arma el modal #viewRecordModal. La escena (escenas.j
 
 ## Tema visual
 
-public/bank.css es el tema azul (el usuario pidió que la app se vea profesional, como la de un banco) y se carga después de los demás estilos: redefine los colores, la letra y la portada móvil. Azul para la marca y las acciones, naranja solo para gastar y para abrir el historial, blanco para las superficies. En móvil la cabecera azul es body.is-mshell::before y .mcap pinta la franja de la hora (Safari desde iOS 26 ignora theme-color y toma el color de un elemento fijo y opaco pegado arriba). La barra inferior es una cápsula flotante de cristal: el usuario probó una anclada al borde y no le gustó. lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro.
+public/bank.css es el tema de la app y se carga después de los demás estilos. Desde el 24 de diciembre de 2026 sigue la app nueva del BCP, según capturas del usuario: degradado naranja, azul y azul noche en las cabeceras, fichas claras y azul vivo para actuar. En móvil el degradado es body.is-mshell::before y .mcap pinta la franja de la hora (Safari desde iOS 26 ignora theme-color y toma el color de un elemento fijo y opaco pegado arriba); por eso todos los degradados empiezan arriba en `--night` liso.
 
-La portada móvil va en este orden: la ficha con el saldo y la tarjeta de crédito como fila (card.js escribe la deuda), los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo) y los gráficos.
+La portada móvil va en este orden: barra con buscar y tema, pestañas Mi cuenta / Tarjeta (.acct-mini, card.js), la ficha de la cuenta con sus acciones y la tarjeta de crédito asomando por debajo (card.js escribe la deuda), Escanear y Reporte, los tres últimos movimientos (renderRecent en app.js, de cualquier ciclo) y los gráficos. Los accesos con `data-go` solo pulsan el botón que ya existía con ese id.
+
+La barra inferior es una sola cápsula flotante: Inicio, Rubros, Gasto, Escanear e Historial (el usuario probó una anclada al borde y no le gustó). lente() en mobile-shell.js mueve la gota bajo el dedo y permite deslizar de un botón a otro. En la vista de tarjeta no aparece.
 
 Excepción: #viewRecordModal en móvil conserva sus colores y letra anteriores porque el usuario pidió no tocarlo.
 
-La letra es la del sistema. Antes se pedía Sofia Sans con un eje que Google no ofrece (respondía 400), así que nunca cargó y se veía Arial.
+Letra: Source Sans 3 para el texto y Exo 2 para títulos e importes, alojadas en public/fonts (licencias en public/licenses) y guardadas por el service worker.
 
 ## Icono y pantalla de carga
 
-El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) es azul a pantalla completa en claro y en oscuro: la barra sube, aparece el nombre y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.
+El icono es una M blanca sobre azul cuyo último palo es una barra naranja (public/icon.svg y los PNG; la versión va en ?v= porque los navegadores guardan los iconos). El splash (#splash en public/index.html) usa el mismo degradado en claro y en oscuro: la barra sube, aparecen el nombre y un indicador de carga, y entra la app en cerca de 1,4 s al abrir; al recargar en la misma sesión (sessionStorage ct_splash) o con movimiento reducido dura cerca de medio segundo.
 
-Las imágenes de public/splash/ son el arranque de iOS y deben coincidir con el primer cuadro del splash. Si cambia la marca, el degradado o el tamaño, ajusta scripts/build-splash.cjs, ejecútalo y copia las etiquetas que imprime. iOS toma el icono y esas imágenes al agregar la app a inicio: para verlas hay que quitarla y volver a agregarla.
+Las imágenes de public/splash/ son el arranque de iOS y deben coincidir con el primer cuadro del splash: tras cambiarlo, ejecuta scripts/build-splash.cjs, que lo fotografía. iOS toma el icono y esas imágenes al agregar la app a inicio: para verlas hay que quitarla y volver a agregarla.
 
 ## Atajo de comprobantes
 
@@ -118,7 +120,7 @@ Todo texto guardado (descripción, rubro, tipo, persona, recordatorio, identific
 
 ## Colores y hojas
 
-Azul real (`--brand`, `#0A43C4` a `#002A8D`) para cabeceras y para navegar o elegir; naranja (`--cta`, `#D1480A`, legible con texto blanco) solo para confirmar. Historial, Mi resumen, Personal Yei, depósito y gasto comparten la misma cabecera azul. El detalle de gasto en móvil conserva sus colores de siempre. Si cambia el azul, hay que cambiarlo también en `public/guardado.html`, `public/manifest.json`, el splash de `public/index.html` y las imágenes de `public/splash/`.
+Azul vivo (`--action`, `#165FFA`) para confirmar y elegir; `--brand` (`#0F49CC`) para texto e iconos; círculos en `--brand-soft`. El naranja (`#D2540A`) solo va en los degradados y en la marca. Historial, Mi resumen, Personal Yei, depósito y gasto comparten `--mesh-bar`. El detalle de gasto en móvil conserva sus colores y letra de siempre. El degradado se repite en `public/guardado.html` y en el splash: si cambia, hay que cambiarlo en los tres.
 
 `COLORS` (public/app.js) es la paleta de rubros; el orden está comprobado para que dos colores seguidos se distingan también con daltonismo.
 

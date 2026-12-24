@@ -310,6 +310,14 @@ const monYear = s => { const d=d2(s); return `${MES[d.getMonth()]} ${d.getFullYe
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const money = n => { const num = Number(n); const formatted = num.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return `S/ ${formatted}`; };
 
+// Importe grande con «S/» y céntimos más pequeños; el texto completo no cambia.
+function paintBalance(el, n) {
+    const [, sign, whole, cents] = money(n).match(/^(\D*)([\d,]+)(.*)$/) || [];
+    if (whole === undefined) { el.textContent = money(n); return; }
+    const part = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
+    el.replaceChildren(part('small', sign), part('b', whole), part('small', cents));
+}
+
 let balanceFrame;
 let displayedBalance;
 let pendingDepositChange = null;
@@ -333,7 +341,7 @@ function animateCount(el, targetNum) {
 
     if (!shouldAnimate) {
         displayedBalance = target;
-        el.textContent = money(target);
+        paintBalance(el, target);
         return;
     }
 
@@ -349,7 +357,7 @@ function animateCount(el, targetNum) {
         const progress = Math.min((now - startTime) / duration, 1);
         const eased = 1 - (1 - progress) ** 3;
         displayedBalance = progress < 1 ? start + (target - start) * eased : target;
-        el.textContent = money(displayedBalance);
+        paintBalance(el, displayedBalance);
         if (progress < 1) balanceFrame = requestAnimationFrame(tick);
         else el.classList.remove('is-decreasing');
     };
@@ -789,7 +797,7 @@ if(typeof Chart!=='undefined'&&!Chart.registry.plugins.get('donutPct')){
             ctx.save();
             ctx.textAlign='center';
             ctx.textBaseline='middle';
-            ctx.font='bold 12px Sofia Sans, Arial';
+            ctx.font='bold 12px "Source Sans 3", Arial';
             ctx.fillStyle='#fff';
             meta.data.forEach((el,i)=>{
                 const v=ds.data[i],p=Math.round(v/total*100);
@@ -803,7 +811,7 @@ if(typeof Chart!=='undefined'&&!Chart.registry.plugins.get('donutPct')){
 }
 // El globo de datos y la leyenda los dibuja Chart.js dentro del canvas, así
 // que ninguna regla de styles.css los alcanza: la única forma de que sigan la
-// paleta (tinta, esquina de --radius-lg, Sofia Sans) es describirlos aquí.
+// paleta (tinta, esquina de --radius-lg, Source Sans) es describirlos aquí.
 // De serie llegaban en Helvetica y con la esquina a 6px, que sobre las
 // tarjetas de cristal cantaba.
 //
@@ -819,9 +827,9 @@ function globoDatos() {
         borderWidth: 1,
         cornerRadius: 14,
         padding: { top: 9, right: 13, bottom: 10, left: 13 },
-        titleFont: { family: 'Sofia Sans, Arial', size: 12, weight: '700' },
+        titleFont: { family: '"Source Sans 3", Arial', size: 12, weight: '700' },
         titleMarginBottom: 5,
-        bodyFont: { family: 'Sofia Sans, Arial', size: 14, weight: '700' },
+        bodyFont: { family: '"Source Sans 3", Arial', size: 14, weight: '700' },
         usePointStyle: true,
         boxWidth: 8,
         boxHeight: 8,
@@ -837,7 +845,7 @@ function globoDatos() {
 function leyendaDatos() {
     const oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
     return {
-        font: { size: 10, family: 'Sofia Sans, Arial' },
+        font: { size: 10, family: '"Source Sans 3", Arial' },
         color: oscuro ? '#B6B2A8' : '#64748b',
         usePointStyle: true,
         pointStyle: 'circle'
@@ -877,7 +885,7 @@ function renderCharts(){
             animation:{duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:500,easing:'easeOutQuart'},
             interaction:{mode:'index',intersect:false},
             plugins:{legend:{display:false},tooltip:Object.assign({},_tt,{callbacks:{title:items=>monthNames[items[0].dataIndex],label:c=>` ${c.dataset.label}: ${money(c.raw)}`}})},
-            scales:{x:{border:{display:false},grid:{display:false},ticks:{color:_dark?'#b6b2a8':'#72716f',font:{size:11,family:'-apple-system, BlinkMacSystemFont, Arial, sans-serif'},padding:8}},
+            scales:{x:{border:{display:false},grid:{display:false},ticks:{color:_dark?'#b6b2a8':'#72716f',font:{size:11,family:'"Source Sans 3", Arial, sans-serif'},padding:8}},
                 y:{beginAtZero:true,border:{display:false,dash:[3,4]},grid:{color:_grid,drawTicks:false},ticks:{maxTicksLimit:4,color:_dark?'#b6b2a8':'#72716f',font:{size:10},padding:8,callback:v=>v>=1000?`${Number((v/1000).toFixed(1))} mil`:v}}}
         }});
     }
@@ -1400,7 +1408,7 @@ function renderRecent(){
         const icon=el('span','mrow-ic'+(dep?' is-in':''));icon.setAttribute('aria-hidden','true');
         icon.innerHTML=dep?'<span class="material-symbols-outlined">arrow_downward</span>':window.getWalletIcon(r.wallet,22);
         const text=el('span','mrow-tx');
-        text.append(el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',`${when} · ${dep?'Depósito':r.category}`));
+        text.append(el('small','',dep?'Depósito':r.category),el('b','',(r.description||'').trim()||(dep?`Depósito ${r.type||''}`:r.category)),el('small','',when));
         row.append(icon,text,el('span','mrow-amt'+(dep?' is-in':''),(dep?'+':'-')+money(r.amount)));
         return row;
     }));
@@ -2733,7 +2741,6 @@ window.openLightbox = function(url) {
 // ====== BOTTOM NAV ======
 const bnavMenu = document.getElementById('bnavMenu');
 const bnavSearch = document.getElementById('bnavSearch');
-const bnavDeposit = document.getElementById('bnavDeposit');
 const bnavExpense = document.getElementById('bnavExpense');
 
 if (bnavMenu) bnavMenu.addEventListener('click', () => {
@@ -2840,7 +2847,6 @@ if (sbOverlay) sbOverlay.addEventListener('click', () => {
         if (depositModal.classList.contains('active')) { syncType(); syncDate(); syncSave(); }
     }).observe(depositModal, { attributes:true, attributeFilter:['class'] });
 })();
-if (bnavDeposit) bnavDeposit.addEventListener('click', () => document.getElementById('openDepositModal').click());
 if (bnavExpense) bnavExpense.addEventListener('click', () => document.getElementById('openExpenseModal').click());
 if (bnavSearch) bnavSearch.addEventListener('click', () => {
     openM('searchModal');
