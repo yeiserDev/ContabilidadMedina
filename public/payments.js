@@ -41,9 +41,12 @@
     window.WALLETS = WALLETS;
     window.WALLET_IDS = WALLETS.map(wallet => wallet.id);
     window.getWalletName = id => walletOf(id).name;
+    // Cada dibujo lleva identificadores propios: si se repiten y el primero está en un
+    // bloque oculto, el navegador deja sin relleno a todos los demás.
+    let serial = 0;
     window.getWalletIcon = (id, size = 22) => {
-        const wallet = walletOf(id);
-        return wallet.mark ? tile(wallet, size) : legacyIcon(wallet.id, size);
+        const wallet = walletOf(id), n = ++serial;
+        return (wallet.mark ? tile(wallet, size) : legacyIcon(wallet.id, size)).replace(/(\sid="|url\(#)([\w-]+)/g, `$1$2-${n}`);
     };
     window.getPayChip = id => {
         const wallet = walletOf(id);

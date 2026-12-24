@@ -6,7 +6,8 @@ const DEF_CATS    = ['Devolución Dinero Prestado','Gastos Diarios','Petróleo E
 // Rubros que se resumen como "Personal" en el historial de cada día.
 const PERSONAL_CATS = ['Gastos yeiser Uni'];
 const DEF_LENDERS = ['Mirtha', 'Yeiser'];
-const COLORS = ['#2563eb','#16a34a','#dc2626','#0d9488','#ea580c','#7c3aed','#c026d3','#059669','#d97706','#4f46e5'];
+// Orden validado: cada color se distingue del siguiente, también con daltonismo.
+const COLORS = ['#1F63E6','#F0640F','#2F9BD6','#D9483B','#8250DF','#2E9E3F','#A855C7','#C28A00','#6C75D9','#C2410C'];
 const DEF_REMINDERS = [
     { id:'r1', desc:'Pagar banco', day:3, repeat:'mensual' },
     { id:'r2', desc:'Pagar luz', day:1, repeat:'inicio' },
@@ -302,6 +303,7 @@ const escJs = s => esc(JSON.stringify(String(s ?? '')));
 const d2 = s => new Date(s+'T12:00:00');
 const fmtDate = s => { const d=d2(s); return `${d.getDate()} de ${MES[d.getMonth()]} ${d.getFullYear()}`; };
 const weekday = s => DIA[d2(s).getDay()];
+const relDay = s => { const days = Math.round((d2(today()) - d2(s)) / 864e5); return days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : weekday(s); };
 const dayNum = s => d2(s).getDate();
 const monShort = s => MES_S[d2(s).getMonth()];
 const monYear = s => { const d=d2(s); return `${MES[d.getMonth()]} ${d.getFullYear()}`; };
@@ -402,16 +404,18 @@ function toast(msg,type='ok'){
 }
 
 // MODALS
+let receiptTimer;
 const openM = id => {
-    if (id === 'depositModal') {
-        document.getElementById('depReceipt').hidden = true;
+    if (id === 'depositModal' || id === 'expenseModal') {
+        clearTimeout(receiptTimer);
+        document.getElementById(id === 'depositModal' ? 'depReceipt' : 'expReceipt').hidden = true;
     }
     document.getElementById(id).classList.add('active');
     document.body.classList.add('modal-open');
 };
 const closeM = id => {
     const modal = document.getElementById(id);
-    if (id === 'depositModal' && modal.contains(document.activeElement)) document.activeElement.blur();
+    if ((id === 'depositModal' || id === 'expenseModal') && modal.contains(document.activeElement)) { document.activeElement.blur(); clearTimeout(receiptTimer); }
     const finishDeposit = id === 'depositModal' && modal.classList.contains('active') && pendingDepositChange !== null;
     modal.classList.remove('active');
     if (finishDeposit) {
@@ -867,8 +871,8 @@ function renderCharts(){
     if(barCtx){
         if(barChart)barChart.destroy();
         barChart=new Chart(barCtx,{type:'bar',data:{labels,datasets:[
-            {label:'Ingresos',data:incData,backgroundColor:_dark?'#69c99b':'#319b70',borderWidth:0,borderRadius:5,borderSkipped:false,maxBarThickness:18,categoryPercentage:0.65,barPercentage:0.85},
-            {label:'Gastos',data:expData,backgroundColor:_dark?'#efac7d':'#d88859',borderWidth:0,borderRadius:5,borderSkipped:false,maxBarThickness:18,categoryPercentage:0.65,barPercentage:0.85}
+            {label:'Ingresos',data:incData,backgroundColor:_dark?'#6C97FF':'#0A43C4',borderWidth:0,borderRadius:5,borderSkipped:false,maxBarThickness:18,categoryPercentage:0.65,barPercentage:0.85},
+            {label:'Gastos',data:expData,backgroundColor:_dark?'#FF9150':'#F0640F',borderWidth:0,borderRadius:5,borderSkipped:false,maxBarThickness:18,categoryPercentage:0.65,barPercentage:0.85}
         ]},options:{responsive:true,maintainAspectRatio:false,
             animation:{duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:500,easing:'easeOutQuart'},
             interaction:{mode:'index',intersect:false},
@@ -1322,7 +1326,7 @@ function renderDaily(){
         const dc = DAY_COLORS[dayOfWeek];
         const card=document.createElement('div');card.className='day-card';card.dataset.date=dt;card.style.animationDelay=`${idx*.04}s`;
         const totalItems = deps.length + exps.length;
-        let h=`<div class="day-head" onclick="toggleDay(${escJs(dt)})" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${weekday(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
+        let h=`<div class="day-head" onclick="toggleDay(${escJs(dt)})" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${relDay(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
         deps.forEach(dep=>{h+=`<div class="row-deposit" onclick="viewRecord('deposit',${escJs(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
@@ -1501,7 +1505,7 @@ window.toggleDay = function(dt) {
 
 // ====== EDIT / DELETE ======
 window.editDeposit=requireAuth(function(id){const dep=deposits.find(d=>d.id===id);if(!dep)return;editDepositId=id;document.getElementById('depositModalTitle').textContent='Editar Depósito';document.getElementById('depositDate').value=dep.date;document.getElementById('depositType').value=dep.type;document.getElementById('depositAmount').value=formatMoneyInput(dep.amount);document.getElementById('depositDescription').value=dep.description||'';document.getElementById('depositCycleStart').checked=!!dep.isCycleStart;openM('depositModal');});
-window.editExpense=requireAuth(function(id){const exp=expenses.find(e=>e.id===id);if(!exp)return;editExpenseId=id;document.getElementById('expenseModalTitle').textContent='Editar Gasto';document.getElementById('expenseDate').value=exp.date;populateCatSelect();document.getElementById('expenseCategory').value=exp.category;document.getElementById('expenseDescription').value=exp.description||'';document.getElementById('expenseAmount').value=formatMoneyInput(exp.amount);document.getElementById('expenseWallet').value=exp.wallet||'efectivo';resetImageUI();const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);if(imgs.length){pendingImagesData=[...imgs];renderPendingImages();document.getElementById('imgUploadBtn').querySelector('span:last-child').textContent='Adjuntar fotos';}openM('expenseModal');});
+window.editExpense=requireAuth(function(id){const exp=expenses.find(e=>e.id===id);if(!exp)return;editExpenseId=id;document.getElementById('expenseModalTitle').textContent='Editar gasto';document.getElementById('expenseDate').value=exp.date;populateCatSelect();document.getElementById('expenseCategory').value=exp.category;document.getElementById('expenseDescription').value=exp.description||'';document.getElementById('expenseAmount').value=formatMoneyInput(exp.amount);document.getElementById('expenseWallet').value=exp.wallet||'efectivo';resetImageUI();const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);if(imgs.length){pendingImagesData=[...imgs];renderPendingImages();document.getElementById('imgUploadBtn').querySelector('span:last-child').textContent='Adjuntar fotos';}openM('expenseModal');});
 window.deleteDeposit=requireAuth(function(id){confirm_('Eliminar Depósito','¿Estás seguro?',()=>{deposits=deposits.filter(d=>d.id!==id);persist();renderAll();toast('Depósito eliminado');});});
 // Borra en Google Drive los comprobantes cuyas URLs apuntan a nuestro backend.
 // Las URLs viejas de ImgBB (no coinciden con el patrón) se ignoran.
@@ -1750,7 +1754,13 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
     document.getElementById('depReceiptTitle').textContent = wasEdit ? 'Depósito actualizado' : 'Depósito registrado';
     document.getElementById('depReceiptAmount').textContent = money(amount);
     document.getElementById('depReceiptDate').textContent = d2(date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
-    const receipt = document.getElementById('depReceipt');
+    showReceipt('depositModal', 'depReceipt');
+    renderAll();
+});
+
+// La constancia sustituye al formulario en la misma hoja y se cierra sola.
+function showReceipt(modalId, receiptId) {
+    const receipt = document.getElementById(receiptId);
     const sheet = receipt.parentElement;
     const previousHeight = sheet.offsetHeight;
     receipt.hidden = false;
@@ -1759,13 +1769,37 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
             duration: 360, easing: 'cubic-bezier(.22, .72, .26, 1)'
         });
     }
-    document.getElementById('depDone').focus({ preventScroll: true });
-    renderAll();
-});
+    receipt.querySelector('button').focus({ preventScroll: true });
+    clearTimeout(receiptTimer);
+    receiptTimer = setTimeout(() => closeM(modalId), 3600);
+}
+
+// El teclado del iPhone tapa una hoja pegada abajo: se ajusta a la parte visible.
+function keepAboveKeyboard(modal) {
+    const viewport = window.visualViewport;
+    const fields = modal.querySelector('.dep-body');
+    let fitFrame = 0;
+    const fit = () => {
+        if (!viewport || !modal.classList.contains('active')) return;
+        modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
+        modal.style.setProperty('--dep-visible-top', viewport.offsetTop + 'px');
+        const field = document.activeElement;
+        if (!fields.contains(field) || !field.matches('input[type="text"], textarea')) return;
+        const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
+        if (overflow > 0) fields.scrollTop += overflow;
+    };
+    const schedule = () => {
+        if (fitFrame || !modal.classList.contains('active')) return;
+        fitFrame = requestAnimationFrame(() => { fitFrame = 0; fit(); });
+    };
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
+    modal.addEventListener('focusin', schedule);
+    return schedule;
+}
 
 {
     const modal = document.getElementById('depositModal');
-    const fields = modal.querySelector('.dep-body');
     const description = document.getElementById('depositDescription');
     const recentConcepts = document.getElementById('depositRecentConcepts');
     const presetButtons = [...modal.querySelectorAll('[data-concept]')];
@@ -1814,27 +1848,7 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
         event.stopPropagation();
         description.blur();
     });
-    const viewport = window.visualViewport;
-    let fitFrame = 0;
-    function fitDepositViewport() {
-        if (!viewport || !modal.classList.contains('active')) return;
-        modal.style.setProperty('--dep-visible-height', viewport.height + 'px');
-        modal.style.setProperty('--dep-visible-top', viewport.offsetTop + 'px');
-        const field = document.activeElement;
-        if (!fields.contains(field) || !field.matches('input[type="text"], textarea')) return;
-        const overflow = field.getBoundingClientRect().bottom - fields.getBoundingClientRect().bottom + 10;
-        if (overflow > 0) fields.scrollTop += overflow;
-    }
-    function scheduleDepositFit() {
-        if (fitFrame || !modal.classList.contains('active')) return;
-        fitFrame = requestAnimationFrame(() => {
-            fitFrame = 0;
-            fitDepositViewport();
-        });
-    }
-    viewport?.addEventListener('resize', scheduleDepositFit);
-    viewport?.addEventListener('scroll', scheduleDepositFit);
-    modal.addEventListener('focusin', scheduleDepositFit);
+    const scheduleDepositFit = keepAboveKeyboard(modal);
     new MutationObserver(() => {
         if (!modal.classList.contains('active')) return;
         renderRecentConcepts();
@@ -1844,12 +1858,22 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
 }
 
 // ====== EVENTS: EXPENSE ======
-document.getElementById('openExpenseModal').addEventListener('click',requireAuth(()=>{editExpenseId=null;document.getElementById('expenseModalTitle').textContent='Nuevo Gasto';document.getElementById('expenseDate').value=today();document.getElementById('expenseAmount').value='';document.getElementById('expenseDescription').value='';document.getElementById('expenseWallet').value='bcp';populateCatSelect();resetImageUI();openM('expenseModal');setTimeout(()=>document.getElementById('expenseDescription').focus(),120);}));
+document.getElementById('openExpenseModal').addEventListener('click',requireAuth(()=>{editExpenseId=null;document.getElementById('expenseModalTitle').textContent='Nuevo gasto';document.getElementById('expenseDate').value=today();document.getElementById('expenseAmount').value='';document.getElementById('expenseDescription').value='';document.getElementById('expenseWallet').value='bcp';populateCatSelect();resetImageUI();openM('expenseModal');setTimeout(()=>document.getElementById('expenseAmount').focus({preventScroll:true}),120);}));
 async function saveExpense({ quiet = false } = {}) {
     if (!currentUser) { toast('Inicia sesión para guardar.', 'err'); return false; }
     if (document.getElementById('saveExpense').disabled || imagenesProcesando) return false;
     const date=document.getElementById('expenseDate').value,category=document.getElementById('expenseCategory').value,description=document.getElementById('expenseDescription').value.trim(),amount=parseMoney(document.getElementById('expenseAmount').value),wallet=document.getElementById('expenseWallet').value;
-    if(!date||!category||!Number.isFinite(amount)||amount<=0||!(window.WALLET_IDS||['bcp','yape','efectivo']).includes(wallet)){toast('Completa correctamente','err');return false;}
+    if (!Number.isFinite(amount) || amount <= 0) {
+        const hero = document.querySelector('#expenseModal .dep-hero'), label = hero.querySelector('.dep-money');
+        hero.classList.remove('is-shake'); void hero.offsetWidth; hero.classList.add('is-shake');
+        label.textContent = 'Ingresa un importe'; label.classList.add('is-err');
+        document.getElementById('expenseAmount').focus();
+        return false;
+    }
+    if (!date || !category || !(window.WALLET_IDS || ['bcp','yape','efectivo']).includes(wallet)) {
+        toast(!category ? 'Elige un rubro' : !date ? 'Elige una fecha' : 'Elige cómo pagaste', 'err');
+        return false;
+    }
     
     const btn = document.getElementById('saveExpense');
     const originalText = btn.textContent;
@@ -1939,16 +1963,16 @@ async function saveExpense({ quiet = false } = {}) {
                 delete exp.imageUrl; // migrate old field
             }
             editExpenseId=null;
-            persist();closeM('expenseModal');renderAll();
-            if (!quiet) toast('Gasto actualizado');
+            persist();renderAll();
+            if (quiet) closeM('expenseModal'); else showExpenseReceipt('Gasto actualizado', { date, category, amount, wallet });
         }
         else{
             const nx={id:uid(),date,category,description,amount,wallet};
             if (pendingScanHash) nx.receiptHash = pendingScanHash;
             if(finalImageUrls.length > 0) nx.imageUrls = finalImageUrls;
             expenses.push(nx);
-            persist();closeM('expenseModal');renderAll();
-            if (!quiet) toast(`Gasto de ${money(amount)} registrado`);
+            persist();renderAll();
+            if (quiet) closeM('expenseModal'); else showExpenseReceipt('Gasto registrado', nx);
             return nx.id;
         }
         return true;
@@ -1960,7 +1984,87 @@ async function saveExpense({ quiet = false } = {}) {
         btn.disabled = false;
     }
 }
-document.getElementById('saveExpense').addEventListener('click', saveExpense);
+document.getElementById('saveExpense').addEventListener('click', () => {
+    if (document.getElementById('expReceipt').hidden) saveExpense();
+});
+
+function showExpenseReceipt(title, expense) {
+    document.getElementById('expReceiptTitle').textContent = title;
+    document.getElementById('expReceiptAmount').textContent = money(expense.amount);
+    const rows = [['Rubro', expense.category], ['Pagaste con', window.getWalletName(expense.wallet)], ['Fecha', d2(expense.date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' })]];
+    document.getElementById('expReceiptRows').replaceChildren(...rows.map(([term, value]) => {
+        const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = term; dd.textContent = value; row.append(dt, dd);
+        return row;
+    }));
+    showReceipt('expenseModal', 'expReceipt');
+}
+
+// ====== HOJA DE GASTO: rubro, método y fecha a un toque ======
+const syncExpenseForm = (() => {
+    const $ = id => document.getElementById(id);
+    const modal = $('expenseModal'), category = $('expenseCategory'), wallet = $('expenseWallet'), date = $('expenseDate'), amount = $('expenseAmount');
+    const isoDay = offset => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('sv'); };
+    const chip = (value, name, mark) => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'exp-chip'; button.dataset.value = value;
+        button.append(mark, name);
+        return button;
+    };
+    function build() {
+        $('expenseCats').replaceChildren(...categories.map((name, index) => {
+            const dot = document.createElement('i');
+            dot.style.background = COLORS[index % COLORS.length];
+            return chip(name, name, dot);
+        }));
+        // Primero los métodos que más usas.
+        const uses = {};
+        expenses.forEach(expense => { uses[expense.wallet] = (uses[expense.wallet] || 0) + 1; });
+        const ids = [...wallet.options].map(option => option.value).sort((a, b) => (uses[b] || 0) - (uses[a] || 0));
+        $('expensePays').replaceChildren(...ids.map(id => {
+            const icon = document.createElement('span');
+            icon.innerHTML = window.getWalletIcon(id, 24);
+            return chip(id, window.getWalletName(id), icon);
+        }));
+    }
+    function sync() {
+        [['expenseCats', category], ['expensePays', wallet]].forEach(([box, select]) => {
+            for (const button of $(box).children) button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
+        });
+        modal.querySelectorAll('[data-exp-day]').forEach(button => button.setAttribute('aria-pressed', String(isoDay(+button.dataset.expDay) === date.value)));
+        date.classList.toggle('is-on', !!date.value && !modal.querySelector('[data-exp-day][aria-pressed="true"]'));
+        const value = parseMoney(amount.value);
+        $('saveExpense').classList.toggle('is-empty', !(value > 0));
+        if (value > 0 || !modal.classList.contains('active')) {
+            const label = modal.querySelector('.dep-money');
+            label.textContent = 'Importe del gasto'; label.classList.remove('is-err');
+        }
+    }
+    modal.addEventListener('click', event => {
+        const button = event.target.closest('.exp-chip, [data-exp-day]');
+        if (!button) return;
+        if (button.dataset.expDay) date.value = isoDay(+button.dataset.expDay);
+        else (button.parentElement.id === 'expenseCats' ? category : wallet).value = button.dataset.value;
+        sync();
+    });
+    modal.addEventListener('input', sync);
+    modal.addEventListener('change', sync);
+    $('expenseDescription').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) event.target.blur(); });
+    const fit = keepAboveKeyboard(modal);
+    let wasOpen = false;
+    new MutationObserver(() => {
+        const open = modal.classList.contains('active');
+        if (open && !wasOpen) {
+            build(); sync(); fit();
+            modal.querySelector('.dep-body').scrollTop = 0;
+            const pays = $('expensePays'), on = pays.querySelector('[aria-pressed="true"]');
+            const left = on ? on.offsetLeft - pays.offsetLeft : 0;
+            pays.scrollLeft = on && left + on.offsetWidth > pays.clientWidth ? left - 40 : 0;
+        }
+        wasOpen = open;
+    }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+    return sync;
+})();
 
 document.getElementById('expenseDescription').addEventListener('input', (e) => {
     const text = e.target.value.trim().toLowerCase();
@@ -1974,9 +2078,7 @@ document.getElementById('expenseDescription').addEventListener('input', (e) => {
         // Only update if it actually changes, to avoid jitter
         if (catSelect.value !== match.category && categories.includes(match.category)) {
             catSelect.value = match.category;
-            catSelect.style.transition = 'all 0.3s';
-            catSelect.style.boxShadow = '0 0 0 2px var(--signal-orange)';
-            setTimeout(() => { catSelect.style.boxShadow = 'none'; }, 600);
+            syncExpenseForm();
         }
     }
 });
@@ -2074,7 +2176,7 @@ function renderCalendar(){
         if(dailyData[d]){
             if(dailyData[d].exp > 0){
                 const opacity = Math.max(0.15, dailyData[d].exp / maxDailyExp);
-                styleStr = `background-color: rgba(220, 38, 38, ${opacity}); color: ${opacity > 0.5 ? '#fff' : 'var(--ink-black)'}; border: none; font-weight: ${opacity > 0.5 ? '700' : '500'};`;
+                styleStr = `background-color: rgba(10, 67, 196, ${opacity}); color: ${opacity > 0.5 ? '#fff' : 'var(--ink-black)'}; border: none; font-weight: ${opacity > 0.5 ? '700' : '500'};`;
             } else if(dailyData[d].dep > 0){
                 styleStr = `background-color: rgba(22, 163, 74, 0.2); color: #16a34a; border: none; font-weight: 700;`;
             }

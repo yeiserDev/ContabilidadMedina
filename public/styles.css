@@ -9967,7 +9967,7 @@ body.modal-open { overflow: hidden; }
 }
 
 /* ---- Nuevo depósito: hoja moderna ---- */
-#depositModal .modal {
+:is(#depositModal, #expenseModal) .modal {
     --dep-paper: #fff;
     --dep-bg: #f6f5f3;
     --dep-muted: #6f6d6a;
@@ -9982,7 +9982,7 @@ body.modal-open { overflow: hidden; }
     max-height: 94dvh;
     font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
-[data-theme="dark"] #depositModal .modal {
+[data-theme="dark"] :is(#depositModal, #expenseModal) .modal {
     --dep-paper: #2b2a28;
     --dep-bg: #1e1d1c;
     --dep-muted: #b5b2ad;
@@ -10000,9 +10000,9 @@ body.modal-open { overflow: hidden; }
 .dep-hero-ic { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--dep-green-soft); color:var(--dep-green); font-size:24px; margin-bottom:8px; }
 .dep-money { color:var(--dep-muted); font-size:13.5px; font-weight:550; }
 .dep-number { display:flex; align-items:baseline; justify-content:center; gap:6px; margin-top:2px; font-size:26px; font-weight:600; color:var(--dep-muted); }
-#depositAmount { field-sizing:content; width:auto; max-width:calc(100% - 56px); min-width:3.6ch; border:0; outline:0; padding:0; font-family:inherit; font-size:clamp(44px,12vw,56px); font-weight:700; line-height:1.15; letter-spacing:-.05em; background:transparent; color:var(--ink-black); caret-color:var(--dep-green); text-align:center; font-variant-numeric:tabular-nums; }
-@supports not (field-sizing:content) { #depositAmount { width:6ch; } }
-#depositAmount::placeholder { color:color-mix(in srgb, var(--dep-muted) 55%, transparent); }
+:is(#depositAmount, #expenseAmount) { field-sizing:content; width:auto; max-width:calc(100% - 56px); min-width:3.6ch; border:0; outline:0; padding:0; font-family:inherit; font-size:clamp(44px,12vw,56px); font-weight:700; line-height:1.15; letter-spacing:-.05em; background:transparent; color:var(--ink-black); caret-color:var(--dep-green); text-align:center; font-variant-numeric:tabular-nums; }
+@supports not (field-sizing:content) { :is(#depositAmount, #expenseAmount) { width:6ch; } }
+:is(#depositAmount, #expenseAmount)::placeholder { color:color-mix(in srgb, var(--dep-muted) 55%, transparent); }
 .dep-quick { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
 .dep-quick button, .dep-dates button { min-height:34px; padding:0 14px; border-radius:99px; border:1px solid var(--line); background:var(--dep-paper); color:var(--ink-black); font:600 13.5px inherit; font-family:inherit; cursor:pointer; font-variant-numeric:tabular-nums; transition:transform .12s ease, background .15s ease; }
 .dep-quick button:active, .dep-dates button:active { transform:scale(.95); }
@@ -10029,14 +10029,14 @@ body.modal-open { overflow: hidden; }
 #depositCycleStart:checked { background:var(--dep-green); }
 #depositCycleStart:checked::before { transform:translateX(19px); }
 .dep-foot { flex:none; padding:10px 18px max(14px, env(safe-area-inset-bottom)); background:var(--dep-bg); border-top:1px solid var(--line-faint); }
-#saveDeposit { width:100%; min-height:52px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:16px; background:linear-gradient(135deg, #16a34a, #15803d); color:#fff; font:650 16px inherit; font-family:inherit; cursor:pointer; box-shadow:0 8px 20px -8px rgba(21,128,61,.6); transition:transform .12s ease; }
-#saveDeposit:active { transform:scale(.98); }
-#saveDeposit .material-symbols-outlined { font-size:20px; }
-.dep-x:focus-visible, .dep-quick button:focus-visible, .dep-seg button:focus-visible, .dep-dates button:focus-visible, #saveDeposit:focus-visible { outline:2px solid var(--signal-orange); outline-offset:2px; }
+:is(#saveDeposit, #saveExpense) { width:100%; min-height:52px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:16px; background:linear-gradient(135deg, #16a34a, #15803d); color:#fff; font:650 16px inherit; font-family:inherit; cursor:pointer; box-shadow:0 8px 20px -8px rgba(21,128,61,.6); transition:transform .12s ease; }
+:is(#saveDeposit, #saveExpense):active { transform:scale(.98); }
+:is(#saveDeposit, #saveExpense) .material-symbols-outlined { font-size:20px; }
+.dep-x:focus-visible, .dep-quick button:focus-visible, .dep-seg button:focus-visible, .dep-dates button:focus-visible, :is(#saveDeposit, #saveExpense):focus-visible { outline:2px solid var(--signal-orange); outline-offset:2px; }
 @media(max-width:768px) {
-    #depositModal { align-items:flex-end; }
-    #depositModal .modal { width:100%; max-width:500px; border-radius:24px 24px 0 0; }
-    #depositModal .modal::before { content:''; display:block; flex:none; width:34px; height:4px; border-radius:4px; margin:8px auto 0; background:var(--line-strong); }
+    :is(#depositModal, #expenseModal) { align-items:flex-end; }
+    :is(#depositModal, #expenseModal) .modal { width:100%; max-width:500px; border-radius:24px 24px 0 0; }
+    :is(#depositModal, #expenseModal) .modal::before { content:''; display:block; flex:none; width:34px; height:4px; border-radius:4px; margin:8px auto 0; background:var(--line-strong); }
 }
 @media (prefers-reduced-motion: reduce) { .dep-seg button, #depositCycleStart, #depositCycleStart::before { transition:none; } }
 [data-theme="dark"] .dep-seg button[aria-checked="true"] { background:#46433f; box-shadow:0 1px 3px rgba(0,0,0,.4); }
@@ -10047,19 +10047,19 @@ body.modal-open { overflow: hidden; }
 .dep-date.is-on { background:var(--ink-black); border-color:transparent; }
 .dep-date.is-on .dep-date-txt, .dep-date.is-on .material-symbols-outlined { color:var(--dep-paper); }
 
-#saveDeposit { position:relative; overflow:hidden; transition:transform .12s ease, background .3s ease, box-shadow .3s ease; }
-#saveDeposit > span { display:inline-flex; align-items:center; gap:8px; transition:opacity .2s ease, transform .3s cubic-bezier(.34,1.4,.64,1); }
+:is(#saveDeposit, #saveExpense) { position:relative; overflow:hidden; transition:transform .12s ease, background .3s ease, box-shadow .3s ease; }
+:is(#saveDeposit, #saveExpense) > span { display:inline-flex; align-items:center; gap:8px; transition:opacity .2s ease, transform .3s cubic-bezier(.34,1.4,.64,1); }
 .dep-save-done { position:absolute; inset:0; justify-content:center; opacity:0; transform:translateY(12px); }
 .dep-save-done svg { fill:none; stroke:#fff; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .dep-save-done circle { stroke-dasharray:66; stroke-dashoffset:66; opacity:.55; }
 .dep-save-done path { stroke-dasharray:16; stroke-dashoffset:16; }
-#saveDeposit.is-saved { background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 10px 26px -8px rgba(22,163,74,.75); }
-#saveDeposit.is-saved .dep-save-idle { opacity:0; transform:translateY(-12px); }
-#saveDeposit.is-saved .dep-save-done { opacity:1; transform:none; }
-#saveDeposit.is-saved .dep-save-done circle { animation:depDraw .45s ease-out .05s forwards; }
-#saveDeposit.is-saved .dep-save-done path { animation:depDraw .32s ease-out .32s forwards; }
-#saveDeposit.is-saved::after { content:''; position:absolute; left:50%; top:50%; width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,.35); transform:translate(-50%,-50%) scale(0); animation:depRipple .7s ease-out forwards; }
-.dep-hero.is-saved #depositAmount { animation:depPulse .5s cubic-bezier(.34,1.5,.64,1); color:var(--dep-green); }
+:is(#saveDeposit, #saveExpense).is-saved { background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 10px 26px -8px rgba(22,163,74,.75); }
+:is(#saveDeposit, #saveExpense).is-saved .dep-save-idle { opacity:0; transform:translateY(-12px); }
+:is(#saveDeposit, #saveExpense).is-saved .dep-save-done { opacity:1; transform:none; }
+:is(#saveDeposit, #saveExpense).is-saved .dep-save-done circle { animation:depDraw .45s ease-out .05s forwards; }
+:is(#saveDeposit, #saveExpense).is-saved .dep-save-done path { animation:depDraw .32s ease-out .32s forwards; }
+:is(#saveDeposit, #saveExpense).is-saved::after { content:''; position:absolute; left:50%; top:50%; width:12px; height:12px; border-radius:50%; background:rgba(255,255,255,.35); transform:translate(-50%,-50%) scale(0); animation:depRipple .7s ease-out forwards; }
+.dep-hero.is-saved :is(#depositAmount, #expenseAmount) { animation:depPulse .5s cubic-bezier(.34,1.5,.64,1); color:var(--dep-green); }
 .dep-hero.is-saved .dep-hero-ic { animation:depPulse .5s cubic-bezier(.34,1.5,.64,1) .05s; }
 .dep-hero.is-shake { animation:depShake .42s ease; }
 @keyframes depDraw { to { stroke-dashoffset:0; } }
@@ -10067,14 +10067,14 @@ body.modal-open { overflow: hidden; }
 @keyframes depPulse { 0% { transform:scale(1); } 45% { transform:scale(1.08); } 100% { transform:scale(1); } }
 @keyframes depShake { 0%,100% { transform:none; } 20% { transform:translateX(-8px); } 40% { transform:translateX(7px); } 60% { transform:translateX(-5px); } 80% { transform:translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
-    #saveDeposit > span, #saveDeposit.is-saved::after, .dep-hero.is-saved #depositAmount, .dep-hero.is-saved .dep-hero-ic, .dep-hero.is-shake { animation:none; transition:none; }
-    #saveDeposit.is-saved .dep-save-done circle, #saveDeposit.is-saved .dep-save-done path { animation:none; stroke-dashoffset:0; }
+    :is(#saveDeposit, #saveExpense) > span, :is(#saveDeposit, #saveExpense).is-saved::after, .dep-hero.is-saved :is(#depositAmount, #expenseAmount), .dep-hero.is-saved .dep-hero-ic, .dep-hero.is-shake { animation:none; transition:none; }
+    :is(#saveDeposit, #saveExpense).is-saved .dep-save-done circle, :is(#saveDeposit, #saveExpense).is-saved .dep-save-done path { animation:none; stroke-dashoffset:0; }
 }
 .dep-money.is-err { color:#dc2626; font-weight:650; }
 [data-theme="dark"] .dep-money.is-err { color:#f87171; }
 
 /* ---- Depósito: botón Guardar sobrio y calendario ---- */
-#saveDeposit {
+:is(#saveDeposit, #saveExpense) {
     background: var(--ink-black);
     color: var(--dep-paper);
     border-radius: 14px;
@@ -10084,19 +10084,19 @@ body.modal-open { overflow: hidden; }
     box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px -10px rgba(0,0,0,.45);
     font-variant-numeric: tabular-nums;
 }
-#saveDeposit.is-empty { background: color-mix(in srgb, var(--ink-black) 22%, var(--dep-bg)); color: var(--dep-muted); box-shadow: none; }
-#saveDeposit.is-saved { background: #16a34a; color: #fff; box-shadow: 0 8px 20px -8px rgba(22,163,74,.7); }
-[data-theme="dark"] #saveDeposit { background: #f3f1ee; color: #1c1b1a; }
-[data-theme="dark"] #saveDeposit.is-empty { background: #3a3835; color: #9b978f; }
-[data-theme="dark"] #saveDeposit.is-saved { background: #22c55e; color: #fff; }
-#saveDeposit.is-saved .dep-save-done svg { stroke: currentColor; }
+:is(#saveDeposit, #saveExpense).is-empty { background: color-mix(in srgb, var(--ink-black) 22%, var(--dep-bg)); color: var(--dep-muted); box-shadow: none; }
+:is(#saveDeposit, #saveExpense).is-saved { background: #16a34a; color: #fff; box-shadow: 0 8px 20px -8px rgba(22,163,74,.7); }
+[data-theme="dark"] :is(#saveDeposit, #saveExpense) { background: #f3f1ee; color: #1c1b1a; }
+[data-theme="dark"] :is(#saveDeposit, #saveExpense).is-empty { background: #3a3835; color: #9b978f; }
+[data-theme="dark"] :is(#saveDeposit, #saveExpense).is-saved { background: #22c55e; color: #fff; }
+:is(#saveDeposit, #saveExpense).is-saved .dep-save-done svg { stroke: currentColor; }
 
 /* ---- Calendario propio del depósito (estilo del calendario de la app) ---- */
 .dep-date { border:1px solid var(--line); font-family:inherit; color:inherit; }
 .dep-date-chev { margin-left:auto; font-size:18px !important; transition:transform .2s ease; }
 .dep-date.is-open .dep-date-chev { transform:rotate(180deg); }
 .dep-cal { width:min(100%, 306px); align-self:center; padding:6px 10px 10px; border-radius:15px; border:1px solid var(--line-faint); background:var(--dep-paper); }
-#depositModal .modal { position:relative; }
+:is(#depositModal, #expenseModal) .modal { position:relative; }
 #depositCalOverlay {
     position:absolute;
     inset:0;
@@ -10134,20 +10134,20 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .dep-date-chev { transition:none; } }
 
 /* Depósito: importe, preferencias y constancia. */
-#depositModal .dep-toolbar { display:flex; flex-direction:row-reverse; justify-content:space-between; padding:10px 20px; }
-#depositModal .dep-toolbar h2 { font:650 22px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif; letter-spacing:-.035em; }
-#depositModal .dep-toolbar > span { display:none; }
-#depositModal .dep-body { padding-inline:18px; gap:14px; }
-#depositModal .dep-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:20px; align-items:flex-start; text-align:left; padding:16px 18px; background:linear-gradient(115deg,#252b29,#193d31); color:white; }
-#depositModal .dep-hero::before { content:''; position:absolute; z-index:-1; right:-70px; top:-95px; width:190px; height:190px; border-radius:50%; border:1px solid #ffffff19; box-shadow:0 0 0 22px #ffffff05,0 0 0 45px #ffffff04; }
-#depositModal .dep-hero-ic { position:absolute; top:12px; right:15px; width:30px; height:30px; font-size:18px; background:#ffffff15; color:#b3e6cc; }
-#depositModal .dep-money { color:#d4e5dc; font-size:13px; }
-#depositModal .dep-number { width:100%; justify-content:flex-start; color:#a7cfbb; }
-#depositModal #depositAmount { text-align:left; width:100%; font-size:42px; color:white; caret-color:white; }
-#depositModal #depositAmount::placeholder { color:#eee; }
-#depositModal .dep-quick { gap:6px; margin-top:10px; }
-#depositModal .dep-quick button { padding:0 10px; min-height:32px; font:550 13px system-ui; color:#f4faf6; background:#ffffff0d; border-color:#ffffff30; }
-#depositModal .dep-cap { text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink-black); }
+:is(#depositModal, #expenseModal) .dep-toolbar { display:flex; flex-direction:row-reverse; justify-content:space-between; padding:10px 20px; }
+:is(#depositModal, #expenseModal) .dep-toolbar h2 { font:650 22px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif; letter-spacing:-.035em; }
+:is(#depositModal, #expenseModal) .dep-toolbar > span { display:none; }
+:is(#depositModal, #expenseModal) .dep-body { padding-inline:18px; gap:14px; }
+:is(#depositModal, #expenseModal) .dep-hero { position:relative; isolation:isolate; overflow:hidden; border-radius:20px; align-items:flex-start; text-align:left; padding:16px 18px; background:linear-gradient(115deg,#252b29,#193d31); color:white; }
+:is(#depositModal, #expenseModal) .dep-hero::before { content:''; position:absolute; z-index:-1; right:-70px; top:-95px; width:190px; height:190px; border-radius:50%; border:1px solid #ffffff19; box-shadow:0 0 0 22px #ffffff05,0 0 0 45px #ffffff04; }
+:is(#depositModal, #expenseModal) .dep-hero-ic { position:absolute; top:12px; right:15px; width:30px; height:30px; font-size:18px; background:#ffffff15; color:#b3e6cc; }
+:is(#depositModal, #expenseModal) .dep-money { color:#d4e5dc; font-size:13px; }
+:is(#depositModal, #expenseModal) .dep-number { width:100%; justify-content:flex-start; color:#a7cfbb; }
+:is(#depositModal, #expenseModal) :is(#depositAmount, #expenseAmount) { text-align:left; width:100%; font-size:42px; color:white; caret-color:white; }
+:is(#depositModal, #expenseModal) :is(#depositAmount, #expenseAmount)::placeholder { color:#eee; }
+:is(#depositModal, #expenseModal) .dep-quick { gap:6px; margin-top:10px; }
+:is(#depositModal, #expenseModal) .dep-quick button { padding:0 10px; min-height:32px; font:550 13px system-ui; color:#f4faf6; background:#ffffff0d; border-color:#ffffff30; }
+:is(#depositModal, #expenseModal) .dep-cap { text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink-black); }
 .dep-options { padding:0 14px; border-radius:15px; background:var(--dep-paper); }
 .dep-options label { margin:0; min-height:46px; padding:0; font-size:15px; }
 .dep-options .dep-field { border-bottom:1px solid var(--line-faint); border-radius:0; }
@@ -10182,42 +10182,42 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion:no-preference) {
     .dep-options #depositCycleStart::before { transition:transform 180ms ease-out; }
 }
-#depositModal #saveDeposit, #depDone { background:#164c39; color:white; border-radius:14px; font:600 16px system-ui; box-shadow:none; }
-#depositModal #saveDeposit.is-empty { background:#405a50; opacity:1; }
-#depositModal .modal:has(#depReceipt:not([hidden])) > :is(.dep-toolbar,.dep-body,.dep-foot) { display:none; }
-#depReceipt:not([hidden]) { display:grid; justify-items:center; text-align:center; padding:32px 22px max(20px,env(safe-area-inset-bottom)); overflow:auto; }
+:is(#depositModal, #expenseModal) :is(#saveDeposit, #saveExpense), :is(#depDone, #expDone) { background:#164c39; color:white; border-radius:14px; font:600 16px system-ui; box-shadow:none; }
+:is(#depositModal, #expenseModal) :is(#saveDeposit, #saveExpense).is-empty { background:#405a50; opacity:1; }
+:is(#depositModal, #expenseModal) .modal:has(:is(#depReceipt, #expReceipt):not([hidden])) > :is(.dep-toolbar,.dep-body,.dep-foot) { display:none; }
+:is(#depReceipt, #expReceipt):not([hidden]) { display:grid; justify-items:center; text-align:center; padding:32px 22px max(20px,env(safe-area-inset-bottom)); overflow:auto; }
 .dep-seal { width:76px; height:76px; padding:8px; border-radius:50%; background:#ddf3e6; }
 .dep-seal svg { width:100%; height:100%; fill:none; stroke:#26734e; stroke-linecap:round; stroke-linejoin:round; }
 .dep-seal circle { stroke-width:2; }
 .dep-seal path { stroke-width:4; }
-#depReceipt h2 { margin:16px 0 6px; font-size:20px; }
-#depReceiptAmount { font:650 36px/1.2 system-ui; letter-spacing:-.04em; }
+:is(#depReceipt, #expReceipt) h2 { margin:16px 0 6px; font-size:20px; }
+:is(#depReceiptAmount, #expReceiptAmount) { font:650 36px/1.2 system-ui; letter-spacing:-.04em; }
 #depReceiptDate { margin:8px 0 24px; color:var(--dep-muted); }
-#depDone { border:0; width:100%; min-height:48px; cursor:pointer; }
+:is(#depDone, #expDone) { border:0; width:100%; min-height:48px; cursor:pointer; }
 @media(prefers-reduced-motion:no-preference) {
-    #depReceipt:not([hidden]) .dep-seal { animation:deposit-seal .46s cubic-bezier(.22,.72,.26,1) both; }
-    #depReceipt:not([hidden]) .dep-seal circle { stroke-dasharray:176; animation:deposit-ring .48s ease-out both; }
-    #depReceipt:not([hidden]) .dep-seal path { stroke-dasharray:48; animation:deposit-check .36s .18s ease-out both; }
-    #depReceipt:not([hidden]) :is(h2,strong,p,button) { animation:deposit-reveal .32s .16s ease-out both; }
-    #depReceipt:not([hidden]) button { animation-delay:.27s; }
+    :is(#depReceipt, #expReceipt):not([hidden]) .dep-seal { animation:deposit-seal .46s cubic-bezier(.22,.72,.26,1) both; }
+    :is(#depReceipt, #expReceipt):not([hidden]) .dep-seal circle { stroke-dasharray:176; animation:deposit-ring .48s ease-out both; }
+    :is(#depReceipt, #expReceipt):not([hidden]) .dep-seal path { stroke-dasharray:48; animation:deposit-check .36s .18s ease-out both; }
+    :is(#depReceipt, #expReceipt):not([hidden]) :is(h2,strong,p,button) { animation:deposit-reveal .32s .16s ease-out both; }
+    :is(#depReceipt, #expReceipt):not([hidden]) button { animation-delay:.27s; }
     @keyframes deposit-seal { from { opacity:0; transform:scale(.82); } }
     @keyframes deposit-ring { from { stroke-dashoffset:176; } to { stroke-dashoffset:0; } }
     @keyframes deposit-reveal { from { opacity:0; transform:translateY(7px); } }
     @keyframes deposit-check { from { stroke-dashoffset:48; } to { stroke-dashoffset:0; } }
 }
 @media (max-width:768px) {
-    #depositModal {
+    :is(#depositModal, #expenseModal) {
         top:var(--dep-visible-top, 0px);
         bottom:auto;
         height:var(--dep-visible-height, 100dvh);
     }
-    #depositModal .modal { max-height:calc(100% - 10px); }
+    :is(#depositModal, #expenseModal) .modal { max-height:calc(100% - 10px); }
 }
 
-#depositModal { transition:opacity 260ms ease, visibility 260ms; }
-#depositModal .modal { transition:transform 270ms cubic-bezier(.32,.05,.68,.85); }
+:is(#depositModal, #expenseModal) { transition:opacity 260ms ease, visibility 260ms; }
+:is(#depositModal, #expenseModal) .modal { transition:transform 270ms cubic-bezier(.32,.05,.68,.85); }
 @media (max-width:768px) {
-    #depositModal:not(.active) .modal { transform:translateY(48px); }
+    :is(#depositModal, #expenseModal):not(.active) .modal { transform:translateY(48px); }
 }
 .bal-pill { position:relative; }
 #depositBalanceChange {
@@ -10244,7 +10244,7 @@ body.modal-open { overflow: hidden; }
     }
 }
 @media (prefers-reduced-motion:reduce) {
-    #depositModal, #depositModal .modal { transition:none; }
+    :is(#depositModal, #expenseModal), :is(#depositModal, #expenseModal) .modal { transition:none; }
 }
 
 .yei-month-count { display:block; color:var(--slate-gray); font-size:12px; }

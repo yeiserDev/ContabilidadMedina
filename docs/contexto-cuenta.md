@@ -115,3 +115,11 @@ Consulta también docs/receipt-scanning.md, docs/tarjeta-correos.md y docs/agent
 ## Textos dentro de plantillas HTML
 
 Todo texto guardado (descripción, rubro, tipo, persona, recordatorio, identificador) pasa por `esc()` antes de entrar en una plantilla con `innerHTML`, y por `escJs()` si es argumento de un `onclick`. `tests/escape-html.test.cjs` falla si una plantilla vuelve a imprimirlos sin escapar.
+
+## Colores y hojas
+
+Azul real (`--brand`, `#0A43C4` a `#002A8D`) para cabeceras y para navegar o elegir; naranja (`--cta`, `#D1480A`, legible con texto blanco) solo para confirmar. Historial, Mi resumen, Personal Yei, depósito y gasto comparten la misma cabecera azul. El detalle de gasto en móvil conserva sus colores de siempre. Si cambia el azul, hay que cambiarlo también en `public/guardado.html`, `public/manifest.json`, el splash de `public/index.html` y las imágenes de `public/splash/`.
+
+`COLORS` (public/app.js) es la paleta de rubros; el orden está comprobado para que dos colores seguidos se distingan también con daltonismo.
+
+Depósito y gasto usan las mismas reglas (`:is(#depositModal, #expenseModal)` en styles.css y bank.css). En el gasto, los `<select>` ocultos `expenseCategory` y `expenseWallet` guardan el valor y los botones los reflejan: quien cambie el valor con la hoja abierta debe llamar a `syncExpenseForm()`. Al guardar sale la constancia (`showReceipt`), que se cierra sola a los 3,6 s; el guardado automático del escáner no la muestra.

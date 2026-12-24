@@ -7,15 +7,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1B5FB4">
+<meta name="theme-color" content="#0A43C4">
 <title>Conta Medina</title>
 <style>
 * { box-sizing: border-box; margin: 0; }
-html { height: 100%; background: #0A2A5E; }
+html { height: 100%; background: #001E66; }
 body { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   padding: calc(24px + env(safe-area-inset-top)) 28px calc(72px + env(safe-area-inset-bottom)); color: #fff; -webkit-font-smoothing: antialiased;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
-  background: linear-gradient(#1B5FB4, #0A2A5E) fixed; }
+  background: linear-gradient(#0A43C4, #001E66) fixed; }
 body::before { content: ''; position: fixed; inset: 0; background: linear-gradient(#A3312A, #4A1210); opacity: 0; }
 body[data-state="error"]::before { opacity: 1; transition: opacity .5s ease .35s; }
 body[data-state="ya"] #ring { stroke: #A9C6EE; }
@@ -106,7 +106,7 @@ h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
     const amount = data.m ? Number(data.m) : NaN;
     const fill = (id, value) => { get(id).textContent = value || ''; get(id).hidden = !value; };
     document.body.dataset.state = state;
-    document.querySelector('meta[name=theme-color]').content = state === 'error' ? '#A3312A' : '#1B5FB4';
+    document.querySelector('meta[name=theme-color]').content = state === 'error' ? '#A3312A' : '#0A43C4';
     fill('title', TITLES[kind]);
     fill('person', state !== 'error' && data.p);
     fill('rubro', state !== 'error' && data.r);

@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#1B5FB4" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#174E96" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#0A43C4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0D3AA6" media="(prefers-color-scheme: dark)">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
@@ -33,7 +33,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=155">
+    <link rel="stylesheet" href="styles.css?v=156">
     <link rel="stylesheet" href="receipt-scan.css?v=4">
     <link rel="stylesheet" href="distribution.css?v=4">
     <link rel="stylesheet" href="balance-gauge.css?v=6">
@@ -41,7 +41,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=4">
     <link rel="stylesheet" href="card.css?v=12">
-    <link rel="stylesheet" href="bank.css?v=3">
+    <link rel="stylesheet" href="bank.css?v=4">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa en el azul de la marca, igual en claro y en oscuro.
@@ -52,7 +52,7 @@
             position: fixed;
             inset: 0;
             z-index: 99999;
-            background: #113C7B linear-gradient(#1B5FB4, #0A2A5E);
+            background: #053195 linear-gradient(#0A43C4, #001E66);
             transition: opacity 0.32s ease;
             font-family: 'Sofia Sans', system-ui, -apple-system, sans-serif;
             overflow: hidden;
@@ -884,21 +884,29 @@
 
     <!-- MODAL: GASTO -->
     <div class="modal-bg" id="expenseModal">
-        <div class="modal">
-            <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#dc2626">shopping_cart</span> <span
-                        id="expenseModalTitle">Nuevo Gasto</span></h2><button class="modal-x"
-                    data-close="expenseModal"><span class="material-symbols-outlined">close</span></button>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+            <div class="dep-toolbar">
+                <button type="button" class="dep-x" data-close="expenseModal" aria-label="Cerrar"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                <h2 id="expenseModalTitle">Nuevo gasto</h2>
             </div>
-            <div class="modal-bd">
-                <label>Fecha<input type="date" id="expenseDate" class="mi"></label>
-                <label>Categoría / Rubro<select id="expenseCategory" class="mi msel"></select></label>
-                <label>Descripción<input type="text" id="expenseDescription" class="mi"
-                        placeholder="¿En qué se gastó?"></label>
-                <div style="display:flex; gap:12px;">
-                    <label style="flex:1;">Monto (S/)<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-money id="expenseAmount" class="mi" placeholder="0.00"></label>
-                    <label style="flex:1;">Método
-                        <select id="expenseWallet" class="mi msel" data-wallet>
+            <div class="dep-body">
+                <div class="dep-hero">
+                    <label class="dep-money" for="expenseAmount">Importe del gasto</label>
+                    <div class="dep-number"><span aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-money id="expenseAmount" placeholder="0.00"></div>
+                </div>
+                <div class="dep-section">
+                    <label class="dep-cap" for="expenseDescription">Descripción</label>
+                    <input type="text" id="expenseDescription" class="exp-text" placeholder="¿En qué gastaste?" autocomplete="off" enterkeyhint="done">
+                </div>
+                <!-- El <select> guarda el valor; los botones de al lado son la forma de tocarlo. -->
+                <div class="dep-section">
+                    <span class="dep-cap" id="expenseCatCap">Rubro</span>
+                    <select id="expenseCategory" hidden></select>
+                    <div class="exp-chips" id="expenseCats" role="group" aria-labelledby="expenseCatCap"></div>
+                </div>
+                <div class="dep-section">
+                    <span class="dep-cap" id="expensePayCap">Pagaste con</span>
+                    <select id="expenseWallet" hidden>
                             <optgroup label="Billeteras">
                                 <option value="yape">Yape</option>
                                 <option value="plin">Plin</option>
@@ -921,22 +929,34 @@
                             <optgroup label="Otros">
                                 <option value="efectivo">Efectivo</option>
                             </optgroup>
-                        </select>
-                    </label>
+                    </select>
+                    <div class="exp-chips exp-chips--row" id="expensePays" role="group" aria-labelledby="expensePayCap"></div>
                 </div>
-                <label>Comprobantes <small>(opcional)</small>
-                    <div class="img-upload-area" id="multiImgUploadArea">
-                        <input type="file" id="expenseImage" accept="image/*" multiple style="display:none">
-                        <button type="button" class="img-upload-btn" id="imgUploadBtn" style="margin-bottom:8px">
-                            <span class="material-symbols-outlined">add_a_photo</span>
-                            <span>Adjuntar fotos</span>
-                        </button>
-                        <div id="multiImgPreviewContainer" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                <div class="dep-section">
+                    <label class="dep-cap" for="expenseDate">Fecha</label>
+                    <div class="dep-dates">
+                        <button type="button" data-exp-day="0">Hoy</button>
+                        <button type="button" data-exp-day="-1">Ayer</button>
+                        <input type="date" id="expenseDate" class="exp-date">
                     </div>
-                </label>
+                </div>
+                <div class="dep-section" id="multiImgUploadArea">
+                    <span class="dep-cap">Comprobantes <small>Opcional</small></span>
+                    <input type="file" id="expenseImage" accept="image/*" multiple style="display:none">
+                    <button type="button" class="img-upload-btn" id="imgUploadBtn">
+                        <span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>
+                        <span>Adjuntar fotos</span>
+                    </button>
+                    <div id="multiImgPreviewContainer" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                </div>
             </div>
-            <div class="modal-ft"><button class="mb mb--ghost" data-close="expenseModal">Cancelar</button><button
-                    class="mb mb--blue" id="saveExpense">Guardar</button></div>
+            <div class="dep-foot"><button type="button" id="saveExpense">Guardar gasto</button></div>
+            <section id="expReceipt" hidden aria-labelledby="expReceiptTitle">
+                <div class="dep-seal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><path d="m19 33 9 9 18-21"/></svg></div>
+                <h2 id="expReceiptTitle"></h2><strong id="expReceiptAmount"></strong>
+                <dl id="expReceiptRows"></dl>
+                <button type="button" id="expDone" data-close="expenseModal">Listo</button>
+            </section>
         </div>
     </div>
 
@@ -1190,14 +1210,14 @@
     <div class="modal-bg" id="loginModal">
         <div class="modal modal--sm">
             <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#4f46e5">login</span> <span>Iniciar Sesión</span></h2>
+                <div class="login-hi"><svg viewBox="214 252 596 520" aria-hidden="true"><path d="M270 716V436L474 612 676 428" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/><rect x="698" y="252" width="112" height="520" rx="56" fill="#FF7A1F"/></svg><h2>Te damos la bienvenida</h2><p>Ingresa para ver tus cuentas</p></div>
                 <button class="modal-x" data-close="loginModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd">
-                <label>Correo Electrónico<input type="email" id="loginEmail" class="mi" placeholder="ejemplo@correo.com"></label>
+                <label>Correo electrónico<input type="email" id="loginEmail" class="mi" autocomplete="username" placeholder="ejemplo@correo.com"></label>
                 <label>Contraseña
                     <div style="position:relative;">
-                        <input type="password" id="loginPassword" class="mi" placeholder="••••••••" style="padding-right: 40px; width: 100%; box-sizing: border-box;">
+                        <input type="password" id="loginPassword" class="mi" autocomplete="current-password" placeholder="••••••••" style="padding-right: 40px; width: 100%; box-sizing: border-box;">
                         <button type="button" id="togglePasswordBtn" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--slate-gray); padding:4px; display:flex;">
                             <span class="material-symbols-outlined" style="font-size:20px;" id="togglePasswordIcon">visibility_off</span>
                         </button>
@@ -1229,8 +1249,8 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=154"></script>
-    <script src="payments.js?v=5"></script>
+    <script src="app.js?v=155"></script>
+    <script src="payments.js?v=6"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
     <script src="balance-gauge.js?v=6"></script>
