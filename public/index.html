@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=12">
-    <link rel="stylesheet" href="bank.css?v=8">
+    <link rel="stylesheet" href="bank.css?v=9">
     <style>
         /* ===== SPLASH SCREEN =====
            Pantalla completa con el degradado de la marca, igual en claro y en oscuro.
@@ -251,7 +251,7 @@
                     <span><strong id="totalDays">0</strong> días activos</span>
                     <span id="depositsSub">0 movimientos</span>
                 </div>
-                <button type="button" class="summary-pdf" data-go="openReportModal"><span class="material-symbols-outlined" aria-hidden="true">description</span>Descargar reporte PDF</button>
+                <button type="button" class="summary-pdf" data-go="openReportModal"><span class="material-symbols-outlined" aria-hidden="true">description</span>Reporte en PDF</button>
             </section>
 
             <div class="sl-block">
@@ -1069,6 +1069,20 @@
         </div>
     </div>
 
+    <!-- MODAL: REPORTE PDF (report.js) -->
+    <div class="modal-bg" id="reportModal">
+        <div class="modal modal--sm" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+            <div class="modal-hd">
+                <h2 id="reportTitle">Reporte en PDF</h2>
+                <button type="button" class="modal-x" data-close="reportModal" aria-label="Cerrar"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+            </div>
+            <div class="modal-bd">
+                <div class="rep-list" id="reportPeriods" role="radiogroup" aria-label="Período del reporte"></div>
+                <button type="button" class="mb mb--blue rep-go" id="reportDownload">Descargar PDF</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CONFIRM -->
     <div class="modal-bg" id="confirmModal">
         <div class="modal modal--sm">
@@ -1308,11 +1322,10 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <!-- jsPDF para exportar Reporte -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=159"></script>
+    <script src="app.js?v=160"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=5"></script>
@@ -1322,6 +1335,7 @@
     <script src="ui-controls.js?v=1"></script>
     <script src="mobile-shell.js?v=100"></script>
     <script src="card.js?v=16"></script>
+    <script src="report.js?v=1"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

@@ -62,6 +62,8 @@ Con una ventana abierta, body.modal-open cambia el color de fondo de la página 
 
 Los logos de bancos y billeteras son los iconos oficiales de sus apps en la App Store de Perú (Plin, de plin.pe; Apple Pay, del paquete @xsolla/xui-logos-brand) y están en public/logos como WebP de 176 px. Son marcas de sus dueños: no los redibujes. walletLogo (app.js) los pinta, getBankLogo (payments.js) elige el de la tarjeta por su nombre y el efectivo es un dibujo propio. Un banco nuevo necesita su archivo y su línea en public/sw.js.
 
+El reporte PDF está en public/report.js (jsPDF, sin autoTable): #openReportModal abre #reportModal para elegir ciclo, año o todo. La primera hoja resume (Tenías + Ingresó - Gastaste = Te queda, que en el ciclo actual coincide con el saldo de la app; rubros, medios de pago y gastos más altos o mes a mes) y las siguientes listan los movimientos. Usa public/fonts/report-*.ttf, versiones estáticas de las mismas letras porque jsPDF no admite woff2 ni fuentes variables; no traen emojis y clean() los quita.
+
 Letra: Source Sans 3 para el texto y Exo 2 para títulos e importes, alojadas en public/fonts (licencias en public/licenses) y guardadas por el service worker.
 
 ## Icono y pantalla de carga
