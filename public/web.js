@@ -45,11 +45,9 @@
     sizes.observe(right);
 
     /* ---------- Saludo ---------- */
-    const names = user => (user?.displayName || '').trim().split(/\s+/)[0] || '';
+    // «Hola, Yeiser» está fijo en index.html: así sale también sin sesión y sin esperar a que cargue.
     function greet() {
-        const user = typeof currentUser === 'undefined' ? null : currentUser, name = names(user), signed = user && !user.isAnonymous;
-        $('webHello').textContent = name ? `Hola, ${name}` : 'Hola, te damos la bienvenida';
-        $('webInitial').textContent = (name || 'M')[0].toUpperCase();
+        const user = typeof currentUser === 'undefined' ? null : currentUser, signed = user && !user.isAnonymous;
         $('webAccount').textContent = user?.displayName || 'Conta Medina';
         const session = $('webSession');
         session.lastElementChild.textContent = signed ? 'Cerrar sesión' : 'Iniciar sesión';

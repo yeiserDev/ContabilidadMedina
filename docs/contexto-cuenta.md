@@ -168,7 +168,7 @@ El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel e
   `media="(min-width: 769px)"`, así que **nada de ahí llega al celular**.
 - Lo exclusivo de la computadora lleva la clase `web-only`: `bank.css` lo oculta y `web.css` lo muestra.
 - `web.js` no guarda datos: copia lo que ya muestran otros nodos y pulsa los botones existentes. El nombre
-  del saludo sale de la sesión iniciada; no escribir nombres en el código.
+  del saludo («Hola, Yeiser») está fijo en index.html a pedido del dueño; no escribir otros datos personales.
 - `#currentBalance` vive en "Mis productos"; en el celular `mobile-shell.js` lo mueve a su tarjeta.
 - El resumen anual (`#sidebar`) es una ventana lateral también en la computadora.
 - Las animaciones respetan "reducir movimiento".
