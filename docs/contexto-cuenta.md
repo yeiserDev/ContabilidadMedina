@@ -177,3 +177,6 @@ El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel e
   hay ancho, `vd-narrow` deja solo la ficha.
 - `track`/`reveal` (`web.js`) iluminan la fila recién guardada, editada o sincronizada; más de tres cambios a
   la vez se toman como una carga y no se animan.
+- Medidas de la portada: en pantallas de 1560px o más el contenido ocupa `--web-w` (78% del ancho, entre 1440 y
+  1600px) y queda centrado con margen a los lados. Desde 1280px cada movimiento va en una sola línea con columnas
+  fijas (nombre, rubro, comprobante, monto) y el selector de ciclo sube a la línea del título.
