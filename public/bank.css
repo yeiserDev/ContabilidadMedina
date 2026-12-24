@@ -140,6 +140,10 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 /* Escáner con los mismos colores. */
 
 /* Préstamos: el pie no cabía en el teléfono; para cerrar ya está la X. */
+/* Arrastrar para cerrar (hojaArrastrable en mobile-shell.js): sin rebote que abra un hueco. */
+.modal-bg.is-drag, .modal-bg .modal.is-drag { transition: none !important; }
+.modal-bg :is(.modal, .modal-bd, .dep-body, .dep-cal, .vd, .scan-content, .dist-records) { overscroll-behavior-y: none; }
+
 /* Período del reporte PDF */
 .rep-list { display: grid; gap: 8px; }
 .modal-bg:not(#viewRecordModal) .modal-bd .rep-list label { position: relative; display: flex; flex-direction: row; align-items: center; gap: 13px; margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--canvas-cream); color: var(--ink-black); cursor: pointer; -webkit-tap-highlight-color: transparent; }

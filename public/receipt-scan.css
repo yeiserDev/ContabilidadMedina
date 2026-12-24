@@ -10,7 +10,6 @@
 }
 [data-theme="dark"] #scanModal .scan-sheet { --scan-bg: #101A36; --scan-card: #1B294E; --scan-muted: #A8B7CD; }
 #scanModal.active .scan-sheet { transform: none; }
-#scanModal.is-drag, #scanModal .scan-sheet.is-drag { transition: none; }
 .scan-sheet [hidden] { display: none !important; }
 .scan-sheet svg { display: block; width: 24px; height: 24px; flex: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .scan-sheet button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

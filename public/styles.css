@@ -8170,9 +8170,6 @@ body.modal-open { overflow: hidden; }
     #viewRecordModal .modal {
         transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
     }
-
-    #viewRecordModal.is-drag,
-    #viewRecordModal .modal.is-drag { transition: none; }
 }
 
 

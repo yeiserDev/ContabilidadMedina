@@ -526,96 +526,100 @@
     }
 
     /* ========================================================
-       HOJA DE DETALLE — arrastrar hacia abajo para cerrar
+       VENTANAS — arrastrar hacia abajo para cerrar
        --------------------------------------------------------
-       El asa que dibuja el CSS promete este gesto; esto lo cumple.
-       La hoja va pegada al dedo mientras baja y el velo se aclara
-       con ella: al soltar, o se marcha o vuelve a su sitio. Antes
-       no se movía nada y la hoja desaparecía de golpe.
+       La ventana va pegada al dedo mientras baja y el velo se
+       aclara con ella: al soltar, o se marcha o vuelve a su sitio.
+       Si el contenido está desplazado, bajar es leer, no cerrar.
        ======================================================== */
-    function hojaArrastrable(id, zona, cerrar) {
-        var fondo = document.getElementById(id);
-        if (!fondo) return;
+    function hojaArrastrable(fondo) {
         var hoja = fondo.querySelector('.modal');
         if (!hoja) return;
-        var contenido = hoja.querySelector(zona);
+        var y0 = 0, x0 = 0, dy = 0;
+        var rapidez = 0, tMov = 0;   /* px por ms, en el último tramo */
+        var eje = 0;          /* 0 sin decidir · 1 bajar · -1 otra cosa */
+        var activo = false, teclado = false, velo = null, finArrastre = 0;
 
-        var y0 = 0, x0 = 0, t0 = 0;
-        var eje = 0;          /* 0 sin decidir · 1 vertical · -1 horizontal */
-        var activo = false;
-
-        function arrastrar(dy) {
-            hoja.style.transform = 'translateY(' + dy + 'px)';
-            /* Sólo se aclara el velo, no la hoja: si se desvaneciera entera
-               parecería que se apaga, y lo que hace es marcharse. */
-            var p = Math.min(1, dy / (hoja.offsetHeight || 400));
-            fondo.style.background = 'rgba(20, 20, 19, ' + (0.3 * (1 - p * 0.85)).toFixed(3) + ')';
+        function arribaDelTodo(el) {
+            for (; el && el !== fondo; el = el.parentElement) {
+                if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight) return false;
+            }
+            return true;
         }
-
+        function mover(y) {
+            hoja.style.transform = 'translateY(' + y + 'px)';
+            if (velo) fondo.style.backgroundColor = 'rgba(' + velo.slice(0, 3).join(',') + ',' + (velo[3] * (1 - 0.85 * Math.min(1, y / (hoja.offsetHeight || 400)))).toFixed(3) + ')';
+        }
         function limpiar() {
-            hoja.classList.remove('is-drag');
-            fondo.classList.remove('is-drag');
+            [hoja, fondo].forEach(function (el) { el.classList.remove('is-drag'); });
             hoja.style.transform = '';
-            fondo.style.background = '';
+            fondo.style.backgroundColor = '';
+        }
+        function deslizar(desde, hasta) {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            hoja.animate([{ transform: 'translateY(' + desde + 'px)' }, { transform: 'translateY(' + hasta + 'px)' }],
+                { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)' });
         }
 
         hoja.addEventListener('touchstart', function (e) {
-            if (e.touches.length !== 1) { activo = false; return; }
-            var t = e.touches[0];
-            y0 = t.clientY; x0 = t.clientX; t0 = Date.now();
-            eje = 0;
-            /* Sólo cuenta con la hoja arriba del todo: si el dedo baja con el
-               contenido desplazado, lo que quiere es leer, no cerrar. */
-            activo = MQ.matches && !e.target.closest('button:not(.scan-pick-area)')
-                && (contenido.scrollTop <= 0);
+            activo = MQ.matches && e.touches.length === 1 && arribaDelTodo(e.target);
+            if (!activo) { if (eje === 1) limpiar(); eje = 0; return; }
+            y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; tMov = e.timeStamp;
+            eje = dy = rapidez = 0;
+            /* Con el teclado abierto, bajar solo lo guarda: no se pierde lo escrito. */
+            teclado = !!window.visualViewport && window.innerHeight - window.visualViewport.height > 120;
         }, { passive: true });
 
         hoja.addEventListener('touchmove', function (e) {
             if (!activo) return;
-            var t = e.touches[0];
-            var dy = t.clientY - y0;
-            var dx = t.clientX - x0;
-
+            var y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
             if (!eje) {
-                if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
-                eje = Math.abs(dy) > Math.abs(dx) * 1.3 ? 1 : -1;
-                /* Hacia arriba no hay nada que hacer: eso es desplazar la
-                   ficha, no cerrarla. */
-                if (eje !== 1 || dy < 0) { activo = false; return; }
-                hoja.classList.add('is-drag');
-                fondo.classList.add('is-drag');
+                /* iOS decide en el primer movimiento si desplaza y rebota: hay que
+                   frenarlo ya, aunque todavía no se mueva la ventana. */
+                if (y > 0 && y > x && e.cancelable) e.preventDefault();
+                if (Math.abs(y) < 8 && x < 8) return;
+                eje = y > x * 1.3 ? 1 : -1;
+                if (eje !== 1) { activo = false; return; }
+                if (!teclado) {
+                    velo = (getComputedStyle(fondo).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+                    velo = velo.length === 4 ? velo : null;
+                    [hoja, fondo].forEach(function (el) { el.classList.add('is-drag'); });
+                }
             }
-
             if (e.cancelable) e.preventDefault();
-            /* Resistencia al principio del recorrido: los primeros píxeles
-               cuestan, así que un roce no arranca la hoja. */
-            arrastrar(dy < 0 ? dy * 0.2 : dy);
+            y = Math.max(0, y);
+            rapidez = rapidez * 0.3 + (y - dy) / Math.max(1, e.timeStamp - tMov) * 0.7;
+            dy = y; tMov = e.timeStamp;
+            if (!teclado) mover(dy);
         }, { passive: false });
 
         function soltar(e) {
-            if (!activo) return;
-            activo = false;
-            if (eje !== 1) return;
-
-            var t = e.changedTouches && e.changedTouches[0];
-            if (!t) { limpiar(); return; }
-            var dy = Math.max(0, t.clientY - y0);
-            var v = dy / Math.max(1, Date.now() - t0);   /* px por ms */
-
-            /* Devolver la transición antes de soltar el estilo en línea: así
-               la hoja viaja desde donde la dejó el dedo, en vez de saltar. */
+            if (!activo || eje !== 1) { activo = false; return; }
+            activo = false; eje = 0;
+            finArrastre = Date.now();
+            if (teclado) {
+                if (dy > 30 && hoja.contains(document.activeElement)) document.activeElement.blur();
+                return;
+            }
+            if (e.timeStamp - tMov > 90) rapidez = 0;
+            var cierra = e.type === 'touchend' && (dy > 110 ? rapidez > -0.2 : dy > 30 && rapidez > 0.45);
+            var alto = window.innerHeight - hoja.getBoundingClientRect().top + dy;
             limpiar();
-
-            if ((v > 0.5 && dy > 40) || dy > 110) {
-                /* Se cierra por el mismo botón que ya sabe cerrarlo, en vez
-                   de repetir aquí lo que hace closeM. */
-                var x = fondo.querySelector(cerrar);
+            if (cierra) {
+                /* Se cierra con su propio botón, que ya sabe qué limpiar. Si está
+                   apagado (por ejemplo, mientras guarda), la ventana vuelve. */
+                var x = Array.prototype.find.call(fondo.querySelectorAll('.vd-x, .scan-close, .dep-x, .modal-x, [data-close], [aria-label^="Cerrar"]'),
+                    function (boton) { return boton.offsetParent; });
                 if (x) x.click();
             }
+            deslizar(dy, fondo.classList.contains('active') ? 0 : alto);
         }
-
         hoja.addEventListener('touchend', soltar, { passive: true });
         hoja.addEventListener('touchcancel', soltar, { passive: true });
+        /* El toque que arrastró no debe pulsar además lo que tenía debajo. */
+        hoja.addEventListener('click', function (e) {
+            if (e.isTrusted && Date.now() - finArrastre < 350) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
     }
 
     /* Lente de cristal: aparece bajo el dedo y lo sigue. Se puede apoyar en un
@@ -795,8 +799,8 @@
            ahí el usuario está comparando, no ojeando. */
         historial();
         panelYei();
-        hojaArrastrable('viewRecordModal', '.vd', '.vd-x');
-        hojaArrastrable('scanModal', '.scan-content', '.scan-close');
+        /* El acceso ocupa toda la pantalla y no se arrastra. */
+        document.querySelectorAll('.modal-bg:not(#loginModal)').forEach(hojaArrastrable);
         navigationState();
 
         carrusel(document.getElementById('payMethods'), 6500);
