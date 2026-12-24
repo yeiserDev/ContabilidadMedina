@@ -5,6 +5,9 @@
     const legend = get('distributionLegend');
     if (!legend) return;
     let selected = null, unit = 'percent', order = 'amount', scopeKey = null;
+    // Rubros con el ojo apagado: no se suman, para ver cuánto se habría ahorrado. Solo en la
+    // computadora; es una prueba visual, no se guarda ni toca los gastos.
+    const off = new Set(), wide = window.matchMedia('(min-width: 769px)');
     let returnFocus = null, recordOrder = 'date', detailReturn = null;
     const shortDate = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' });
     const node = (tag, className, text) => {
@@ -33,6 +36,34 @@
     function choose(category) {
         selected = selected === category ? null : category;
         render();
+    }
+
+    const saving = node('div', 'dist-saving web-only');
+    saving.innerHTML = '<div><p><span></span><strong></strong></p><button type="button">Contar todo</button></div>';
+    legend.closest('.distribution-card').querySelector('.dist-footer').before(saving);
+    saving.querySelector('button').addEventListener('click', () => { toggle([...off]);get('distributionReset').focus({ preventScroll: true }); });
+    function toggle(names) {
+        const before = shown;
+        names.forEach(name => off.has(name) ? off.delete(name) : off.add(name));
+        selected = null;
+        render(names);
+        count(before, shown);
+    }
+    // El monto corre de un valor al otro en vez de saltar.
+    let shown = 0, counting = 0;
+    function count(from, to) {
+        cancelAnimationFrame(counting);
+        const spent = get('distributionSpent');
+        if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const start = performance.now(), live = spent.parentElement;
+        live.setAttribute('aria-busy', 'true');
+        const step = now => {
+            const part = Math.min(1, (now - start) / 520), ease = 1 - (1 - part) ** 3;
+            spent.textContent = money(from + (to - from) * ease);
+            if (part < 1) counting = requestAnimationFrame(step);
+            else live.removeAttribute('aria-busy');
+        };
+        step(start);
     }
 
     const overlay = node('div', 'modal-bg dist-overlay');
@@ -306,9 +337,10 @@
             (returnFocus?.isConnected ? returnFocus : get('distributionDetails')).focus({ preventScroll: true });
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 
-    function render() {
+    function render(toggled) {
+        toggled = Array.isArray(toggled) ? toggled : [];
         const period = scope();
-        if (scopeKey !== period.key) { selected = null;scopeKey = period.key;get('distSheetSearch').value = ''; }
+        if (scopeKey !== period.key) { selected = null;off.clear();scopeKey = period.key;get('distSheetSearch').value = ''; }
         const grouped = new Map();
         period.rows.forEach(record => {
             const category = record.category || 'Sin rubro';
@@ -320,16 +352,29 @@
         if (!groups.some(group => group.category === selected)) selected = null;
         const total = groups.reduce((value, group) => value + group.total, 0);
         const chosen = groups.find(group => group.category === selected);
-        const value = chosen ? chosen.total : total;
+        const isOff = group => wide.matches && off.has(group.category);
+        const skipped = groups.filter(isOff), saved = sum(skipped.map(group => ({ amount: group.total }))), counted = total - saved;
+        const value = chosen ? chosen.total : counted;
         const cycleButton = get('distributionCycle');
         cycleButton.textContent = period.cycle ? `${shortDate.format(period.cycle.start)} · Cambiar ciclo` : 'Elegir ciclo';
         cycleButton.setAttribute('aria-label', period.cycle ? `${period.cycle.name}. Cambiar ciclo` : 'Elegir ciclo');
-        const activeCategory = document.activeElement?.dataset.distCategory;
+        const activeCategory = document.activeElement?.dataset.distCategory, activeEye = document.activeElement?.dataset.distEye;
+        const scrolled = legend.scrollTop;
         legend.replaceChildren();
         const spent = get('distributionSpent');
         if (spent) {
-            spent.textContent = period.cycle ? money(total) : '—';
-            spent.parentElement.title = period.cycle ? `Total gastado en ${period.cycle.name}` : '';
+            cancelAnimationFrame(counting);
+            shown = counted;
+            spent.textContent = period.cycle ? money(counted) : '—';
+            spent.previousElementSibling.textContent = skipped.length ? 'Gastarías' : 'Gastado';
+            spent.parentElement.classList.toggle('is-less', skipped.length > 0);
+            spent.parentElement.title = !period.cycle ? '' : skipped.length ? `En realidad gastaste ${money(total)}` : `Total gastado en ${period.cycle.name}`;
+        }
+        saving.classList.toggle('is-open', skipped.length > 0);
+        saving.inert = !skipped.length;
+        if (skipped.length) {
+            saving.querySelector('span').textContent = skipped.length === 1 ? 'Sin este rubro te ahorrabas' : `Sin estos ${skipped.length} rubros te ahorrabas`;
+            saving.querySelector('strong').textContent = `${money(saved)} · ${Math.round(saved / total * 100)}%`;
         }
         groups.forEach(group => {
             const row = node('button', 'distribution-row');row.type = 'button';row.dataset.distCategory = group.category;
@@ -338,11 +383,22 @@
             const dot = node('i');dot.style.background = color(group.category);dot.setAttribute('aria-hidden', 'true');
             const label = node('span', '', group.category);label.title = group.category;
             row.append(dot, label, node('strong', '', unit === 'money' ? money(group.total) : `${Math.round(group.total / total * 100)}%`));
-            row.addEventListener('click', () => { selected = group.category;render();openDetails(); });legend.append(row);
+            row.addEventListener('click', () => { selected = group.category;render();openDetails(); });
+            if (!wide.matches) { legend.append(row);return; }
+            const hidden = isOff(group), item = node('div', `distribution-item${hidden ? ' is-off' : ''}${toggled.includes(group.category) ? ' is-now' : ''}`);
+            const eye = node('button', 'dist-eye');eye.type = 'button';eye.dataset.distEye = group.category;
+            eye.setAttribute('aria-label', hidden ? `Volver a contar ${group.category}` : `No contar ${group.category}`);
+            eye.title = hidden ? 'Volver a contar' : 'Ver cuánto ahorrarías sin esto';
+            const icon = node('span', 'material-symbols-outlined', hidden ? 'visibility_off' : 'visibility');icon.setAttribute('aria-hidden', 'true');
+            eye.append(icon);
+            eye.addEventListener('click', () => toggle([group.category]));
+            item.append(row, eye);legend.append(item);
         });
-        if (activeCategory) [...legend.children].find(row => row.dataset.distCategory === activeCategory)?.focus({ preventScroll: true });
+        legend.scrollTop = scrolled;
+        if (activeCategory) [...legend.querySelectorAll('.distribution-row')].find(row => row.dataset.distCategory === activeCategory)?.focus({ preventScroll: true });
+        if (activeEye) [...legend.querySelectorAll('.dist-eye')].find(eye => eye.dataset.distEye === activeEye)?.focus({ preventScroll: true });
         if (!groups.length) legend.append(node('p', 'dist-empty', period.cycle ? 'No hay gastos registrados en este ciclo.' : 'Elige un ciclo para ver su distribución.'));
-        get('distributionCenterLabel').textContent = chosen ? 'Seleccionado' : 'Total';
+        get('distributionCenterLabel').textContent = chosen ? 'Seleccionado' : skipped.length ? 'Quedaría' : 'Total';
         get('distributionCenterValue').textContent = !total ? '—' : unit === 'money' ? value.toLocaleString('es-PE', { notation: 'compact', maximumFractionDigits: 1 }) : `${Math.round(value / total * 100)}%`;
         get('distributionReset').disabled = !selected;
         get('distributionNote').textContent = chosen ? chosen.category : `${groups.length} rubros · ${period.rows.length} gastos`;
@@ -352,21 +408,32 @@
         document.querySelectorAll('[data-dist-unit]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.distUnit === unit)));
         get('distributionSort').firstChild.textContent = order === 'amount' ? 'Mayor gasto ' : 'Nombre A–Z ';
         get('distributionSort').setAttribute('aria-label', order === 'amount' ? 'Ordenar rubros por nombre' : 'Ordenar rubros por mayor gasto');
+        const slices = groups.map(group => isOff(group) ? 0 : group.total), empty = !(counted > 0);
+        const tint = group => color(group.category) + (selected && selected !== group.category ? '45' : '');
+        // Al tocar un ojo, la porción se encoge o vuelve a crecer sobre el mismo gráfico.
+        if (toggled.length && donutChart && !empty && donutChart.data.labels.length === groups.length && donutChart.data.datasets[0].data.length === groups.length) {
+            const set = donutChart.data.datasets[0];
+            Object.assign(set, { data: slices, backgroundColor: groups.map(tint), offset: groups.map(() => 0) });
+            donutChart.options.animation.duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
+            donutChart.update();
+            if (overlay.classList.contains('active')) renderSheet();
+            return;
+        }
         if (donutChart) { donutChart.destroy();donutChart = null; }
         if (typeof Chart !== 'undefined') {
             const dark = document.documentElement.getAttribute('data-theme') === 'dark';
             donutChart = new Chart(get('chartDonut'), {
                 type: 'doughnut',
                 data: { labels: groups.map(group => group.category), datasets: [{
-                    data: groups.length ? groups.map(group => group.total) : [1],
-                    backgroundColor: groups.length ? groups.map(group => color(group.category) + (selected && selected !== group.category ? '45' : '')) : [dark ? '#403d38' : '#eeece9'],
+                    data: empty ? [1] : slices,
+                    backgroundColor: !empty ? groups.map(tint) : [dark ? '#403d38' : '#eeece9'],
                     borderWidth: 0, borderRadius: 4, spacing: 3, hoverOffset: 3,
                     offset: groups.map(group => selected === group.category ? 4 : 0)
                 }] },
                 options: { responsive: true, maintainAspectRatio: false, cutout: '78%',
                     animation: { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220 },
                     onClick: (_, elements) => {
-                        const group = elements.length && groups[elements[0].index];
+                        const group = !empty && elements.length && groups[elements[0].index];
                         // Finish Chart.js's pointer event before replacing its instance.
                         if (group) requestAnimationFrame(() => { if (scope().key === period.key) choose(group.category); });
                     },
@@ -384,7 +451,8 @@
     document.querySelectorAll('[data-dist-unit]').forEach(button => button.addEventListener('click', () => { unit = button.dataset.distUnit;render(); }));
     get('distributionReset').addEventListener('click', () => { selected = null;render(); });
     get('distributionDetails').addEventListener('click', openDetails);
-    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    wide.addEventListener('change', () => render());
+    new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.renderDistribution = render;
     // Opens the sheet with one category of the selected cycle; false if absent.
     window.openDistributionCategory = category => {

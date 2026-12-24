@@ -174,6 +174,45 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 .web-tabs button[aria-pressed="true"] { color: var(--ink-black); }
 .web-tabs button[aria-pressed="true"]::after { transform: none; }
 
+/* ---- Distribución por rubro: el ojo deja de contar un rubro ---- */
+.distribution-card { container-type: inline-size; }
+.distribution-item { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: center; gap: 2px; }
+.distribution-item + .distribution-item { border-top: 1px solid var(--line-faint); }
+.distribution-item .distribution-row { transition: opacity .3s; }
+.distribution-item strong { position: relative; }
+.distribution-item strong::after { content: ''; position: absolute; inset: 50% -2px auto; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
+.distribution-item.is-off .distribution-row { opacity: .5; }
+.distribution-item.is-off strong::after { transform: none; }
+.dist-eye { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--slate-gray); cursor: pointer; transition: background .2s, color .2s; }
+.distribution-card .dist-eye:focus-visible { outline-offset: -2px; border-radius: 50%; }
+.dist-eye:hover { background: var(--brand-soft); color: var(--action); }
+.dist-eye .material-symbols-outlined { font-size: 19px; }
+.is-off .dist-eye { color: var(--web-orange-ink); }
+[data-theme="dark"] .is-off .dist-eye { color: #FFA45C; }
+.dist-spent.is-less strong { color: #15803D; }
+[data-theme="dark"] .dist-spent.is-less strong { color: #6FD39A; }
+.dist-saving { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.dist-saving.is-open { grid-template-rows: 1fr; opacity: 1; }
+.dist-saving > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; overflow: hidden; }
+.dist-saving.is-open > div { margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: #E7F6EC; }
+[data-theme="dark"] .dist-saving.is-open > div { background: #12352A; }
+.dist-saving p { display: grid; gap: 1px; min-width: 0; margin: 0; }
+.dist-saving span { font-size: 12.5px; line-height: 1.35; color: var(--slate-gray); }
+.dist-saving strong { white-space: nowrap; font: 600 16px/1.3 var(--font-title); color: #15803D; font-variant-numeric: tabular-nums; }
+[data-theme="dark"] .dist-saving strong { color: #6FD39A; }
+.dist-saving button { flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--white); color: var(--action); font: 600 12.5px var(--font-family); cursor: pointer; }
+[data-theme="dark"] .dist-saving button { color: #A9C4FF; }
+@container (min-width: 371px) {
+    .distribution-card .distribution-body { grid-template-columns: 136px minmax(0, 1fr); gap: 16px; }
+    .distribution-card .distribution-legend { max-height: 184px; }
+}
+/* En columnas angostas la dona va arriba y la lista usa todo el ancho. */
+@container (max-width: 370px) {
+    .distribution-card .distribution-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .distribution-card .chart-wrap--donut { height: 136px; }
+    .distribution-card .distribution-legend { max-height: 200px; }
+}
+
 #dailyView { display: block; padding: 0 24px 12px; border-radius: 0 0 12px 12px; background: var(--white); box-shadow: 0 2px 10px -2px rgba(0, 30, 105, .08), 0 1px 2px rgba(0, 30, 105, .1); }
 #dailyView[data-only="gastos"] :is(.row-deposit, .day-card:not(:has(.row-expense))), #dailyView[data-only="depositos"] :is(.exp-table, .day-card:not(:has(.row-deposit))) { display: none; }
 #dailyView:is([data-only="gastos"], [data-only="depositos"]) .day-foot { display: none; }
@@ -361,6 +400,11 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 
 /* ---- Movimiento ---- */
 @media (prefers-reduced-motion: no-preference) {
+    .dist-saving { transition: grid-template-rows .36s var(--web-ease), opacity .3s; }
+    .is-now .dist-eye .material-symbols-outlined { animation: webBlink .34s var(--web-ease); }
+    .is-now.is-off strong::after { animation: webStrike .34s var(--web-ease) backwards; }
+    @keyframes webBlink { from { transform: scaleY(.1); } }
+    @keyframes webStrike { from { transform: scaleX(0); } }
     @keyframes webRise { from { opacity: 0; transform: translateY(18px); } }
     @keyframes webYei { from { opacity: 0; transform: translateY(70px) rotate(3deg); } }
     @keyframes webPop { from { opacity: 0; transform: scale(.4); } }
