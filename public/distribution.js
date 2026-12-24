@@ -337,6 +337,22 @@
             (returnFocus?.isConnected ? returnFocus : get('distributionDetails')).focus({ preventScroll: true });
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
 
+    // Lo comparte el saldo de "Mi cuenta" (shownBal en app.js).
+    let applied = 0;
+    window.savedByEye = () => {
+        const period = scope();
+        return wide.matches && period.key === scopeKey ? sum(period.rows.filter(record => off.has(record.category || 'Sin rubro') && amount(record) > 0)) : 0;
+    };
+    function applyBalance() {
+        const saved = window.savedByEye();
+        get('webBalLabel').textContent = saved ? 'Tendrías' : 'Saldo disponible';
+        get('webMiniLabel').textContent = saved ? 'Tendrías' : 'Disponible';
+        document.body.classList.toggle('is-simulated', saved > 0);
+        if (saved === applied) return;
+        applied = saved;
+        if (pendingDepositChange === null) animateCount(get('currentBalance'), shownBal());
+    }
+
     function render(toggled) {
         toggled = Array.isArray(toggled) ? toggled : [];
         const period = scope();
@@ -372,6 +388,7 @@
         }
         saving.classList.toggle('is-open', skipped.length > 0);
         saving.inert = !skipped.length;
+        applyBalance();
         if (skipped.length) {
             saving.querySelector('span').textContent = skipped.length === 1 ? 'Sin este rubro te ahorrabas' : `Sin estos ${skipped.length} rubros te ahorrabas`;
             saving.querySelector('strong').textContent = `${money(saved)} · ${Math.round(saved / total * 100)}%`;

@@ -201,7 +201,7 @@
 
             <!-- Al bajar, el saldo y el botón de gasto siguen a la vista -->
             <div class="web-mini web-only" id="webMini" inert>
-                <span>Disponible <b class="web-money" id="webMiniBal"></b></span>
+                <span><span id="webMiniLabel">Disponible</span> <b class="web-money" id="webMiniBal"></b></span>
                 <button type="button" class="web-cta" data-go="openExpenseModal">Nuevo gasto</button>
             </div>
 
@@ -461,7 +461,7 @@
                             <span class="bal-label">Saldo</span>
                             <span class="bal-val" id="currentBalance">S/ 0.00</span>
                             <span id="depositBalanceChange" hidden></span>
-                        </span></span><small>Saldo disponible</small></span>
+                        </span></span><small id="webBalLabel">Saldo disponible</small></span>
                     </div>
                     <div class="web-prod">
                         <button type="button" class="web-prod-hit" data-product="tarjeta" aria-pressed="false" aria-labelledby="webCardName"></button>
@@ -1483,7 +1483,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=167"></script>
+    <script src="app.js?v=168"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=8"></script>

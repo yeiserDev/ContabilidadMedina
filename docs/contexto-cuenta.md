@@ -181,5 +181,5 @@ El aviso y la pregunta de rubro del atajo usan la misma etiqueta (paymentLabel e
   1600px) y queda centrado con margen a los lados. Desde 1280px el selector de ciclo sube a la línea del título.
   El rubro va siempre debajo del nombre: en una columna al centro no gustó.
 - Ojo de "Distribución por rubro" (`off` en `distribution.js`, solo en la computadora): deja de contar un rubro en
-  esa tarjeta para ver cuánto se habría ahorrado. No se guarda, se borra al cambiar de ciclo o recargar, y no toca
-  los gastos, el saldo ni los reportes. En el celular la lista se arma sin el ojo.
+  esa tarjeta para ver cuánto se habría ahorrado, y el saldo de "Mi cuenta" sube lo mismo (`shownBal`). No se guarda,
+  se borra al cambiar de ciclo o recargar, y no toca los gastos, `totalBal` ni los reportes. En el celular la lista se arma sin el ojo.

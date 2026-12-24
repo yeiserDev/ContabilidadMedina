@@ -191,6 +191,9 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 [data-theme="dark"] .is-off .dist-eye { color: #FFA45C; }
 .dist-spent.is-less strong { color: #15803D; }
 [data-theme="dark"] .dist-spent.is-less strong { color: #6FD39A; }
+.is-simulated :is(.header-balance .bal-val, .header-balance .bal-val *) { color: #15803D; }
+[data-theme="dark"] .is-simulated :is(.header-balance .bal-val, .header-balance .bal-val *) { color: #6FD39A; }
+.is-simulated #webMiniBal { color: #8FE3B0; }
 .dist-saving { display: grid; grid-template-rows: 0fr; opacity: 0; }
 .dist-saving.is-open { grid-template-rows: 1fr; opacity: 1; }
 .dist-saving > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; overflow: hidden; }

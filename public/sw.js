@@ -21,7 +21,7 @@ const SHELL = [
     './fonts/iconos.woff2?v=1',
     './firebase-config.js',
     './escenas.js?v=73',
-    './app.js?v=167',
+    './app.js?v=168',
     './yei-activo.webp',
     './yei-preocupado.webp',
     './yei-descanso.webp',

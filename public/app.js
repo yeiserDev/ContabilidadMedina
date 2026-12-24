@@ -446,6 +446,8 @@ const dayExps = dt => expenses.filter(e=>e.date===dt);
 const sumDeps = dt => dayDeps(dt).reduce((s,d)=>s+ +d.amount,0);
 const sumExps = dt => dayExps(dt).reduce((s,e)=>s+ +e.amount,0);
 const totalBal = () => deposits.reduce((s,d)=>s+ +d.amount,0)-expenses.reduce((s,e)=>s+ +e.amount,0);
+// Lo que se muestra: el saldo real más lo que se habría ahorrado con los rubros de ojo apagado (distribution.js).
+const shownBal = () => totalBal() + (window.savedByEye?.() || 0);
 const catTotals = () => {
     const fv = document.getElementById('monthFilter').value;
     const cycles = typeof getCycles !== 'undefined' ? getCycles() : [];
@@ -489,7 +491,7 @@ const closeM = id => {
             const change = pendingDepositChange;
             pendingDepositChange = null;
             const balance = document.getElementById('currentBalance');
-            animateCount(balance, totalBal());
+            animateCount(balance, shownBal());
             const badge = document.getElementById('depositBalanceChange');
             badge.hidden = true;
             if (Math.abs(change) >= .005 && !balance.closest('.is-oculto, .card-mode')) {
@@ -865,7 +867,7 @@ document.addEventListener('visibilitychange', () => {
 function renderKPIs(){
     renderPersonalDay();
     const balEl = document.getElementById('currentBalance');
-    if (pendingDepositChange === null) animateCount(balEl, totalBal());
+    if (pendingDepositChange === null) animateCount(balEl, shownBal());
 
     const cycles = typeof getCycles !== 'undefined' ? getCycles() : [];
     const curC = cycles[0];
