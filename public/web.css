@@ -335,7 +335,13 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 #viewRecordModal #vdReceipts { display: none; }
 #viewRecordModal .vr-escena { width: 100%; margin: 0; }
 #viewRecordModal .vr-has-scene .vr-side { background: var(--brand-soft); text-align: center; }
-#viewRecordModal .vr-has-scene .vr-side::after { content: 'Este movimiento no tiene comprobante'; margin-top: 18px; font-size: 14px; color: var(--slate-gray); }
+#viewRecordModal .vr-has-scene .vr-none { display: block; margin-top: 18px; font-size: 14px; color: var(--slate-gray); }
+#viewRecordAdd { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--action); color: #fff; font: 600 14.5px var(--font-family); cursor: pointer; transition: background .2s, transform .16s; }
+#viewRecordAdd[hidden] { display: none; }
+#viewRecordAdd .material-symbols-outlined { font-size: 20px; }
+#viewRecordAdd:hover { background: var(--action-down); }
+#viewRecordAdd:active { transform: scale(.96); }
+#viewRecordAdd:disabled { opacity: .7; cursor: default; }
 #viewRecordModal .vr-has-scene .vd-x { background: var(--white); }
 [data-theme="dark"] #viewRecordModal .vr-has-scene .vr-side { background: #1B294E; }
 #viewRecordModal .vr-precio { display: none; }

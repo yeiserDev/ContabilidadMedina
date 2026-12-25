@@ -971,6 +971,16 @@
                         <input type="checkbox" id="depositCycleStart" role="switch">
                     </label>
                 </div>
+
+                <div class="dep-section">
+                    <span class="dep-cap">Comprobantes <small>Opcional</small></span>
+                    <input type="file" id="depositImage" accept="image/*" multiple hidden>
+                    <button type="button" class="img-upload-btn" id="depositImgBtn">
+                        <span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>
+                        <span>Adjuntar fotos</span>
+                    </button>
+                    <div class="evd-list"></div>
+                </div>
             </div>
             <div class="dep-foot"><button type="button" id="saveDeposit"><span id="depositSaveLbl">Guardar depósito</span></button></div>
             <div id="depositCalOverlay" inert>
@@ -1158,7 +1168,7 @@
                         <span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>
                         <span>Adjuntar fotos</span>
                     </button>
-                    <div id="multiImgPreviewContainer" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                    <div class="evd-list"></div>
                 </div>
             </div>
             <div class="dep-foot"><button type="button" id="saveExpense">Guardar gasto</button></div>
@@ -1440,10 +1450,16 @@
                     <div id="viewRecordImgLabel" style="font-size: 11px; color: var(--slate-gray); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; font-weight: 600;">Comprobante adjunto</div>
                     <div id="viewRecordMultiImages" class="vr-photos"></div>
                     <div class="vr-photo-hint"><span class="material-symbols-outlined" style="font-size: 14px; vertical-align: -2px;">zoom_in</span> Clic para ampliar comprobante</div>
+                    <div class="vr-none">
+                        <p>Este movimiento no tiene comprobante</p>
+                        <button type="button" id="viewRecordAdd"><span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span><span>Agregar comprobante</span></button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <input type="file" id="recordImage" accept="image/*" multiple hidden>
 
     <!-- MODAL: LOGIN -->
     <div class="modal-bg" id="loginModal">

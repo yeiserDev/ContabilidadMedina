@@ -316,7 +316,7 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 :is(#depositModal, #expenseModal) :is(#saveDeposit, #saveExpense):active { background: var(--cta-down); transform: scale(.985); }
 :is(#depositModal, #expenseModal) :is(#saveDeposit, #saveExpense).is-empty { background: #D5DCEA; color: #56637F; }
 [data-theme="dark"] :is(#depositModal, #expenseModal) :is(#saveDeposit, #saveExpense).is-empty { background: #263560; color: #A8B7CD; }
-#saveExpense:disabled::before { content: ''; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: bankSpin .7s linear infinite; }
+:is(#saveDeposit, #saveExpense):disabled::before { content: ''; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: bankSpin .7s linear infinite; }
 @keyframes bankSpin { to { transform: rotate(1turn); } }
 
 :is(#depositModal, #expenseModal) .dep-hero.is-shake { animation: none; }
@@ -345,7 +345,11 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 .dep-dates .xdate-btn, .dep-dates .xdate-btn:hover { min-height: 0 !important; border: 0; background: none; color: var(--brand); }
 .exp-date.is-on { border-color: var(--brand); color: var(--brand); font-weight: 600; }
 [data-theme="dark"] #expenseModal :is(.exp-text, .exp-date) { background: var(--dep-paper) !important; color-scheme: dark; }
-#expenseModal .img-upload-btn { min-height: 48px; border-color: var(--line-strong); border-radius: 14px; background: none; color: var(--brand); font-weight: 600; }
+.evd-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.vr-none { display: none; }
+.vd-add { border: 0; }
+.vd-add:disabled { opacity: .7; }
+:is(#depositModal, #expenseModal) .img-upload-btn { min-height: 48px; border-color: var(--line-strong); border-radius: 14px; background: none; color: var(--brand); font-weight: 600; }
 
 /* Constancia: igual para depósito y gasto. */
 :is(#depReceipt, #expReceipt):not([hidden]) { padding-top: 40px; background: var(--dep-bg); font-family: var(--font-family); }

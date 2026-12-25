@@ -1485,7 +1485,7 @@ function renderDaily(){
         const card=document.createElement('div');card.className='day-card';card.dataset.date=dt;card.style.animationDelay=`${idx*.04}s`;
         const totalItems = deps.length + exps.length;
         let h=`<div class="day-head" onclick="toggleDay(${escJs(dt)})" style="cursor:pointer"><div class="day-left"><div class="day-icon" style="background:${dc.bg};border-color:${dc.border}"><span class="day-num" style="color:${dc.text}">${dayNum(dt)}</span><span class="day-mon">${monShort(dt)}</span></div><div><div class="day-label">${fmtDate(dt)}</div><div class="day-weekday" style="color:${dc.text};font-weight:600">${relDay(dt)}</div></div></div><div class="day-right"><div class="day-bal"><div class="day-bal-tag">Saldo Antes</div><div class="day-bal-val ${bb>=0?'pos':'neg'}">${money(bb)}</div></div><span class="material-symbols-outlined day-arrow">arrow_forward</span><div class="day-bal"><div class="day-bal-tag">Saldo Después</div><div class="day-bal-val ${ba>=0?'pos':'neg'}">${money(ba)}</div></div><div class="day-toggle-btn"><span class="material-symbols-outlined day-toggle-icon">expand_less</span></div></div></div><div class="day-body day-body-collapsible">`;
-        deps.forEach(dep=>{h+=`<div class="row-deposit" data-rec="${esc(dep.id)}" onclick="viewRecord('deposit',${escJs(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div><div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
+        deps.forEach(dep=>{h+=`<div class="row-deposit" data-rec="${esc(dep.id)}" onclick="viewRecord('deposit',${escJs(dep.id)})" style="cursor:pointer"><div class="dep-icon"><span class="material-symbols-outlined">arrow_upward</span></div><div class="dep-info"><div class="dep-type">Depósito ${esc(dep.type)}</div>${dep.description?`<div class="dep-desc">${esc(dep.description)}</div>`:''}</div>${receiptsOf(dep).length?'<span class="exp-img-btn hide-on-mobile"><span class="material-symbols-outlined" role="img" aria-label="Con comprobante">image</span></span>':''}<div class="dep-amt">+${money(dep.amount)}</div>${rowMenu('deposit',dep.id)}</div>`;});
         if(exps.length){
             h+='<div class="exp-table">';
             const expRow=(exp,cls='')=>{
@@ -1665,11 +1665,12 @@ window.toggleDay = function(dt) {
 };
 
 // ====== EDIT / DELETE ======
-window.editDeposit=requireAuth(function(id){const dep=deposits.find(d=>d.id===id);if(!dep)return;editDepositId=id;document.getElementById('depositModalTitle').textContent='Editar Depósito';document.getElementById('depositDate').value=dep.date;document.getElementById('depositType').value=dep.type;document.getElementById('depositAmount').value=formatMoneyInput(dep.amount);document.getElementById('depositDescription').value=dep.description||'';document.getElementById('depositCycleStart').checked=!!dep.isCycleStart;openM('depositModal');});
+window.editDeposit=requireAuth(function(id){const dep=deposits.find(d=>d.id===id);if(!dep)return;editDepositId=id;document.getElementById('depositModalTitle').textContent='Editar Depósito';document.getElementById('depositDate').value=dep.date;document.getElementById('depositType').value=dep.type;document.getElementById('depositAmount').value=formatMoneyInput(dep.amount);document.getElementById('depositDescription').value=dep.description||'';document.getElementById('depositCycleStart').checked=!!dep.isCycleStart;resetImageUI();pendingImagesData=[...receiptsOf(dep)];renderPendingImages();openM('depositModal');});
 window.editExpense=requireAuth(function(id){const exp=expenses.find(e=>e.id===id);if(!exp)return;editExpenseId=id;document.getElementById('expenseModalTitle').textContent='Editar gasto';document.getElementById('expenseDate').value=exp.date;populateCatSelect();document.getElementById('expenseCategory').value=exp.category;document.getElementById('expenseDescription').value=exp.description||'';document.getElementById('expenseAmount').value=formatMoneyInput(exp.amount);document.getElementById('expenseWallet').value=exp.wallet||'efectivo';resetImageUI();const imgs=exp.imageUrls||(exp.imageUrl?[exp.imageUrl]:[]);if(imgs.length){pendingImagesData=[...imgs];renderPendingImages();document.getElementById('imgUploadBtn').querySelector('span:last-child').textContent='Adjuntar fotos';}openM('expenseModal');});
 window.deleteDeposit=requireAuth(function(id){
     const dep=deposits.find(d=>d.id===id);if(!dep)return;
-    confirm_('¿Eliminar este depósito?','No se puede deshacer.',()=>{deposits=deposits.filter(d=>d.id!==id);persist();renderAll();toast('Depósito eliminado');},
+    const imgs=receiptsOf(dep);
+    confirm_('¿Eliminar este depósito?',imgs.length?'También se borrará su comprobante. No se puede deshacer.':'No se puede deshacer.',()=>{deleteDriveComprobantes(imgs);deposits=deposits.filter(d=>d.id!==id);persist();renderAll();toast('Depósito eliminado');},
         {rec:id,item:{plus:true,icon:symbolIcon('arrow_downward'),name:(dep.description||'').trim()||`Depósito ${dep.type||''}`,sub:confirmDate(dep.date),amount:'+'+money(dep.amount)}});
 });
 // Borra en Google Drive los comprobantes cuyas URLs apuntan a nuestro backend.
@@ -1712,6 +1713,43 @@ window.editLoan=requireAuth(function(id){
     setTimeout(()=>document.getElementById('loanAmount').focus(),120);
 });
 
+const receiptsOf = rec => rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
+
+// Agregar el comprobante desde el detalle, sin pasar por el formulario.
+let viewedRecord = null;
+function pickReceipt(type, id) {
+    const input = document.getElementById('recordImage');
+    input.value = '';
+    input.onchange = () => attachReceipt(type, id, [...input.files]);
+    input.click();
+}
+async function attachReceipt(type, id, files) {
+    if (!files.length) return;
+    const showing = () => viewedRecord === id && document.getElementById('viewRecordModal').classList.contains('active');
+    const buttons = () => showing() ? [document.getElementById('viewRecordAdd'), document.querySelector('#vdReceipts .vd-add')].filter(Boolean) : [];
+    const busy = (on, text) => buttons().forEach(button => {
+        button.disabled = on;
+        (button.querySelector('b') || button.lastElementChild).textContent = text;
+    });
+    busy(true, 'Subiendo...');
+    const images = await Promise.all(files.map(comprimir));
+    const urls = images.every(Boolean) ? await Promise.all(images.map(uploadReceiptImage)) : [];
+    const saved = urls.filter(Boolean);
+    const rec = (type === 'deposit' ? deposits : expenses).find(item => item.id === id);
+    if (!rec || !saved.length || saved.length < files.length) {
+        busy(false, 'Agregar comprobante');
+        deleteDriveComprobantes(saved);
+        toast(!currentUser ? 'Inicia sesión para subir comprobantes.' : !rec ? 'Ese movimiento ya no existe.' : 'No se pudo subir el comprobante. Inténtalo de nuevo.', 'err');
+        return;
+    }
+    rec.imageUrls = [...receiptsOf(rec), ...saved];
+    delete rec.imageUrl;
+    persist();
+    renderAll();
+    toast(saved.length > 1 ? 'Comprobantes agregados' : 'Comprobante agregado');
+    if (showing()) window.viewRecord(type, id);
+}
+
 // Hoja de detalle del celular (.vd). En pantallas anchas se ve la de dos paneles (.vr-*).
 function paintDetailSheet(type, rec) {
     const $ = id => document.getElementById(id), dep = type === 'deposit';
@@ -1731,7 +1769,7 @@ function paintDetailSheet(type, rec) {
     $('vdActions').hidden = !currentUser;
     $('vdRepeat').hidden = dep;
 
-    const urls = dep ? [] : rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
+    const urls = receiptsOf(rec);
     const el = (tag, cls, text) => { const node = document.createElement(tag); node.className = cls; if (text) node.textContent = text; return node; };
     $('vdReceipts').replaceChildren(...urls.map((url, index) => {
         const locked = !currentUser && isPrivateYapeReceipt(url);
@@ -1752,12 +1790,27 @@ function paintDetailSheet(type, rec) {
         row.onclick = () => window.openLightbox(url);
         return row;
     }));
+    if (!urls.length && currentUser) {
+        const add = el('button', 'vd-card vd-receipt vd-add'), text = el('span', 'vd-receipt-tx');
+        add.type = 'button';
+        text.append(el('b', '', 'Agregar comprobante'), el('small', '', 'Elige una foto o una captura'));
+        add.innerHTML = '<span class="vd-go"><span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span></span>';
+        add.append(text);
+        add.onclick = () => pickReceipt(type, rec.id);
+        $('vdReceipts').append(add);
+    }
     document.querySelector('#viewRecordModal .vd').scrollTop = 0;
 }
 
 window.viewRecord = function(type, id) {
     let rec = type === 'deposit' ? deposits.find(d => d.id === id) : expenses.find(e => e.id === id);
     if(!rec) return;
+    viewedRecord = id;
+    const addReceipt = document.getElementById('viewRecordAdd');
+    addReceipt.hidden = !currentUser;
+    addReceipt.disabled = false;
+    addReceipt.lastElementChild.textContent = 'Agregar comprobante';
+    addReceipt.onclick = () => pickReceipt(type, id);
     
     document.getElementById('viewRecordTitle').textContent = type === 'deposit' ? 'Detalle de Ingreso' : 'Detalle de Gasto';
     const amtEl = document.getElementById('viewRecordAmount');
@@ -1846,10 +1899,10 @@ window.viewRecord = function(type, id) {
     
     let imgWrap = document.getElementById('viewRecordImageWrap');
     let multiWrap = document.getElementById('viewRecordMultiImages');
-    const recImgs = type === 'expense' ? (rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : [])) : [];
+    const recImgs = receiptsOf(rec);
     
-    if(type === 'expense') {
-        const imgs = rec.imageUrls || (rec.imageUrl ? [rec.imageUrl] : []);
+    {
+        const imgs = recImgs;
         if (imgs.length > 0) {
             multiWrap.innerHTML = '';
             imgs.filter(url => currentUser || !isPrivateYapeReceipt(url)).forEach(url => {
@@ -1886,8 +1939,6 @@ window.viewRecord = function(type, id) {
         } else {
             imgWrap.style.display = 'none';
         }
-    } else {
-        imgWrap.style.display = 'none';
     }
     
     // Con comprobante, la escena no se muestra (ocupaba mucho espacio).
@@ -1952,8 +2003,8 @@ window.openLightboxFromView = function() {
 function renderAll(){renderMonthFilter();renderKPIs();renderCharts();renderLineChart();renderCatBreakdown();renderCatList();populateCatSelect(true);renderDaily();renderRecent();renderCalendar();renderSidebarInsights();renderReminders();renderLoans();if(window.renderCard)window.renderCard();}
 
 // ====== EVENTS: DEPOSIT ======
-document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;openM('depositModal');if (!window.matchMedia('(max-width: 768px)').matches) document.getElementById('depositAmount').focus({ preventScroll: true });}));
-document.getElementById('saveDeposit').addEventListener('click',()=>{
+document.getElementById('openDepositModal').addEventListener('click',requireAuth(()=>{editDepositId=null;document.getElementById('depositModalTitle').textContent='Nuevo Depósito';document.getElementById('depositDate').value=today();document.getElementById('depositAmount').value='';document.getElementById('depositDescription').value='';document.getElementById('depositType').value='quincenal';document.getElementById('depositCycleStart').checked=false;resetImageUI();openM('depositModal');if (!window.matchMedia('(max-width: 768px)').matches) document.getElementById('depositAmount').focus({ preventScroll: true });}));
+document.getElementById('saveDeposit').addEventListener('click',async()=>{
     const date=document.getElementById('depositDate').value,type=document.getElementById('depositType').value,amount=parseMoney(document.getElementById('depositAmount').value),description=document.getElementById('depositDescription').value.trim(),isCycleStart=document.getElementById('depositCycleStart').checked;
     if (!document.getElementById('depReceipt').hidden) return;
     if(!date||isNaN(amount)||amount<=0){
@@ -1964,27 +2015,49 @@ document.getElementById('saveDeposit').addEventListener('click',()=>{
         if(lbl){clearTimeout(lbl._t);lbl.textContent=!date?'Elige una fecha':'Ingresa un monto';lbl.classList.add('is-err');lbl._t=setTimeout(()=>{lbl.textContent='Importe recibido';lbl.classList.remove('is-err');},1800);}
         return;
     }
-    const wasEdit=!!editDepositId;
-    const entry = { date, type, amount, description, isCycleStart };
-    const next = wasEdit
-        ? deposits.map(dep => dep.id === editDepositId ? { ...dep, ...entry } : dep)
-        : [...deposits, { id: uid(), ...entry }];
+    if (imagenesProcesando) return;
+    const editing = editDepositId, run = imageRun, button = document.getElementById('saveDeposit'), label = document.getElementById('depositSaveLbl');
+    const idle = label.textContent;
+    let imageUrls;
+    button.disabled = true;
+    try {
+        imageUrls = await uploadPendingImages(text => { if (run === imageRun) label.textContent = text; });
+    } finally {
+        if (run === imageRun) {
+            button.disabled = false;
+            label.textContent = idle;
+        }
+    }
+    if (!imageUrls) return;
+    const before = editing && deposits.find(dep => dep.id === editing);
+    const entry = { ...(before || { id: editing || uid() }), date, type, amount, description, isCycleStart };
+    delete entry.imageUrls;
+    if (imageUrls.length) entry.imageUrls = imageUrls;
+    const next = before ? deposits.map(dep => dep === before ? entry : dep) : [...deposits, entry];
     try {
         saveLocal(KEYS.d, next);
     } catch {
         toast('No se pudo guardar el depósito. Inténtalo de nuevo.', 'err');
         return;
     }
-    clearTimeout(depositBalanceTimer);
-    pendingDepositChange = amount - (wasEdit ? Number(deposits.find(dep => dep.id === editDepositId)?.amount ?? amount) : 0);
+    if (before) deleteDriveComprobantes(receiptsOf(before).filter(url => !imageUrls.includes(url)));
+    const title = editing ? 'Depósito actualizado' : 'Depósito registrado';
+    // La hoja pudo cerrarse, o abrirse con otro depósito, mientras subían las fotos.
+    const here = run === imageRun && document.getElementById('depositModal').classList.contains('active');
+    if (here) {
+        clearTimeout(depositBalanceTimer);
+        pendingDepositChange = amount - Number(before?.amount ?? 0);
+        editDepositId = null;
+    }
     deposits = next;
-    editDepositId = null;
     persist();
-    document.activeElement?.blur();
-    document.getElementById('depReceiptTitle').textContent = wasEdit ? 'Depósito actualizado' : 'Depósito registrado';
-    document.getElementById('depReceiptAmount').textContent = money(amount);
-    document.getElementById('depReceiptDate').textContent = d2(date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
-    showReceipt('depositModal', 'depReceipt');
+    if (here) {
+        document.activeElement?.blur();
+        document.getElementById('depReceiptTitle').textContent = title;
+        document.getElementById('depReceiptAmount').textContent = money(amount);
+        document.getElementById('depReceiptDate').textContent = d2(date).toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
+        showReceipt('depositModal', 'depReceipt');
+    } else toast(title);
     renderAll();
 });
 
@@ -2132,72 +2205,8 @@ async function saveExpense({ quiet = false } = {}) {
     btn.disabled = true;
 
     try {
-        let finalImageUrls = [];
-        
-        if (pendingImagesData && pendingImagesData.length > 0) {
-            const newImgs = pendingImagesData.filter(img => img.startsWith('data:image'));
-            const oldUrls = pendingImagesData.filter(img => !img.startsWith('data:image'));
-            
-            // Keep existing URLs as-is
-            finalImageUrls.push(...oldUrls);
-            
-            if (newImgs.length > 0) {
-                btn.textContent = 'Subiendo foto(s)...';
-                let idToken = null;
-                try {
-                    idToken = (auth && auth.currentUser) ? await auth.currentUser.getIdToken() : null;
-                } catch (e) { /* sin sesión */ }
-
-                if (!idToken) {
-                    toast('Inicia sesión para subir comprobantes.', 'err');
-                    return false;
-                } else {
-                    // Las fotos viajan a la vez, no una detrás de otra: con tres
-                    // comprobantes, en serie se sumaban tres esperas completas.
-                    // La miniatura de cada una se marca como "subiendo" mientras
-                    // va y vuelve.
-                    newImgs.forEach(img => imagenesSubiendo.add(pendingImagesData.indexOf(img)));
-                    renderPendingImages();
-
-                    const subidas = await Promise.all(newImgs.map(async (img) => {
-                        try {
-                            const res = await fetch(`${BACKEND_URL}/api/comprobantes`, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${idToken}`
-                                },
-                                body: JSON.stringify({ image: img, mimeType: 'image/jpeg' })
-                            });
-                            const data = await res.json();
-                            if (res.ok && data.fileId) {
-                                // Guardamos la URL del proxy: el render existente la muestra tal cual.
-                                return `${BACKEND_URL}/api/comprobantes/${data.fileId}`;
-                            }
-                            throw new Error(data.error || 'Error backend');
-                        } catch (e) {
-                            console.error('❌ Error subiendo foto:', e.message);
-                            return null;
-                        } finally {
-                            imagenesSubiendo.delete(pendingImagesData.indexOf(img));
-                            renderPendingImages();
-                        }
-                    }));
-
-                    // El orden se mantiene: Promise.all devuelve en el mismo
-                    // orden en que se pidieron, no en el que respondieron.
-                    const ok = subidas.filter(Boolean);
-                    finalImageUrls.push(...ok);
-                    pendingImagesData = [...oldUrls, ...subidas.map((url, i) => url || newImgs[i])];
-                    renderPendingImages();
-                    if (ok.length < newImgs.length) {
-                        toast('Alguna foto no se pudo subir. Verifica tu conexión.', 'err');
-                        return false;
-                    }
-                }
-                btn.textContent = 'Guardando...';
-            }
-        }
+        const finalImageUrls = await uploadPendingImages(label => { btn.textContent = label; });
+        if (!finalImageUrls) return false;
 
         if(editExpenseId){
             const exp=expenses.find(e=>e.id===editExpenseId);
@@ -2551,7 +2560,9 @@ document.getElementById('importFile').addEventListener('change', (e) => {
 });
 
 // ====== IMAGE HANDLING ======
-let pendingImagesData = [];
+// Las hojas de gasto y de depósito comparten las fotos pendientes: nunca están abiertas a la vez.
+// `imageRun` cambia con cada hoja, para que una foto que aún se preparaba no acabe en la siguiente.
+let pendingImagesData = [], imageRun = 0;
 let pendingScanHash = null;
 
 // Compresión máxima: 1000px lado mayor + calidad JPEG adaptativa hasta ~130 KB.
@@ -2647,21 +2658,68 @@ function resizeToThumb(file) {
 }
 
 function resetImageUI() {
+    imageRun++;
+    document.getElementById('saveDeposit').disabled = false;
     pendingScanHash = null;
     pendingImagesData = [];
     // Los contadores de estado también se vacían: si no, un modal cerrado a
     // medias dejaba huecos de cristal fantasma en el siguiente gasto.
     imagenesProcesando = 0;
     imagenesSubiendo.clear();
-    const container = document.getElementById('multiImgPreviewContainer');
-    const inp = document.getElementById('expenseImage');
-    if (container) container.innerHTML = '';
-    if (inp) inp.value = '';
+    document.querySelectorAll('.evd-list').forEach(list => { list.innerHTML = ''; });
+    document.querySelectorAll('.img-upload-btn span:last-child').forEach(text => { text.textContent = 'Adjuntar fotos'; });
+}
+
+// Sube las fotos nuevas y devuelve las direcciones de todas, o null si alguna falló.
+async function uploadReceiptImage(image) {
+    try {
+        const idToken = await auth?.currentUser?.getIdToken();
+        if (!idToken) return null;
+        const res = await fetch(`${BACKEND_URL}/api/comprobantes`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+            body: JSON.stringify({ image, mimeType: 'image/jpeg' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.fileId) throw new Error(data.error || 'Error backend');
+        return `${BACKEND_URL}/api/comprobantes/${data.fileId}`;
+    } catch (e) {
+        console.error('❌ Error subiendo foto:', e.message);
+        return null;
+    }
+}
+async function uploadPendingImages(label) {
+    const images = [...pendingImagesData], run = imageRun, isNew = image => image.startsWith('data:image');
+    if (!images.some(isNew)) return images;
+    if (!auth?.currentUser) { toast('Inicia sesión para subir comprobantes.', 'err'); return null; }
+    label('Subiendo foto(s)...');
+    // Viajan a la vez, y cada miniatura se marca como "subiendo" mientras va y vuelve.
+    const mark = (index, on) => {
+        if (run !== imageRun) return;
+        if (on) imagenesSubiendo.add(index); else imagenesSubiendo.delete(index);
+        renderPendingImages();
+    };
+    const urls = await Promise.all(images.map(async (image, index) => {
+        if (!isNew(image)) return image;
+        mark(index, true);
+        const url = await uploadReceiptImage(image);
+        mark(index, false);
+        return url;
+    }));
+    if (run === imageRun) {
+        // Las que ya subieron no se vuelven a subir si hay que reintentar.
+        pendingImagesData = urls.map((url, index) => url || images[index]);
+        renderPendingImages();
+    }
+    if (urls.every(Boolean)) { label('Guardando...'); return urls; }
+    toast('Alguna foto no se pudo subir. Verifica tu conexión.', 'err');
+    return null;
 }
 
 function renderPendingImages() {
-    const container = document.getElementById('multiImgPreviewContainer');
-    if (!container) return;
+    document.querySelectorAll('.evd-list').forEach(paintPendingImages);
+}
+function paintPendingImages(container) {
     container.innerHTML = '';
 
     pendingImagesData.forEach((data, index) => {
@@ -2710,29 +2768,27 @@ function renderPendingImages() {
     }
 }
 
-document.getElementById('imgUploadBtn').addEventListener('click', (e) => {
-    e.stopPropagation(); // Prevent label from double-triggering the file input
-    document.getElementById('expenseImage').click();
-});
-document.getElementById('expenseImage').addEventListener('change', async e => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-    e.target.value = '';   // para poder volver a elegir la misma foto
-
-    const rotulo = document.getElementById('imgUploadBtn').querySelector('span:last-child');
-    rotulo.textContent = files.length > 1 ? 'Preparando fotos...' : 'Preparando foto...';
-    imagenesProcesando += files.length;
-    renderPendingImages();
-
-    for (const file of files) {
-        const data = await comprimir(file);
-        imagenesProcesando = Math.max(0, imagenesProcesando - 1);
-        if (data) pendingImagesData.push(data);
-        renderPendingImages();   // aparece ésta sin esperar a las demás
-    }
-
-    rotulo.textContent = 'Adjuntar fotos';
-});
+for (const [button, input] of [['imgUploadBtn', 'expenseImage'], ['depositImgBtn', 'depositImage']]) {
+    const trigger = document.getElementById(button), picker = document.getElementById(input);
+    trigger.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', async () => {
+        const files = [...picker.files], run = imageRun;
+        if (!files.length) return;
+        picker.value = '';   // para poder volver a elegir la misma foto
+        const rotulo = trigger.querySelector('span:last-child');
+        rotulo.textContent = files.length > 1 ? 'Preparando fotos...' : 'Preparando foto...';
+        imagenesProcesando += files.length;
+        renderPendingImages();
+        for (const file of files) {
+            const data = await comprimir(file);
+            if (run !== imageRun) return;
+            imagenesProcesando = Math.max(0, imagenesProcesando - 1);
+            if (data) pendingImagesData.push(data);
+            renderPendingImages();   // aparece ésta sin esperar a las demás
+        }
+        rotulo.textContent = 'Adjuntar fotos';
+    });
+}
 
 window.openLightbox = function(url) {
     if (!url) return;
