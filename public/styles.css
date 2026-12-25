@@ -5863,20 +5863,6 @@ body.modal-open { overflow: hidden; }
     user-select: none;
 }
 
-.vr-photo--loading {
-    min-height: 240px;
-    background: linear-gradient(90deg, rgba(20, 20, 19, 0.04) 25%, rgba(20, 20, 19, 0.09) 50%, rgba(20, 20, 19, 0.04) 75%);
-    background-size: 200% 100%;
-    animation: vrShimmer 1.4s infinite;
-}
-[data-theme="dark"] .vr-photo--loading {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.04) 75%);
-    background-size: 200% 100%;
-}
-@keyframes vrShimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-}
 .vr-photo--loaded {
     animation: vrPhotoFade 0.22s ease-out forwards;
 }

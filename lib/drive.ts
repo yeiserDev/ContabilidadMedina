@@ -45,9 +45,14 @@ export async function uploadImage(
   return res.data.id;
 }
 
+// The file behind a prefix never changes, so a warm instance skips the Drive search.
+const receiptFiles = new Map<string, { id: string; owner?: string }>();
+
 /** Find a private receipt by the opaque prefix used in its Drive filename. */
 export async function findYapeReceipt(prefix: string) {
   if (!/^yape_receipt_[a-f0-9]{64}_$/.test(prefix)) return null;
+  const known = receiptFiles.get(prefix);
+  if (known) return known;
   const folder = process.env.DRIVE_FOLDER_ID;
   if (folder && !/^[\w-]+$/.test(folder)) throw new Error("Invalid Drive folder");
   const response = await getDrive().files.list({
@@ -57,7 +62,10 @@ export async function findYapeReceipt(prefix: string) {
   });
   const files = response.data.files?.filter(file => file.id && file.name?.startsWith(prefix)) ?? [];
   if (response.data.nextPageToken || files.length !== 1) return null;
-  return { id: files[0].id!, owner: files[0].appProperties?.yapeOwner };
+  const file = { id: files[0].id!, owner: files[0].appProperties?.yapeOwner };
+  if (receiptFiles.size >= 500) receiptFiles.delete(receiptFiles.keys().next().value!);
+  receiptFiles.set(prefix, file);
+  return file;
 }
 
 // In-memory cache for ultra-fast serving (0ms)
@@ -117,6 +125,7 @@ function removeDiskCache(fileId: string): void {
 /** Borra un archivo de Drive por su id y limpia caché. */
 export async function deleteImage(fileId: string): Promise<void> {
   memoryCache.delete(fileId);
+  for (const [prefix, file] of receiptFiles) if (file.id === fileId) receiptFiles.delete(prefix);
   removeDiskCache(fileId);
   const drive = getDrive();
   await drive.files.delete({ fileId });

@@ -759,10 +759,11 @@ test('recent visible private receipts are prefetched once and reused when the de
     context.fetchPrivateYapeReceipt = async (preview, account) => { calls.push([preview, account.uid]); return 'preview'; };
     context.window.preloadRecentReceipts(['2026-12-14']);
     assert.equal(await context.fetchReceiptPreview(url(1), user), 'preview');
-    assert.deepEqual(calls, [1, 2, 3].map(i => [url(i) + '?preview=1', user.uid]));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, [1, 2, 3, 4].map(i => [url(i) + '?preview=1', user.uid]));
     context.currentUser = null;
     context.window.preloadRecentReceipts(['2026-12-14']);
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 4);
 });
 
 test('pausing Yape email stops both scheduled and foreground imports before accessing Gmail', async () => {

@@ -332,6 +332,24 @@ body:has(#mcardBal.is-oculto) :is(.web-money, .web-prod .bal-val)::after { conte
 #viewRecordModal #viewRecordImgLabel { margin: 0 48px 18px 0 !important; color: var(--web-title) !important; font: 600 16px/1.3 var(--font-title) !important; letter-spacing: 0 !important; text-transform: none !important; }
 #viewRecordModal .vr-photo-hint { justify-content: center; padding-top: 12px; font-size: 12.5px; white-space: nowrap; }
 #viewRecordModal .vr-photo { border-radius: 14px; background: var(--canvas-cream); }
+/* Mientras llega la foto: silueta de una constancia. Aparece con un respiro para no parpadear si ya estaba en memoria. */
+#viewRecordModal .vr-wait { display: grid; align-content: center; justify-items: center; gap: 8px; padding: 26px; border: 0; box-shadow: none; background: var(--brand-soft); cursor: default; transform: none; text-align: center; }
+.vr-ghost { position: relative; display: grid; align-content: start; justify-items: center; gap: 13px; width: min(100%, 190px); padding: 24px 20px; overflow: hidden; border-radius: 14px; background: var(--white); animation: webFade .3s .12s ease backwards; }
+.vr-ghost i { width: 100%; height: 9px; border-radius: 5px; background: var(--brand-soft); }
+.vr-ghost i:nth-child(1) { width: 44px; height: 44px; border-radius: 50%; }
+.vr-ghost i:nth-child(2) { width: 62%; height: 18px; margin-bottom: 8px; border-radius: 9px; }
+.vr-ghost i:nth-child(4) { width: 84%; }
+.vr-ghost i:nth-child(6) { width: 56%; }
+.vr-ghost::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, .75) 50%, transparent 68%); transform: translateX(-100%); animation: vrSweep 1.4s ease-in-out infinite; }
+[data-theme="dark"] .vr-ghost::after { background: linear-gradient(100deg, transparent 32%, rgba(255, 255, 255, .1) 50%, transparent 68%); }
+@keyframes vrSweep { to { transform: translateX(100%); } }
+@keyframes webFade { from { opacity: 0; } }
+.vr-wait .material-symbols-outlined { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 6px; border-radius: 50%; background: var(--white); color: var(--action); font-size: 28px; }
+.vr-wait b { font: 600 16px var(--font-title); color: var(--web-title); }
+.vr-wait button { min-height: 44px; margin-top: 6px; padding: 0 24px; border: 0; border-radius: 22px; background: var(--action); color: #fff; font: 600 14.5px var(--font-family); cursor: pointer; }
+.vr-wait button:hover { background: var(--action-down); }
+.vr-side:has(.vr-wait) .vr-photo-hint { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .vr-ghost, .vr-ghost::after { animation: none; } }
 #viewRecordModal #vdReceipts { display: none; }
 #viewRecordModal .vr-escena { width: 100%; margin: 0; }
 #viewRecordModal .vr-has-scene .vr-side { background: var(--brand-soft); text-align: center; }

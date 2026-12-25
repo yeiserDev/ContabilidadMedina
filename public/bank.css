@@ -462,6 +462,9 @@ button.vd-receipt:active { background: var(--brand-soft); }
 .vd-thumb { display: block; width: 48px; height: 60px; overflow: hidden; border-radius: 10px; background: var(--brand-soft); }
 .vd-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; opacity: 0; transition: opacity .3s ease; }
 .vd-thumb.is-ready img { opacity: 1; }
+.vd-thumb:not(.is-ready) { animation: vdWait 1.1s ease-in-out infinite alternate; }
+@keyframes vdWait { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .vd-thumb:not(.is-ready) { animation: none; } }
 .vd-receipt-tx > * { display: block; }
 .vd-receipt-tx b { font-size: 16px; font-weight: 500; }
 .vd-receipt-tx small { font-size: 13.5px; color: var(--slate-gray); }

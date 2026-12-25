@@ -25,20 +25,8 @@
     }
 }
 
-/* Receipt reveal: a soft skeleton while loading, then it prints top-down. */
-#viewRecordModal .vr-photo--loading {
-    min-height: 240px;
-    background-color: rgba(20, 20, 19, 0.03);
-    background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
-    background-size: 220% 100%;
-    animation: vrSkeleton 1.3s ease-in-out infinite;
-}
-[data-theme="dark"] #viewRecordModal .vr-photo--loading {
-    background-color: rgba(255, 255, 255, 0.04);
-    background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%);
-}
-@keyframes vrSkeleton { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-#viewRecordModal .vr-photo--loaded { animation: vrPrint .85s cubic-bezier(.2, .8, .2, 1) backwards; }
+/* Receipt reveal: once loaded it prints top-down (the skeleton is .vr-wait in web.css). */
+#viewRecordModal .vr-photo--loaded { animation: vrPrint .5s cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes vrPrint {
     from { clip-path: inset(0 0 100% 0 round 14px); opacity: .3; filter: blur(6px); transform: translateY(-6px); }
     55% { filter: blur(0); }
@@ -52,8 +40,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #viewRecordModal .vr-photo--loaded,
-    #viewRecordModal .vr-photo--loading { animation: none; }
+    #viewRecordModal .vr-photo--loaded { animation: none; }
     #viewRecordModal .vr-scene .es { transform: none; transition: none; }
     #viewRecordModal .modal--detail.vr-has-photos .vr-photo.is-tall:hover { object-position: 50% 0%; }
 }

@@ -1381,8 +1381,8 @@ function fetchReceiptPreview(url, user) {
         if (privateReceiptPreviews.get(key)?.request === request) privateReceiptPreviews.delete(key);
         throw error;
     });
-    privateReceiptPreviews.set(key, { request, expires: Date.now() + 120000 });
-    if (privateReceiptPreviews.size > 12) privateReceiptPreviews.delete(privateReceiptPreviews.keys().next().value);
+    privateReceiptPreviews.set(key, { request, expires: Date.now() + 3600000 });
+    if (privateReceiptPreviews.size > 60) privateReceiptPreviews.delete(privateReceiptPreviews.keys().next().value);
     return request;
 }
 
@@ -1444,13 +1444,18 @@ window.preloadRecentReceipts = function(visibleDates) {
         : (cb) => setTimeout(cb, 400);
 
     const user = currentUser;
-    const recentPreviews = user ? [...new Set(visibleDates.slice(0, 3).flatMap(date =>
+    const recentPreviews = user ? [...new Set(visibleDates.slice(0, 10).flatMap(date =>
         dayExps(date).flatMap(exp => exp.imageUrls || (exp.imageUrl ? [exp.imageUrl] : []))
-    ).filter(isPrivateYapeReceipt))].slice(0, 3) : [];
+    ).filter(isPrivateYapeReceipt))].slice(0, 15) : [];
     schedule(() => {
         urls.forEach(u => window.preloadSingleUrl(u));
         if (user && currentUser?.uid === user.uid && document.visibilityState === 'visible') {
-            recentPreviews.forEach(url => fetchReceiptPreview(url, user).catch(() => {}));
+            // De tres en tres, los más recientes primero, para que al abrirlos ya estén.
+            const next = () => {
+                const url = currentUser?.uid === user.uid && recentPreviews.shift();
+                if (url) fetchReceiptPreview(url, user).catch(() => {}).then(next);
+            };
+            next(); next(); next();
         }
     });
 };
@@ -1781,7 +1786,7 @@ function paintDetailSheet(type, rec) {
         const img = document.createElement('img'), go = el('span', 'vd-go');
         img.alt = '';
         img.onload = () => thumb.classList.add('is-ready');
-        img.onerror = () => { img.remove(); hint.textContent = 'No se pudo cargar la vista previa'; };
+        img.onerror = () => { img.remove(); thumb.classList.add('is-ready'); hint.textContent = 'No se pudo cargar la vista previa'; };
         thumb.append(img);
         setReceiptImage(img, url, true);
         go.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>';
@@ -1800,6 +1805,33 @@ function paintDetailSheet(type, rec) {
         $('vdReceipts').append(add);
     }
     document.querySelector('#viewRecordModal .vd').scrollTop = 0;
+}
+
+// Foto del comprobante en el detalle de escritorio. La imagen entra ya cargada: mientras llega
+// se ve la silueta de una constancia, y si falla se puede reintentar.
+function receiptPhoto(url) {
+    const wait = document.createElement('div'), img = document.createElement('img');
+    img.className = 'vr-photo vr-photo--loaded';
+    img.fetchPriority = 'high';
+    img.decoding = 'async';
+    img.alt = 'Comprobante';
+    img.onclick = () => window.openLightbox(url);
+    img.onload = () => { if (wait.isConnected) wait.replaceWith(img); };
+    img.onerror = () => {
+        wait.className = 'vr-photo vr-wait is-failed';
+        wait.removeAttribute('aria-label');
+        wait.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><b>No se pudo cargar</b><button type="button">Reintentar</button>';
+        wait.querySelector('button').onclick = load;
+    };
+    function load() {
+        wait.className = 'vr-photo vr-wait';
+        wait.setAttribute('role', 'status');
+        wait.setAttribute('aria-label', 'Cargando comprobante');
+        wait.innerHTML = '<span class="vr-ghost"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+        setReceiptImage(img, url, true);
+    }
+    load();
+    return wait;
 }
 
 window.viewRecord = function(type, id) {
@@ -1906,23 +1938,7 @@ window.viewRecord = function(type, id) {
         if (imgs.length > 0) {
             multiWrap.innerHTML = '';
             imgs.filter(url => currentUser || !isPrivateYapeReceipt(url)).forEach(url => {
-                const imgEl = document.createElement('img');
-                imgEl.className = 'vr-photo vr-photo--loading';
-                imgEl.loading = 'eager';
-                imgEl.fetchPriority = 'high';
-                imgEl.decoding = 'async';
-                imgEl.alt = 'Comprobante';
-                imgEl.onload = () => {
-                    imgEl.classList.remove('vr-photo--loading');
-                    imgEl.classList.add('vr-photo--loaded');
-                };
-                imgEl.onerror = () => {
-                    imgEl.classList.remove('vr-photo--loading');
-                    imgEl.classList.add('vr-photo--error');
-                };
-                imgEl.onclick = () => window.openLightbox(url);
-                multiWrap.appendChild(imgEl);
-                setReceiptImage(imgEl, url, true);
+                multiWrap.appendChild(receiptPhoto(url));
             });
             if (!currentUser && imgs.some(isPrivateYapeReceipt)) {
                 const locked = document.createElement('div');
@@ -2792,7 +2808,12 @@ for (const [button, input] of [['imgUploadBtn', 'expenseImage'], ['depositImgBtn
 
 window.openLightbox = function(url) {
     if (!url) return;
-    setReceiptImage(document.getElementById('lightboxImg'), url);
+    const img = document.getElementById('lightboxImg');
+    setReceiptImage(img, url);
+    // La vista previa ya está en memoria: se ve al instante mientras llega la foto completa.
+    if (currentUser && isPrivateYapeReceipt(url)) fetchReceiptPreview(url, currentUser).then(src => {
+        if (img.dataset.privateReceipt === url && !img.getAttribute('src')) img.src = src;
+    }).catch(() => {});
     openM('lightboxModal');
     document.querySelector('#lightboxModal .lightbox').scrollTop = 0;
 };
