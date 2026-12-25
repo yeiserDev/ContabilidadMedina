@@ -834,7 +834,6 @@ button.vd-receipt:active { background: var(--brand-soft); }
     /* ---- Historial ---- */
     /* Cerrado, su sombra se colaba por el borde derecho de toda la portada. */
     .mhist:not(.is-open) { box-shadow: none; }
-    .history-rain .mhist::after, .history-return .mhist::after { background: radial-gradient(ellipse 92% 78% at 87% 94%, #165FFA, #0A43C4 24%, rgba(10, 67, 196, .7) 47%, transparent 84%); }
     .mhist-hd { gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 12px 14px 14px; border: 0; background: var(--mesh-bar); }
     .mhist .mbus, [data-theme="dark"] .mhist .mbus { min-height: 48px; padding: 4px 4px 4px 16px; border: 0; background: rgba(255, 255, 255, .15); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
     .mhist :is(.mbus-ic, .mbus-lbl, .mbus-chev) { color: rgba(255, 255, 255, .82); }

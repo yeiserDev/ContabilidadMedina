@@ -12,9 +12,9 @@ El service worker está en public/sw.js. Al cambiar recursos del shell, actualiz
 
 ## Historial móvil
 
-La flecha abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Se revela como una gota desde la flecha y vuelve a ella al cerrar con la X, el fondo o al terminar un deslizamiento. El panel sigue el dedo y permanece abierto si el gesto no alcanza para cerrarlo.
+El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Crece desde ese botón, azul al principio, y vuelve a él al cerrar con la X, el fondo o al terminar un deslizamiento. El panel sigue el dedo y permanece abierto si el gesto no alcanza para cerrarlo. Si se toca a mitad de camino, sigue desde donde está.
 
-La lógica está en public/mobile-shell.js y las reglas history-unfold, history-settle, history-rain y history-return en public/styles.css. La transición actual dura 460 ms y coordina el panel con la barra inferior. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
+La animación está en mover() (historial, en public/mobile-shell.js) y usa sólo transform y opacity. Antes recortaba el panel con clip-path y en el iPhone se veía trabada (25 de diciembre de 2026): redibujaba la lista en cada cuadro, y las clases en body y las variables en el panel recalculaban todos los días. No vuelvas a eso. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
 
 ## Personal Yei
 

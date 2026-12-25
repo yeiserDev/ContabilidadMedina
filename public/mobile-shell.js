@@ -206,48 +206,57 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
-        function prepararGota() {
-            var boton = flecha.getBoundingClientRect();
-            var w = panel.offsetWidth;
-            var h = panel.offsetHeight;
-            var x = w - window.innerWidth + boton.left + boton.width / 2;
-            var y = boton.top + boton.height / 2;
-            var r = Math.min(boton.width, boton.height) / 2;
-            var arco = r * .5523;
-            var punta = Math.max(0, x - 118);
-            // Las cuatro curvas conservan el mismo orden al cambiar de forma.
-            var formas = {
-                bead: `M ${x} ${y-r} C ${x+arco} ${y-r} ${x+r} ${y-arco} ${x+r} ${y} C ${x+r} ${y+arco} ${x+arco} ${y+r} ${x} ${y+r} C ${x-arco} ${y+r} ${x-r} ${y+arco} ${x-r} ${y} C ${x-r} ${y-arco} ${x-arco} ${y-r} ${x} ${y-r} Z`,
-                stretched: `M ${x-12} ${y-r-5} C ${x+10} ${y-r-5} ${x+r} ${y-r*.65} ${x+r} ${y} C ${x+r} ${y+r*.7} ${x+8} ${y+r} ${x-13} ${y+r} C ${x-53} ${y+r} ${punta+24} ${y+5} ${punta} ${y} C ${punta+26} ${y-4} ${x-51} ${y-r-5} ${x-12} ${y-r-5} Z`,
-                spread: `M ${w*.72} ${h*.40} C ${w*.9} ${h*.40} ${w} ${h*.49} ${w} ${h*.67} C ${w} ${h*.92} ${w*.83} ${h} ${w*.61} ${h} C ${w*.34} ${h} 0 ${h*.90} 0 ${h*.73} C 0 ${h*.55} ${w*.46} ${h*.40} ${w*.72} ${h*.40} Z`,
-                panel: `M ${w} 0 C ${w} 0 ${w} 0 ${w} ${h} C ${w} ${h} ${w} ${h} 0 ${h} C 0 ${h} 0 ${h} 0 0 C 0 0 0 0 ${w} 0 Z`
-            };
-            Object.keys(formas).forEach(function (fase) {
-                panel.style.setProperty('--drop-' + fase, 'path("' + formas[fase] + '")');
-            });
+        var CURVA = 'cubic-bezier(.32,.72,0,1)';   /* la de las ventanas de iOS */
+        var enCurso = [];
+
+        // El panel crece desde el botón Historial y vuelve a él.
+        function reposo() {
+            var boton = flecha.getBoundingClientRect(), w = panel.offsetWidth;
+            panel.style.transformOrigin = boton.width
+                ? (w - window.innerWidth + boton.left + boton.width / 2) + 'px ' + (boton.top + boton.height / 2) + 'px'
+                : '88% 94%';
+            return 'scale(.2,.12)';
         }
 
-        function abrir(si, desde, posicionAlSoltar) {
+        function mover(si, desdeBoton, estabaAbierto, ahora) {
+            var movia = enCurso.length > 0;
+            enCurso.forEach(function (a) { a.cancel(); });
+            enCurso = [];
+            function terminar() {
+                enCurso = [];
+                panel.classList.remove('is-moving');
+                // Al cerrar se deja para el final: recorrer toda la lista cortaría la salida.
+                if (!si) { panel.setAttribute('inert', ''); panel.setAttribute('aria-hidden', 'true'); }
+            }
+            if (REDUCIDO.matches || !MQ.matches || !panel.animate) { terminar(); return; }
+
+            var gota = (si && desdeBoton) || (!si && estabaAbierto);
+            var punto = gota ? reposo() : 'translateX(100%)';
+            // Si se interrumpe a mitad de camino, sigue desde donde está.
+            var desde = si && gota && !movia ? punto : ahora.transform;
+            panel.classList.toggle('is-moving', gota);
+            var viaje = panel.animate({ transform: [desde, si ? 'none' : punto] }, { duration: si ? 460 : 380, easing: CURVA });
+            enCurso = [viaje];
+            if (gota) {
+                enCurso.push(
+                    panel.animate(si ? { opacity: [movia ? ahora.opacity : 0, 1] } : { opacity: [ahora.opacity, 1, 0, 0], offset: [0, .2, .62, 1] }, { duration: si ? 70 : 380 }),
+                    panel.animate({ opacity: si ? [1, 0] : [0, 1] }, { duration: si ? 300 : 170, easing: 'ease-out', fill: 'forwards', pseudoElement: '::after' }));
+            }
+            viaje.onfinish = function () {
+                enCurso.forEach(function (a) { a.cancel(); });
+                terminar();
+            };
+        }
+
+        function abrir(si, desde) {
             if (si && !MQ.matches) return;
-            var volver = !si && flecha && MQ.matches && panel.classList.contains('is-open')
-                && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-            // Reiniciar los mismos fotogramas antes de medir el destino.
-            document.body.classList.remove('history-return', 'history-rain');
-            if (volver || (si && flecha && desde === flecha)) {
-                // Medir antes de abrir, incluso con la barra centrada y el área segura de iOS.
-                prepararGota();
-            }
-            if (volver) {
-                panel.style.setProperty('--drop-start', posicionAlSoltar || 'translateX(0%)');
-                document.body.classList.add('history-return');
-            }
+            var estaba = panel.classList.contains('is-open');
+            var estilo = getComputedStyle(panel), ahora = { transform: estilo.transform, opacity: estilo.opacity };
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
-            panel.toggleAttribute('inert', !si);
-            panel.setAttribute('aria-hidden', String(!si));
+            if (si) { panel.removeAttribute('inert'); panel.setAttribute('aria-hidden', 'false'); }
             if (flecha) flecha.setAttribute('aria-expanded', String(si));
             document.body.classList.toggle('is-mhist-open', si);
-            document.body.classList.toggle('history-rain', si && desde === flecha);
             document.getElementById('bottomNav').toggleAttribute('inert', si);
             document.body.style.overflow = si ? 'hidden' : '';
 
@@ -258,16 +267,11 @@
                 if (MQ.matches) disparador.focus({ preventScroll: true });
                 disparador = null;
             }
+            if (si !== estaba || panel.style.transform) mover(si, !!desde, estaba, ahora);
         }
 
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
             if (!e.matches && panel.classList.contains('is-open')) abrir(false);
-        });
-
-        panel.addEventListener('animationend', function (e) {
-            if (e.target === panel && e.animationName === 'history-unfold' && !panel.classList.contains('is-open')) {
-                document.body.classList.remove('history-return');
-            }
         });
 
         /* ---- El buscador de la cabecera ----
@@ -374,7 +378,9 @@
                 /* Nada de arrastrar el panel hacia dentro si ya está dentro,
                    ni hacia fuera si ya está fuera: ese gesto no es para aquí. */
                 if ((!partiaAbierto && dx > 0) || (partiaAbierto && dx < 0)) { activo = false; return; }
-                panel.classList.add('is-drag');
+                enCurso.forEach(function (a) { a.cancel(); });
+                enCurso = [];
+                panel.classList.remove('is-moving');
                 velo.classList.add('is-drag', 'is-open');
             }
 
@@ -387,7 +393,7 @@
             var p = (partiaAbierto ? 1 : 0) - dx / ancho();
             /* Banda elástica en los topes, para que no se sienta un muro */
             if (p > 1) p = 1 + (p - 1) * 0.18;
-            // Reservar un borde visible para que la gota no reaparezca desde fuera.
+            // Reservar un borde visible: al soltar, el panel vuelve al botón desde ahí.
             if (partiaAbierto && p < 0.3) p = Math.max(0.16, 0.3 + (p - 0.3) * 0.35);
             else if (p < 0) p = p * 0.18;
             arrastrar(Math.max(-0.08, Math.min(1.08, p)));
@@ -408,15 +414,13 @@
                recorrido: si no, un roce rápido de 20px abriría el panel. */
             var quedaAbierto = (Math.abs(v) > 0.4 && Math.abs(dx) > 24) ? v < 0 : p > 0.5;
 
-            /* Primero se devuelve la transición y luego se sueltan los
-               estilos en línea: así el panel viaja desde donde lo dejó el
-               dedo hasta su sitio, en vez de saltar. */
-            var posicionAlSoltar = panel.style.transform;
-            panel.classList.remove('is-drag');
+            /* abrir() lee dónde quedó el panel antes de soltar los estilos en
+               línea: así viaja desde el dedo hasta su sitio, en vez de saltar. */
             velo.classList.remove('is-drag');
+            void velo.offsetWidth;
+            abrir(quedaAbierto);
             panel.style.transform = '';
             velo.style.opacity = '';
-            abrir(quedaAbierto, null, posicionAlSoltar);
         }
 
         document.addEventListener('touchend', soltar, { passive: true });

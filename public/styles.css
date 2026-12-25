@@ -7171,14 +7171,20 @@ body.modal-open { overflow: hidden; }
         background: var(--canvas-cream);
         box-shadow: -18px 0 44px rgba(20, 20, 19, 0.20);
         transform: translateX(100%);
-        transition: transform 180ms cubic-bezier(.18,.72,.3,1);
         will-change: transform;
+        transition: border-radius .2s ease;
     }
     .mhist.is-open { transform: none; }
+    .mhist:not(.is-open) { pointer-events: none; }
+    /* La entrada y la salida las mueve mobile-shell.js sólo con transform y opacity: son lo
+       único que el teléfono anima sin volver a dibujar la lista. Nada de clip-path aquí. */
+    .mhist.is-moving { border-radius: 44px; transition: none; }
+    .mhist::after { content: ''; position: absolute; z-index: 2; inset: 0; background: var(--mesh-bar); opacity: 0; pointer-events: none; }
+    /* Los días que no están a la vista no se calculan ni se dibujan. */
+    #mhist .day-card { content-visibility: auto; contain-intrinsic-size: auto 340px; margin: 0 -14px 2px !important; padding: 0 14px 8px !important; }
 
-    /* Mientras el dedo arrastra no hay transición: el panel va donde va la
+    /* Mientras el dedo arrastra no hay transición: el velo va donde va la
        mano, sin ir persiguiéndola con un retraso. */
-    .mhist.is-drag,
     .mhist-ov.is-drag { transition: none; }
 
     .mhist-ov {
@@ -7189,7 +7195,7 @@ body.modal-open { overflow: hidden; }
         background: rgba(20, 20, 19, 0.42);
         opacity: 0;
         pointer-events: none;
-        transition: opacity 150ms ease-out;
+        transition: opacity 320ms ease;
     }
     .mhist-ov.is-open { opacity: 1; pointer-events: auto; }
 
@@ -8973,76 +8979,6 @@ body.modal-open { overflow: hidden; }
 
     #bottomNav .bnav-history .bnav-icon svg { width: 27px; height: 27px; stroke-width: 2.25; }
     #bottomNav .bnav-history:active { transform: scale(.92); }
-    @media (prefers-reduced-motion: no-preference) {
-        /* La flecha se funde con la gota. El contenido conserva su escala. */
-        body.history-rain, body.history-return {
-            --history-duration: 380ms;
-            --history-motion: var(--history-duration) linear;
-        }
-        body.history-rain .mhist-ov { transition: opacity 260ms ease-out; }
-        body.history-rain .mhist.is-open {
-            transition: none;
-            animation: history-unfold var(--history-motion);
-        }
-        @keyframes history-unfold {
-            from { clip-path:var(--drop-bead); animation-timing-function:cubic-bezier(.22,.45,.56,.78); }
-            25% { clip-path:var(--drop-stretched); animation-timing-function:cubic-bezier(.29,.31,.53,.82); }
-            61% { clip-path:var(--drop-spread); animation-timing-function:cubic-bezier(.22,.5,.4,1); }
-            to { clip-path:var(--drop-panel); }
-        }
-        .history-rain .mhist::after, .history-return .mhist::after {
-            content:'';
-            position:absolute;
-            inset:0;
-            pointer-events:none;
-            background:radial-gradient(ellipse 92% 78% at 87% 94%, #f07836 0%, #da551d 24%, #d45d29b3 47%, transparent 84%);
-            z-index:2;
-            animation:history-drop-color var(--history-motion) both;
-        }
-        .history-return .mhist::after { animation-direction:reverse; }
-        @keyframes history-drop-color {
-            from { opacity:1; }
-            24% { opacity:.88; }
-            51% { opacity:.32; }
-            78%, 100% { opacity:0; }
-        }
-        /* El borde visible se recoge desde donde se soltó el dedo. */
-        @keyframes history-settle {
-            from { transform: translateX(0%); }
-            to { transform: var(--drop-start); }
-        }
-        body.history-return .mhist {
-            transition: none;
-            pointer-events: none;
-            animation: history-unfold var(--history-motion) reverse both,
-                       history-settle var(--history-duration) cubic-bezier(.36,.06,.3,1) reverse both;
-        }
-        body.history-return .mhist-ov { transition: opacity 330ms ease-in-out; }
-        body.history-return #bottomNav {
-            z-index: 1201;
-            transition: none;
-            animation: var(--nav-entry, none), history-merge 155ms ease-in-out 225ms reverse both;
-        }
-        body.history-return #bottomNav .bnav-history {
-            animation: history-bead 155ms ease-in-out 225ms reverse both;
-        }
-        body.history-rain #bottomNav {
-            z-index: 1201;
-            transition: none;
-            animation: var(--nav-entry, none), history-merge 155ms ease-in-out both;
-        }
-        body.history-rain #bottomNav .bnav-history {
-            animation: history-bead 155ms ease-in-out;
-        }
-        @keyframes history-merge {
-            from { opacity: 1; }
-            to { opacity: 0; }
-        }
-        @keyframes history-bead {
-            from { transform: scale(1); }
-            to { transform: translate(-10px,-16px) scale(.55); border-bottom-right-radius: 20%; }
-        }
-    }
     #bottomNav::before, #bottomNav::after { content: none; }
     #bottomNav .bnav-btn {
         min-width: 0;
@@ -9089,7 +9025,7 @@ body.modal-open { overflow: hidden; }
     @media (prefers-reduced-motion: reduce) {
         #bottomNav :is(.bnav-btn, .bnav-history) { transition: none; }
         #bottomNav :is(.bnav-btn, .bnav-history):active { transform: none; }
-        #bottomNav, .mhist, .mhist-ov { transition: none; }
+        #bottomNav, .mhist-ov { transition: none; }
     }
 }
 
