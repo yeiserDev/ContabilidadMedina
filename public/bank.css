@@ -138,7 +138,6 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 
 /* Escáner con los mismos colores. */
 
-/* Préstamos: el pie no cabía en el teléfono; para cerrar ya está la X. */
 /* Arrastrar para cerrar (hojaArrastrable en mobile-shell.js): sin rebote que abra un hueco. */
 .modal-bg.is-drag, .modal-bg .modal.is-drag { transition: none !important; }
 .modal-bg :is(.modal, .modal-bd, .dep-body, .dep-cal, .vd, .scan-content, .dist-records) { overscroll-behavior-y: none; }
@@ -195,10 +194,96 @@ html[data-theme="dark"], [data-theme="dark"] body { background: #0A1128; }
 .rep-list b { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
 .rep-list small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--slate-gray); }
 .rep-go { width: 100%; min-height: 50px; margin-top: 16px; justify-content: center; border-radius: 99px; font-size: 16px; }
-#loansModal .modal-ft .mb { flex: 1; justify-content: center; white-space: nowrap; }
-@media (max-width: 768px) { #loansModal .modal-ft > [data-close] { display: none; } }
-[data-theme="dark"] #loansModalBody :is(.loan-chip:last-child, .loan-group button[onclick^="openAddDevolution"]) { border-color: transparent !important; background: rgba(190, 212, 245, .10) !important; }
-[data-theme="dark"] #loansModalBody button[onclick^="openAddDevolution"] { color: #6FD39A !important; }
+/* ---- Préstamos: cuánto falta, una tarjeta por persona y sus movimientos ---- */
+#loansModal .modal { display: flex; flex-direction: column; max-width: 480px; max-height: calc(100dvh - 40px); overflow: hidden; border: 0; background: var(--canvas-cream); }
+[data-theme="dark"] #loansModal .modal { background: #101A36; }
+.ln-top { flex: none; border-radius: 0 0 26px 26px; background: var(--mesh-bar); color: #fff; }
+#loansModal.modal-bg .ln-top .modal-hd { padding: 16px 14px 0 22px; border-radius: 0; background: none; }
+:is(#loansModal, #loanModal, #devolutionModal, #lendersModal).modal-bg .modal-hd h2 { color: #fff; font: 500 20px/1.2 var(--font-title); }
+:is(#loansModal, #loanModal, #devolutionModal, #lendersModal).modal-bg .modal-x { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; }
+:is(#loansModal, #loanModal, #devolutionModal, #lendersModal).modal-bg .modal-x:is(:hover, :active) { background: rgba(255, 255, 255, .28); }
+.ln-hero { padding: 8px 22px 20px; }
+.ln-hero > span { font-size: 14px; color: rgba(255, 255, 255, .85); }
+.ln-owed { display: flex; align-items: center; gap: 12px; margin: 2px 0 12px; }
+.ln-owed strong { font: 500 38px/1.15 var(--font-title); font-variant-numeric: tabular-nums; }
+.ln-owed small { font-size: 22px; }
+.ln-hero p { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 13px; color: rgba(255, 255, 255, .88); font-variant-numeric: tabular-nums; }
+.ln-hero b { font-weight: 600; color: #fff; }
+.ln-bar { overflow: hidden; height: 6px; border-radius: 6px; background: var(--brand-soft); }
+.ln-bar i { display: block; height: 100%; border-radius: 6px; background: var(--cta); transform-origin: 0 50%; transition: transform .6s cubic-bezier(.22, .72, .26, 1); }
+.ln-hero .ln-bar { background: rgba(255, 255, 255, .24); }
+.ln-hero .ln-bar i { background: #FF7A1F; }
+.ln-ok { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px 10px 4px 7px; border-radius: 99px; background: #DDF3E5; color: #13703A; font-size: 13px; font-weight: 600; }
+.ln-ok[hidden] { display: none; }
+.ln-ok .material-symbols-outlined { font-size: 17px; }
+[data-theme="dark"] .ln-card .ln-ok { background: #173A2A; color: #6FD39A; }
+
+#loansModal.modal-bg .modal-bd { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 6px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.ln-card { margin-bottom: 14px; padding: 4px 0; border-radius: 18px; background: var(--white); box-shadow: 0 1px 3px rgba(13, 32, 82, .08); }
+[data-theme="dark"] .ln-card { background: #1B294E; box-shadow: none; }
+.ln-who { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.ln-av { display: grid; flex: none; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--action); color: #fff; font: 500 18px var(--font-title); }
+.ln-tx { flex: 1; min-width: 0; }
+:is(.ln-tx, .ln-am) :is(b, small) { display: block; }
+.ln-tx b { overflow: hidden; color: var(--ink-black); font-size: 14.5px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.ln-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.ln-tx, .ln-am) small { color: var(--slate-gray); font-size: 12.5px; line-height: 1.35; }
+.ln-who .ln-tx b { font-size: 16px; }
+.ln-am { flex: none; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ln-am b { color: var(--ink-black); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.ln-who .ln-am b { font: 500 18px/1.2 var(--font-title); }
+[data-theme="dark"] :is(.ln-tx, .ln-am) small { color: #A8B7CD; }
+.ln-card > .ln-bar { margin: 0 16px; }
+.ln-pay { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); min-height: 44px; margin: 14px 16px 8px; border: 0; border-radius: 99px; background: var(--brand-soft); color: var(--brand); font: 600 14.5px var(--font-family); cursor: pointer; transition: background-color .16s ease, transform .16s ease; }
+.ln-pay:is(:hover, :active) { background: color-mix(in srgb, var(--brand-soft), var(--brand) 12%); }
+:is(.ln-pay, .ln-all):active { transform: scale(.985); }
+.ln-pay .material-symbols-outlined { font-size: 20px; }
+.ln-rows { margin: 0; padding: 0 6px 0 16px; list-style: none; }
+.ln-row { display: flex; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid var(--line); }
+.ln-ic { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--brand-soft); color: var(--brand); font-size: 19px; }
+.is-back .ln-ic { background: #DDF3E5; color: #15803D; }
+.is-back .ln-am b { color: #15803D; }
+[data-theme="dark"] .is-back .ln-ic { background: #173A2A; color: #6FD39A; }
+[data-theme="dark"] .is-back .ln-am b { color: #6FD39A; }
+.ln-row .row-menu-btn { flex: none; margin-left: -8px; }
+.ln-all { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 46px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--brand); font: 600 14px var(--font-family); cursor: pointer; }
+.ln-all .material-symbols-outlined { font-size: 20px; }
+:is(.ln-pay, .ln-all, .ln-chip button):focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.ln-empty { padding: 34px 20px 30px; text-align: center; }
+.ln-empty .material-symbols-outlined { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 30px; }
+.ln-empty b { color: var(--ink-black); font-size: 16px; font-weight: 600; }
+.ln-empty p { margin-top: 4px; color: var(--slate-gray); font-size: 14px; }
+#loansModal .ln-top:has(.ln-hero[hidden]) { padding-bottom: 16px; }
+#loansModal .modal-ft { flex: none; gap: 10px; padding: 10px 16px 16px; }
+#loansModal .modal-ft .mb { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 10px; border-radius: 99px; font-size: 15px; white-space: nowrap; }
+#loansModal .modal-ft .material-symbols-outlined { font-size: 20px; }
+#loansModal .mb--ghost { border-color: transparent; background: var(--brand-soft); color: var(--brand); }
+@media (prefers-reduced-motion: no-preference) {
+    #loansModal.active .ln-hero .ln-bar { animation: lnGrow .8s .14s cubic-bezier(.22, .72, .26, 1) backwards; transform-origin: 0 50%; }
+    #loansModal.active #loansModalBody { animation: lnRise .42s .08s cubic-bezier(.22, .72, .26, 1) backwards; }
+}
+@keyframes lnGrow { from { clip-path: inset(0 100% 0 0 round 6px); } to { clip-path: inset(0 0 0 0 round 6px); } }
+@keyframes lnRise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Las ventanas que se abren desde Préstamos. */
+@media (min-width: 769px) {
+    :is(#loanModal, #devolutionModal, #lendersModal) .modal { max-width: 420px; border: 0; }
+    :is(#loanModal, #devolutionModal, #lendersModal).modal-bg .modal-hd { padding: 14px 14px 14px 22px; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; background: var(--mesh-bar); }
+    :is(#loanModal, #devolutionModal, #lendersModal) .mb { min-height: 48px; border-radius: 99px; }
+    :is(#loanModal, #devolutionModal) .modal-ft .mb { flex: 1; }
+}
+:is(#loanModal, #devolutionModal, #lendersModal) .mi:focus-visible { outline: 0; }
+#devLoanInfo { margin-bottom: 16px; padding: 12px 14px; border-radius: 16px; background: var(--brand-soft); }
+.ln-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.ln-chips p { color: var(--slate-gray); font-size: 14px; }
+.ln-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 4px 0 14px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); font-size: 14px; font-weight: 600; }
+.ln-chip button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.ln-chip button:hover { background: rgba(15, 73, 204, .12); }
+.ln-chip .material-symbols-outlined { font-size: 18px; }
+.ln-add { display: flex; gap: 8px; }
+.ln-add .mi { flex: 1; min-width: 0; margin: 0; }
+#lendersModal .ln-add .mb { border-radius: 99px; }
+#lendersModal .modal-bd { padding-bottom: 24px; }
 
 /* ---- Hojas de depósito y de gasto ---- */
 :is(#depositModal, #expenseModal) .modal { --dep-paper: #fff; --dep-bg: #F1F5F8; --dep-muted: #575D6B; --dep-green: #0F49CC; --dep-green-soft: #E6EDFD; border: 0; background: linear-gradient(var(--night) 0 96px, var(--dep-bg) 0); }

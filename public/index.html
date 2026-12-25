@@ -165,7 +165,7 @@
     })();</script>
 
     <!-- Las hojas de estilo van detrás de la pantalla de carga: no la hacen esperar. -->
-    <link rel="stylesheet" href="styles.css?v=161">
+    <link rel="stylesheet" href="styles.css?v=162">
     <link rel="stylesheet" href="receipt-scan.css?v=6">
     <link rel="stylesheet" href="distribution.css?v=5">
     <link rel="stylesheet" href="balance-gauge.css?v=7">
@@ -173,9 +173,9 @@
     <link rel="stylesheet" href="payments.css?v=1">
     <link rel="stylesheet" href="sidebar.css?v=5">
     <link rel="stylesheet" href="card.css?v=14">
-    <link rel="stylesheet" href="bank.css?v=20">
+    <link rel="stylesheet" href="bank.css?v=21">
     <link rel="stylesheet" href="insights.css?v=1">
-    <link rel="stylesheet" href="web.css?v=6" media="(min-width: 769px)">
+    <link rel="stylesheet" href="web.css?v=7" media="(min-width: 769px)">
 
     <!-- Color de la barra de estado en móvil (bank.css, .mcap) -->
     <div class="mcap" aria-hidden="true"></div>
@@ -1173,16 +1173,23 @@
 
     <!-- MODAL: GESTIÓN DE PRÉSTAMOS -->
     <div class="modal-bg" id="loansModal">
-        <div class="modal">
-            <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#dc2626">account_balance_wallet</span> Préstamos Recibidos</h2>
-                <button class="modal-x" data-close="loansModal"><span class="material-symbols-outlined">close</span></button>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loansTitle">
+            <div class="ln-top">
+                <div class="modal-hd">
+                    <h2 id="loansTitle">Préstamos recibidos</h2>
+                    <button class="modal-x" data-close="loansModal" aria-label="Cerrar"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                </div>
+                <div class="ln-hero" id="loansHero">
+                    <span>Te falta devolver</span>
+                    <div class="ln-owed"><strong id="loansOwed"></strong><span class="ln-ok" id="loansOk"><span class="material-symbols-outlined" aria-hidden="true">check</span>Al día</span></div>
+                    <div class="ln-bar"><i id="loansBar"></i></div>
+                    <p><span id="loansPaid"></span><b id="loansPct"></b></p>
+                </div>
             </div>
-            <div class="modal-bd" id="loansModalBody" style="max-height:60vh; overflow-y:auto; padding-top:8px;"></div>
+            <div class="modal-bd" id="loansModalBody"></div>
             <div class="modal-ft">
-                <button class="mb mb--ghost" data-close="loansModal">Cerrar</button>
-                <button class="mb mb--ghost" id="openLendersModal" style="display:flex;align-items:center;gap:5px;border:1px solid rgba(20,20,19,0.12);"><span class="material-symbols-outlined" style="font-size:16px;">group</span> Prestadores</button>
-                <button class="mb mb--red" id="addLoanBtn" style="display:flex;align-items:center;gap:6px;"><span class="material-symbols-outlined" style="font-size:16px;">add</span> Nuevo Préstamo</button>
+                <button class="mb mb--ghost" id="openLendersModal"><span class="material-symbols-outlined" aria-hidden="true">group</span>Prestadores</button>
+                <button class="mb" id="addLoanBtn"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nuevo préstamo</button>
             </div>
         </div>
     </div>
@@ -1191,13 +1198,10 @@
     <div class="modal-bg" id="lendersModal">
         <div class="modal modal--sm">
             <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#7c3aed">group</span> Gestionar Prestadores</h2>
+                <h2>Prestadores</h2>
                 <button class="modal-x" data-close="lendersModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd" id="lendersModalBody"></div>
-            <div class="modal-ft">
-                <button class="mb mb--ghost" data-close="lendersModal">Cerrar</button>
-            </div>
         </div>
     </div>
 
@@ -1205,13 +1209,13 @@
     <div class="modal-bg" id="devolutionModal">
         <div class="modal modal--sm">
             <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#16a34a">payments</span> Registrar Devolución</h2>
+                <h2>Registrar devolución</h2>
                 <button class="modal-x" data-close="devolutionModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd">
-                <div id="devLoanInfo" style="background:var(--canvas-cream);border:1px solid rgba(20,20,19,0.06);border-radius:var(--radius-md);padding:10px;margin-bottom:14px;font-size:13px;color:var(--ink-black);"></div>
+                <div id="devLoanInfo" class="ln-who"></div>
                 <label>Fecha<input type="date" id="devDate" class="mi"></label>
-                <label>Monto devuelto (S/)<input type="number" id="devAmount" class="mi" placeholder="0.00" step="0.01" min="0"></label>
+                <label>Monto devuelto (S/)<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-money id="devAmount" class="mi" placeholder="0.00"></label>
                 <label>Descripción <small>(opcional)</small><input type="text" id="devDesc" class="mi" placeholder="Ej: Pago parcial"></label>
             </div>
             <div class="modal-ft">
@@ -1225,7 +1229,7 @@
     <div class="modal-bg" id="loanModal">
         <div class="modal modal--sm">
             <div class="modal-hd">
-                <h2><span class="material-symbols-outlined" style="color:#dc2626">account_balance_wallet</span> <span id="loanModalTitle">Registrar Préstamo</span></h2>
+                <h2 id="loanModalTitle">Nuevo préstamo</h2>
                 <button class="modal-x" data-close="loanModal"><span class="material-symbols-outlined">close</span></button>
             </div>
             <div class="modal-bd">
@@ -1483,7 +1487,7 @@
     <script src="firebase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="escenas.js?v=73"></script>
-    <script src="app.js?v=169"></script>
+    <script src="app.js?v=170"></script>
     <script src="payments.js?v=7"></script>
     <script src="apple-pay.js?v=3"></script>
     <script src="distribution.js?v=8"></script>

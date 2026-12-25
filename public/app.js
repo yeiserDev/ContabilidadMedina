@@ -1589,9 +1589,10 @@ window.openRowMenu = function(btn, type, id){
     m.className = 'row-menu';
     m.setAttribute('role','menu');
     m.dataset.id = id;
-    m.innerHTML =
-        `<button role="menuitem" data-a="ver"><span class="material-symbols-outlined">visibility</span>Ver detalle</button>`
-      + `<button role="menuitem" data-a="editar"><span class="material-symbols-outlined">edit</span>Editar</button>`
+    // Los préstamos no tienen detalle, y una devolución solo se elimina.
+    const debt = type === 'loan' || type === 'devolution';
+    m.innerHTML = (debt ? '' : `<button role="menuitem" data-a="ver"><span class="material-symbols-outlined">visibility</span>Ver detalle</button>`)
+      + (type === 'devolution' ? '' : `<button role="menuitem" data-a="editar"><span class="material-symbols-outlined">edit</span>Editar</button>`)
       + `<button role="menuitem" data-a="borrar" class="is-del"><span class="material-symbols-outlined">delete</span>Eliminar</button>`;
     document.body.appendChild(m);
     _rowMenuEl = m;
@@ -1611,6 +1612,8 @@ window.openRowMenu = function(btn, type, id){
         const a = b.dataset.a;
         closeRowMenu();
         if(a === 'ver')    return window.viewRecord(type, id);
+        if(type === 'loan') return a === 'editar' ? window.editLoan(id) : window.deleteLoan(id);
+        if(type === 'devolution') return window.deleteDevolution(loans.find(l => l.devolutions?.some(d => d.id === id))?.id, id);
         if(a === 'editar') return type === 'deposit' ? window.editDeposit(id) : window.editExpense(id);
         if(a === 'borrar') return type === 'deposit' ? window.deleteDeposit(id) : window.deleteExpense(id);
     });
@@ -1699,9 +1702,9 @@ window.deleteLoan=requireAuth(function(id){
 window.editLoan=requireAuth(function(id){
     const loan=loans.find(l=>l.id===id);if(!loan)return;
     editLoanId=id;
-    const t=document.getElementById('loanModalTitle');if(t)t.textContent='Editar Préstamo';
+    const t=document.getElementById('loanModalTitle');if(t)t.textContent='Editar préstamo';
     document.getElementById('loanDate').value=loan.date;
-    populateLenderSelect();
+    populateLenderSelect(loan.person);
     document.getElementById('loanPerson').value=loan.person;
     document.getElementById('loanAmount').value=formatMoneyInput(loan.amount);
     document.getElementById('loanDesc').value=loan.description||'';
@@ -2892,124 +2895,72 @@ function renderLoans() {
     }
 
     const body = document.getElementById('loansModalBody');
-    if (!body) return;
+    const pct = totalLoaned > 0 ? Math.min(totalDevolved / totalLoaned * 100, 100) : 0;
+    const hero = document.getElementById('loansHero');
+    hero.hidden = !loans.length;
+    document.getElementById('loansOwed').innerHTML = loanAmount(totalDebt);
+    document.getElementById('loansOk').hidden = totalDebt > 0;
+    document.getElementById('loansBar').style.transform = `scaleX(${pct / 100})`;
+    document.getElementById('loansPaid').textContent = totalDebt > 0
+        ? `Devolviste ${money(totalDevolved)} de ${money(totalLoaned)}` : `Devolviste todo: ${money(totalLoaned)}`;
+    document.getElementById('loansPct').textContent = `${Math.floor(pct)}%`;
 
-    if (loans.length === 0) {
-        body.innerHTML = `<div style="text-align:center;padding:48px 20px 36px;">
-            <span class="material-symbols-outlined" style="font-size:52px;opacity:0.15;display:block;margin-bottom:14px;color:var(--ink-black);">account_balance_wallet</span>
-            <p style="font-weight:700;font-size:15px;color:var(--ink-black);margin-bottom:6px;">Sin préstamos registrados</p>
-            <p style="font-size:12px;color:var(--slate-gray);">Toca "Nuevo Préstamo" cuando alguien te preste dinero.</p>
-        </div>`;
+    if (!loans.length) {
+        body.innerHTML = `<div class="ln-empty"><span class="material-symbols-outlined" aria-hidden="true">handshake</span>
+            <b>Sin préstamos registrados</b><p>Toca «Nuevo préstamo» cuando alguien te preste dinero.</p></div>`;
         return;
     }
 
-    const pct     = totalLoaned > 0 ? Math.min(totalDevolved / totalLoaned * 100, 100) : 0;
-    const settled = totalDebt === 0;
-    let html = '';
+    const thisYear = today().slice(0, 4);
+    // Una tarjeta por persona; primero la del préstamo más reciente.
+    const groups = new Map();
+    [...loans].sort((a,b) => d2(b.date) - d2(a.date)).forEach(l => groups.set(l.person, [...(groups.get(l.person) || []), l]));
+    body.innerHTML = [...groups].map(([person, list]) => {
+        const loaned   = list.reduce((s,l) => s + +l.amount, 0);
+        const devolved = list.reduce((s,l) => s + (l.devolutions||[]).reduce((ds,d) => ds + +d.amount, 0), 0);
+        const debt     = Math.max(0, loaned - devolved);
 
-    // ── Summary 3-chip strip ──
-    html += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
-        <div class="loan-chip" style="--i:0;text-align:center;padding:12px 6px;background:var(--canvas-cream);border-radius:var(--radius-lg);border:1px solid rgba(20,20,19,0.06);">
-            <div style="font-size:14px;font-weight:900;color:var(--ink-black);letter-spacing:-0.02em;">${money(totalLoaned)}</div>
-            <div style="font-size:9px;color:var(--slate-gray);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px;font-weight:700;">Prestado</div>
-        </div>
-        <div class="loan-chip" style="--i:1;text-align:center;padding:12px 6px;background:var(--canvas-cream);border-radius:var(--radius-lg);border:1px solid rgba(20,20,19,0.06);">
-            <div style="font-size:14px;font-weight:900;color:#16a34a;letter-spacing:-0.02em;">${money(totalDevolved)}</div>
-            <div style="font-size:9px;color:var(--slate-gray);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px;font-weight:700;">Devuelto</div>
-        </div>
-        <div class="loan-chip" style="--i:2;text-align:center;padding:12px 6px;background:${settled?'#f0fdf4':'#fef2f2'};border-radius:var(--radius-lg);border:1px solid ${settled?'#bbf7d0':'#fecaca'};">
-            <div style="font-size:14px;font-weight:900;color:${settled?'#16a34a':'#dc2626'};letter-spacing:-0.02em;">${settled?'¡OK!':money(totalDebt)}</div>
-            <div style="font-size:9px;color:var(--slate-gray);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px;font-weight:700;">Pendiente</div>
-        </div>
-    </div>`;
-
-    // ── Overall progress bar ──
-    html += `<div style="height:3px;background:rgba(20,20,19,0.06);border-radius:2px;margin-bottom:20px;overflow:hidden;">
-        <div style="height:100%;width:${pct.toFixed(1)}%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:2px;transition:width 0.6s ease;"></div>
-    </div>`;
-
-    // ── Group by person (preserving newest-first order within each group) ──
-    const personOrder = [];
-    const personGroups = {};
-    [...loans].sort((a,b) => d2(b.date) - d2(a.date)).forEach(l => {
-        if (!personGroups[l.person]) { personGroups[l.person] = []; personOrder.push(l.person); }
-        personGroups[l.person].push(l);
-    });
-
-    personOrder.forEach((person, personIdx) => {
-        const pLoans    = personGroups[person];
-        const pLoaned   = pLoans.reduce((s,l) => s + +l.amount, 0);
-        const pDevolved = pLoans.reduce((s,l) => s + (l.devolutions||[]).reduce((ds,d) => ds + +d.amount, 0), 0);
-        const pDebt     = Math.max(0, pLoaned - pDevolved);
-        const pSettled  = pDebt === 0;
-        const pPct      = pLoaned > 0 ? Math.min(pDevolved / pLoaned * 100, 100) : 0;
-
-        // ── Person group header ──
-        html += `<div class="loan-group" style="--i:${personIdx};border:1px solid ${pSettled?'rgba(22,163,74,0.2)':'rgba(220,38,38,0.12)'};border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};">
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <div style="width:32px;height:32px;border-radius:50%;background:${pSettled?'#dcfce7':'#fef2f2'};border:1.5px solid ${pSettled?'#bbf7d0':'#fecaca'};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:${pSettled?'#16a34a':'#dc2626'};flex-shrink:0;">${esc(person.charAt(0).toUpperCase())}</div>
-                    <div>
-                        <div style="font-size:14px;font-weight:800;color:var(--ink-black);">${esc(person)}</div>
-                        <div style="font-size:10px;color:var(--slate-gray);">${pLoans.length} préstamo${pLoans.length>1?'s':''}</div>
-                    </div>
-                </div>
-                <div style="text-align:right;">
-                    <div style="font-size:16px;font-weight:900;letter-spacing:-0.03em;color:${pSettled?'#16a34a':'#dc2626'};">${pSettled?'✓ Saldado':money(pDebt)}</div>
-                    <div style="font-size:10px;color:var(--slate-gray);">de ${money(pLoaned)}</div>
-                </div>
-            </div>
-            ${!pSettled?`<div style="padding:0 14px 6px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};"><div style="height:3px;background:rgba(20,20,19,0.06);border-radius:2px;overflow:hidden;"><div style="height:100%;width:${pPct.toFixed(1)}%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:2px;transition:width 0.6s;"></div></div></div>`:''}
-            ${!pSettled?`<div style="padding:6px 14px 10px;background:${pSettled?'rgba(22,163,74,0.04)':'rgba(220,38,38,0.03)'};">
-                <button onclick="openAddDevolution(${escJs(person)})" style="width:100%;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:var(--radius-md);padding:8px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:background 0.15s;"><span class="material-symbols-outlined" style="font-size:15px;">payments</span>Registrar devolución de ${esc(person)}</button>
-            </div>`:''}
-
-            <div style="border-top:1px solid rgba(20,20,19,0.06);">`;
-
-        // ── Roadmap: línea de tiempo cronológica (préstamos + devoluciones) ──
-        const events = [];
-        pLoans.forEach(l => {
-            events.push({ t:'loan', date:l.date, amount:+l.amount, desc:l.description||'', id:l.id });
-            (l.devolutions||[]).forEach(d => events.push({ t:'dev', date:d.date, amount:+d.amount, desc:d.description||'', loanId:l.id, devId:d.id }));
-        });
-        events.sort((a,b) => (d2(a.date) - d2(b.date)) || (a.t==='loan'?-1:1)); // antiguo → reciente
-        let running = 0;
-        html += `<div class="loan-tl">`;
-        events.forEach((ev, i) => {
-            const isLoan = ev.t === 'loan';
-            running = Math.max(0, running + (isLoan ? ev.amount : -ev.amount));
-            const acts = isLoan
-                ? `<button class="loan-tl-act" onclick="editLoan(${escJs(ev.id)})" title="Editar"><span class="material-symbols-outlined">edit</span></button><button class="loan-tl-act loan-tl-act--del" onclick="deleteLoan(${escJs(ev.id)})" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>`
-                : `<button class="loan-tl-act loan-tl-act--del" onclick="deleteDevolution(${escJs(ev.loanId)},${escJs(ev.devId)})" title="Eliminar devolución"><span class="material-symbols-outlined">close</span></button>`;
-            html += `<div class="loan-tl-item${i===events.length-1?' is-last':''}" data-rec="${esc(isLoan?ev.id:ev.devId)}">
-                <div class="loan-tl-dot loan-tl-dot--${isLoan?'in':'out'}"><span class="material-symbols-outlined">${isLoan?'south_west':'check'}</span></div>
-                <div class="loan-tl-content">
-                    <div class="loan-tl-top">
-                        <span class="loan-tl-label">${isLoan?'Prestado':'Devuelto'}</span>
-                        <span class="loan-tl-amt loan-tl-amt--${isLoan?'in':'out'}">${isLoan?'+':'−'}${money(ev.amount)}</span>
-                    </div>
-                    <div class="loan-tl-meta">${fmtDate(ev.date)}${ev.desc?' · '+esc(ev.desc):''}</div>
-                    <div class="loan-tl-bottom">
-                        <span class="loan-tl-bal">Debe ${money(running)}</span>
-                        <span class="loan-tl-actions">${acts}</span>
-                    </div>
-                </div>
-            </div>`;
-        });
-        html += `</div>`;
-
-        html += `</div></div>`;
-    });
-
-    body.innerHTML = html;
+        // La deuda se acumula del más antiguo al más reciente; en la lista va primero lo último.
+        const events = list.flatMap(l => [{ type:'loan', id:l.id, date:l.date, amount:+l.amount, desc:l.description },
+            ...(l.devolutions||[]).map(d => ({ type:'devolution', id:d.id, date:d.date, amount:+d.amount, desc:d.description }))]);
+        events.sort((a,b) => (d2(a.date) - d2(b.date)) || (a.type === b.type ? 0 : a.type === 'loan' ? -1 : 1));
+        let owed = 0;
+        events.forEach(ev => { owed = ev.owed = Math.max(0, owed + (ev.type === 'loan' ? ev.amount : -ev.amount)); });
+        const few  = events.length > LOAN_FEW + 1 && !openLoanLists.has(person);
+        const rows = events.reverse().slice(0, few ? LOAN_FEW : undefined).map(ev => {
+            const isLoan = ev.type === 'loan', kind = isLoan ? 'Préstamo' : 'Devolución', desc = (ev.desc || '').trim();
+            return `<li class="ln-row${isLoan ? '' : ' is-back'}" data-rec="${esc(ev.id)}">
+                <span class="ln-ic material-symbols-outlined" aria-hidden="true">${isLoan ? 'south_west' : 'check'}</span>
+                <span class="ln-tx"><b>${esc(desc || kind)}</b><small>${desc ? `${kind} · ` : ''}${confirmDate(ev.date).replace(` ${thisYear}`, '')}</small></span>
+                <span class="ln-am"><b>${isLoan ? '+' : '−'}${money(ev.amount)}</b><small>Deuda ${money(ev.owed)}</small></span>
+                ${rowMenu(ev.type, ev.id)}
+            </li>`;
+        }).join('');
+        return `<section class="ln-card">
+            <header class="ln-who">
+                <span class="ln-av" aria-hidden="true">${esc(person.charAt(0).toUpperCase())}</span>
+                <span class="ln-tx"><b>${esc(person)}</b><small>${list.length} préstamo${list.length > 1 ? 's' : ''} · ${money(loaned)}</small></span>
+                ${debt > 0 ? `<span class="ln-am"><b>${money(debt)}</b><small>Te falta</small></span>`
+                    : '<span class="ln-ok"><span class="material-symbols-outlined" aria-hidden="true">check</span>Saldado</span>'}
+            </header>
+            ${debt > 0 ? `<div class="ln-bar"><i style="transform:scaleX(${devolved / loaned})"></i></div>
+            <button type="button" class="ln-pay" onclick="openAddDevolution(${escJs(person)})"><span class="material-symbols-outlined" aria-hidden="true">payments</span>Registrar devolución</button>` : ''}
+            <ul class="ln-rows">${rows}</ul>
+            ${few ? `<button type="button" class="ln-all" onclick="showLoanList(${escJs(person)})">Ver los ${events.length} movimientos<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>` : ''}
+        </section>`;
+    }).join('');
 }
+const LOAN_FEW = 6, openLoanLists = new Set();
+const loanAmount = n => { const [whole, cents] = money(n).replace('S/', '').trim().split('.'); return `<small>S/</small> ${whole}<small>.${cents}</small>`; };
+window.showLoanList = person => { openLoanLists.add(person); renderLoans(); };
 
-function populateLenderSelect() {
+// `keep`: quien prestó puede ya no estar en la lista de prestadores.
+function populateLenderSelect(keep) {
     const sel = document.getElementById('loanPerson');
     if (!sel) return;
     const prev = sel.value;
     sel.innerHTML = '';
-    lenders.forEach(l => {
+    (keep && !lenders.includes(keep) ? [...lenders, keep] : lenders).forEach(l => {
         const o = document.createElement('option');
         o.value = l; o.textContent = l;
         sel.appendChild(o);
@@ -3020,25 +2971,8 @@ function populateLenderSelect() {
 function renderLendersModal() {
     const body = document.getElementById('lendersModalBody');
     if (!body) return;
-    body.innerHTML = `
-        <div style="padding-bottom:16px;">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
-                ${lenders.length === 0
-                    ? `<p style="font-size:12px;color:var(--slate-gray);padding:8px 0;">Sin prestadores aún.</p>`
-                    : lenders.map((name,i) => `
-                        <div style="display:inline-flex;align-items:center;gap:3px;background:var(--canvas-cream);border:1px solid rgba(20,20,19,0.09);border-radius:999px;padding:4px 8px 4px 12px;font-size:12px;font-weight:600;color:var(--ink-black);">
-                            ${esc(name)}
-                            <button onclick="deleteLender(${i})" style="background:none;border:none;cursor:pointer;color:rgba(20,20,19,0.3);padding:0;margin-left:2px;display:flex;line-height:1;" title="Eliminar">
-                                <span class="material-symbols-outlined" style="font-size:13px;">close</span>
-                            </button>
-                        </div>`).join('')
-                }
-            </div>
-            <div style="display:flex;gap:8px;">
-                <input type="text" id="newLenderInput" class="mi" placeholder="Nuevo prestador..." style="flex:1;margin:0;" onkeydown="if(event.key==='Enter')addLender()">
-                <button onclick="addLender()" style="background:var(--ink-black);color:var(--canvas-cream);border:none;border-radius:var(--radius-md);padding:0 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">Agregar</button>
-            </div>
-        </div>`;
+    body.innerHTML = `<div class="ln-chips">${lenders.length ? lenders.map((name,i) => `<span class="ln-chip">${esc(name)}<button type="button" onclick="deleteLender(${i})" aria-label="Eliminar a ${esc(name)}"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></span>`).join('') : '<p>Aún no agregas a nadie.</p>'}</div>
+        <div class="ln-add"><input type="text" id="newLenderInput" class="mi" placeholder="Nombre" aria-label="Nombre del prestador" enterkeyhint="done" onkeydown="if(event.key==='Enter')addLender()"><button type="button" class="mb mb--blue" onclick="addLender()">Agregar</button></div>`;
 }
 
 window.addLender = requireAuth(function() {
@@ -3085,7 +3019,7 @@ window.openAddDevolution = requireAuth(function(person) {
 
     currentDevLoanId = target.id;
     const info = document.getElementById('devLoanInfo');
-    if (info) info.innerHTML = `<span style="font-weight:400;color:var(--slate-gray);font-size:11px;">Devolución a</span> <strong>${esc(person)}</strong> &nbsp;·&nbsp; <span style="color:#dc2626;font-weight:700;">Total pendiente: ${money(remaining)}</span>`;
+    if (info) info.innerHTML = `<span class="ln-av" aria-hidden="true">${esc(person.charAt(0).toUpperCase())}</span><span class="ln-tx"><small>Le devuelves a</small><b>${esc(person)}</b></span><span class="ln-am"><b>${money(remaining)}</b><small>Te falta</small></span>`;
     document.getElementById('devDate').value   = today();
     document.getElementById('devAmount').value = '';
     document.getElementById('devDesc').value   = '';
@@ -3096,7 +3030,7 @@ window.openAddDevolution = requireAuth(function(person) {
 if (document.getElementById('saveDevolution')) {
     document.getElementById('saveDevolution').addEventListener('click', () => {
         const date        = document.getElementById('devDate').value;
-        const amount      = parseFloat(document.getElementById('devAmount').value);
+        const amount      = parseMoney(document.getElementById('devAmount').value);
         const description = document.getElementById('devDesc').value.trim();
         if (!date || isNaN(amount) || amount <= 0) { toast('Completa correctamente', 'err'); return; }
         const loan = loans.find(l => l.id === currentDevLoanId);
@@ -3126,7 +3060,7 @@ window.deleteDevolution = requireAuth(function(loanId, devId) {
 if (document.getElementById('addLoanBtn')) {
     document.getElementById('addLoanBtn').addEventListener('click', requireAuth(() => {
         editLoanId = null;
-        const t = document.getElementById('loanModalTitle'); if(t) t.textContent = 'Registrar Préstamo';
+        const t = document.getElementById('loanModalTitle'); if(t) t.textContent = 'Nuevo préstamo';
         document.getElementById('loanDate').value   = today();
         document.getElementById('loanAmount').value = '';
         document.getElementById('loanDesc').value   = '';

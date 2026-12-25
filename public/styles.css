@@ -4602,18 +4602,6 @@ body, .header, .day-card, .kpi, .chart-card, .modal, .sidebar-left, .bottom-nav 
     100% { transform: scale(1); }
 }
 
-/* Staggered loan group cards */
-.loan-group {
-    animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i, 0) * 75ms);
-}
-
-/* Summary chips in loans modal */
-.loan-chip {
-    animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
-}
-
 /* Generic fade-slide for modal body content */
 .anim-fade-up {
     animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -5916,48 +5904,6 @@ body.modal-open { overflow: hidden; }
 [data-theme="dark"] .modal-x:hover,
 [data-theme="dark"] .cat-del:hover { background: rgba(242, 120, 60, 0.14); }
 [data-theme="dark"] .t-sel { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
-
-/* ===== Préstamos — línea de tiempo (roadmap) ===== */
-.loan-tl { padding: 8px 14px 12px; }
-.loan-tl-item { display: flex; gap: 12px; position: relative; padding-bottom: 14px; }
-.loan-tl-item.is-last { padding-bottom: 2px; }
-.loan-tl-item:not(.is-last)::before {
-    content: ''; position: absolute; left: 13px; top: 30px; bottom: -2px;
-    width: 2px; background: rgba(20, 20, 19, 0.09);
-}
-.loan-tl-dot {
-    width: 28px; height: 28px; border-radius: 50%;
-    display: grid; place-items: center; flex-shrink: 0; z-index: 1;
-}
-.loan-tl-dot .material-symbols-outlined { font-size: 15px; }
-.loan-tl-dot--in  { background: rgba(220, 38, 38, 0.1);  color: #dc2626; }
-.loan-tl-dot--out { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
-.loan-tl-content { flex: 1; min-width: 0; }
-.loan-tl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.loan-tl-label { font-size: 11px; font-weight: 700; color: var(--ink-black); text-transform: uppercase; letter-spacing: 0.05em; }
-.loan-tl-amt { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.loan-tl-amt--in  { color: #dc2626; }
-.loan-tl-amt--out { color: #16a34a; }
-.loan-tl-meta { font-size: 11px; color: var(--slate-gray); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; }
-.loan-tl-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.loan-tl-bal { font-size: 10px; font-weight: 700; color: var(--slate-gray); background: rgba(20, 20, 19, 0.05); padding: 2px 9px; border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.loan-tl-actions { display: flex; gap: 4px; }
-.loan-tl-act { background: none; border: 1px solid rgba(20, 20, 19, 0.1); border-radius: 7px; padding: 3px 6px; cursor: pointer; color: rgba(20, 20, 19, 0.4); display: flex; transition: all 0.15s ease; }
-.loan-tl-act .material-symbols-outlined { font-size: 14px; }
-.loan-tl-act:hover { color: var(--ink-black); border-color: rgba(20, 20, 19, 0.2); }
-.loan-tl-act--del:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
-
-[data-theme="dark"] .loan-tl-item:not(.is-last)::before { background: rgba(255, 255, 255, 0.1); }
-[data-theme="dark"] .loan-tl-bal { background: rgba(255, 255, 255, 0.07); }
-[data-theme="dark"] .loan-tl-amt--out,
-[data-theme="dark"] .loan-tl-dot--out { color: #5FCB89; }
-[data-theme="dark"] .loan-tl-dot--out { background: rgba(95, 203, 137, 0.14); }
-[data-theme="dark"] .loan-tl-amt--in,
-[data-theme="dark"] .loan-tl-dot--in { color: #F4928D; }
-[data-theme="dark"] .loan-tl-dot--in { background: rgba(239, 68, 68, 0.14); }
-[data-theme="dark"] .loan-tl-act { border-color: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.5); }
-[data-theme="dark"] .loan-tl-act--del:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.3); color: #F4928D; }
-
 
 /* ============================================================
    REFRESH v7 — jerarquía, elevación y ritmo
