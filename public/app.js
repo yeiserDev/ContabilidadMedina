@@ -417,12 +417,12 @@ function animateCount(el, targetNum) {
     balanceFrame = requestAnimationFrame(tick);
 }
 
-// Icono oficial de la app de cada banco o billetera (public/logos). El efectivo es un dibujo.
+// Icono oficial de la app de cada banco o billetera (public/logos). El efectivo es un dibujo propio de un billete de 100 soles.
 window.walletLogo = (id, size = 22) => `<img src="logos/${esc(id)}.webp" width="${size}" height="${size}" alt="" decoding="async" class="wallet-icon wallet-logo" style="margin-right:6px; flex-shrink:0; vertical-align:middle;">`;
 window.getWalletIcon = (w, size=22) => {
     if (w === 'yape' || w === 'bcp') return window.walletLogo(w, size);
-    const efSize = size * 0.85;
-    return `<svg width="${efSize*1.8}" height="${efSize}" viewBox="0 0 90 50" fill="none" xmlns="http://www.w3.org/2000/svg" class="wallet-icon" style="margin-right:6px; flex-shrink:0; vertical-align:middle; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12));" title="Efectivo"><rect width="90" height="50" fill="#91BED4"/><rect x="5" y="5" width="80" height="40" fill="#E8ECEB"/><rect x="62" y="5" width="18" height="40" fill="#586E9A"/><path d="M45 45 L 72 45 L 68 32 C 68 24 62 20 57 20 C 51 20 48 24 50 32 C 50 37 45 40 45 45 Z" fill="#505469"/><path d="M48 45 L 70 45 L 65 33 C 65 26 60 23 57 23 C 53 23 51 26 53 33 C 53 38 48 41 48 45 Z" fill="#9DA2B1"/><circle cx="53" cy="27" r="2.5" fill="#9DA2B1"/><path d="M57 32 Q 60 30 63 32 Q 60 34 57 32 Z" fill="#505469"/><path d="M55 20 Q 57 15 62 17 Q 60 21 55 20 Z" fill="#505469"/><text x="8" y="40" font-family="'Arial Black', sans-serif" font-weight="900" font-size="18" fill="#3670A0">100</text><text x="64" y="20" font-family="'Arial Black', sans-serif" font-weight="900" font-size="12" fill="#E8ECEB">100</text><path d="M70 33 L 80 33 L 83 40 L 70 40 Z" fill="#9C4C82"/><rect x="8" y="7" width="2" height="4" fill="#505469"/><rect x="12" y="7" width="2" height="4" fill="#505469"/><rect x="16" y="7" width="2" height="4" fill="#505469"/><rect x="20" y="7" width="2" height="4" fill="#505469"/><rect x="24" y="7" width="2" height="4" fill="#505469"/></svg>`;
+    const width = Math.round(size * 1.53);
+    return `<img src="logos/efectivo.webp" width="${width}" height="${Math.round(width * 13 / 28)}" alt="" decoding="async" class="wallet-icon wallet-cash" style="margin-right:6px; flex-shrink:0; vertical-align:middle; object-fit:contain;">`;
 };
 window.getWalletName = (w) => w==='yape'?'Yape':w==='bcp'?'BCP':'Efectivo';
 
@@ -2281,7 +2281,8 @@ const syncExpenseForm = (() => {
         }), more);
         // Primero los métodos que más usas.
         const uses = countBy('wallet');
-        const ids = [...wallet.options].map(option => option.value).sort((a, b) => (uses[b] || 0) - (uses[a] || 0));
+        // Los retirados (data-old) solo salen al editar un gasto que ya los tenía.
+        const ids = [...wallet.options].filter(option => !('old' in option.dataset) || option.value === wallet.value).map(option => option.value).sort((a, b) => (uses[b] || 0) - (uses[a] || 0));
         $('expensePays').replaceChildren(...ids.map(id => {
             const icon = document.createElement('span');
             icon.innerHTML = window.getWalletIcon(id, 28);

@@ -3,8 +3,8 @@ import { verifyEmailUser } from "@/lib/verifyToken";
 import { corsHeaders } from "@/lib/cors";
 import { randomUUID } from "node:crypto";
 
-// Payment methods the app knows (public/payments.js).
-const WALLETS = ["yape", "plin", "bcp", "interbank", "bbva", "scotiabank", "nacion", "banbif", "pichincha", "mibanco", "cajahuancayo", "cajaarequipa", "efectivo"];
+// Payment methods offered when registering (public/payments.js keeps the retired ones for old expenses).
+const WALLETS = ["yape", "plin", "bcp", "interbank", "bbva", "scotiabank", "nacion", "banbif", "cajahuancayo", "efectivo"];
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
