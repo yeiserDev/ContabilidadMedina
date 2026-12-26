@@ -12,11 +12,15 @@ El service worker está en public/sw.js. Al cambiar recursos del shell, actualiz
 
 ## Historial móvil
 
-El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Entra como una cortina líquida: dos capas de color (.mhist-ola, luz y marca) van por delante, las tres llevan un canto en forma de ola que se estira al moverse, y los movimientos a la vista entran en cascada. Al cerrar se marcha primero el panel. Al deslizar, la ola sigue el dedo a su altura; si el gesto no alcanza, el panel vuelve a su sitio. Si se toca a mitad de camino, sigue desde donde está.
+El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Entra como una cortina líquida: dos capas de color (.ola, luz y marca) van por delante, las tres llevan un canto en forma de ola que se estira al moverse, y los movimientos a la vista entran en cascada. Al cerrar se marcha primero el panel. Al deslizar, la ola sigue el dedo a su altura; si el gesto no alcanza, el panel vuelve a su sitio. Si se toca a mitad de camino, sigue desde donde está.
 
 El usuario descartó la gota recortada (se veía trabada en el iPhone) y el panel que crecía desde el botón («muy simple, no quiero un cuadrado ni un círculo», 25 de diciembre de 2026).
 
-La animación está en mover() (historial, en public/mobile-shell.js) y usa sólo transform y opacity: la forma de la ola no cambia, sólo se escala. No animes clip-path ni pongas clases en body o variables en el panel que recalculen todos los días. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
+La animación está en cortina() (public/mobile-shell.js), que comparten el historial y Mi resumen, y usa sólo transform y opacity: la forma de la ola no cambia, sólo se escala. No animes clip-path ni pongas clases en body o variables en el panel que recalculen todos los días. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
+
+## Mi resumen en el celular
+
+El botón Rubros abre #sidebar con la misma cortina, desde la izquierda (resumen() en public/mobile-shell.js; el usuario la pidió el 26 de diciembre de 2026). app.js lo abre y lo cierra desde varios sitios con la clase open; resumen() sólo observa esa clase. Al abrir, los tramos de la dona se dibujan uno tras otro y el total cuenta (playAnnualGauge en public/balance-gauge.js). En la computadora sigue siendo la ventana lateral de web.css.
 
 ## Personal Yei
 

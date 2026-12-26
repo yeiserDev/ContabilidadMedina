@@ -191,6 +191,161 @@
     }
 
     /* ========================================================
+       LA CORTINA LÍQUIDA
+       --------------------------------------------------------
+       La usan el historial (entra por la derecha) y Mi resumen (por
+       la izquierda). Dos capas de color entran por delante del panel
+       y las tres llevan un canto en forma de ola que se estira al
+       moverse y se aplana al llegar. La forma no cambia nunca: sólo
+       se desplaza y se escala.
+
+       o.lado       1 por la derecha, -1 por la izquierda
+       o.cabecera   colores del borde de la cabecera del panel, de arriba abajo
+       o.boton      el que abre: a su altura queda la cresta de la ola
+       o.filas()    lo que entra en cascada al abrir
+       o.alCerrar() cuando ya terminó de salir
+       ======================================================== */
+    function cortina(panel, o) {
+        var CURVA = 'cubic-bezier(.32,.72,0,1)';   /* la de las ventanas de iOS */
+        var CORTINA = 'cubic-bezier(.5,.04,.12,1)';
+        var enCurso = [], lado = o.lado;
+        var tonos = {
+            luz: [[0, '#8FB6FF'], [.45, '#4C86FF'], [.68, '#8F86F2'], [.85, '#F28C80'], [1, '#FF8A3D']],
+            marca: [[0, '#0B2C8F'], [.6, '#0F49CC'], [1, '#165FFA']],
+            panel: o.cabecera.concat([[1, 'var(--ola-bg)']])
+        };
+        var olas = Object.keys(tonos).map(function (tono, i) {
+            var capa = document.createElement('div'), id = 'ola-' + panel.id + '-' + tono;
+            capa.className = 'ola ola--' + tono + (lado < 0 ? ' ola--izq' : '');
+            capa.setAttribute('aria-hidden', 'true');
+            capa.innerHTML = '<svg preserveAspectRatio="none"><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0">'
+                + tonos[tono].map(function (t) { return '<stop offset="' + t[0] + '" style="stop-color:' + t[1] + '"/>'; }).join('')
+                + '</linearGradient><path fill="url(#' + id + ')"' + (lado < 0 ? ' transform="matrix(-1 0 0 1 100 0)"' : '') + '/></svg>';
+            panel.parentNode.insertBefore(capa, i < 2 ? panel : panel.nextSibling);
+            return { capa: capa, canto: capa.firstChild, tinte: capa.querySelector('linearGradient'), trazo: capa.querySelector('path') };
+        });
+
+        function x(n, unidad) { return 'translateX(' + n * lado + (unidad || '%') + ')'; }
+        function lugar(el) { return getComputedStyle(el).transform; }
+        function mostrar(si) {
+            panel.classList.toggle('is-moving', si);
+            olas.forEach(function (ola) { ola.capa.classList.toggle('is-on', si); });
+        }
+        function parar() {
+            enCurso.forEach(function (a) { a.cancel(); });
+            enCurso = [];
+        }
+        // La cresta de la ola queda a la altura del dedo o del botón que abre.
+        function formar(y) {
+            var h = panel.offsetHeight, c = Math.max(h * .34, Math.min(h * .84, y));
+            olas.forEach(function (ola, i) {
+                var k = c - (2 - i) * h * .05;
+                ola.canto.setAttribute('viewBox', '0 0 100 ' + h);
+                ola.tinte.setAttribute('y2', i < 2 ? h : panel.firstElementChild.offsetHeight);
+                ola.trazo.setAttribute('d', 'M101 ' + (k - h * .62) + 'C101 ' + (k - h * .26) + ' 0 ' + (k - h * .3) + ' 0 ' + k
+                    + 'C0 ' + (k + h * .26) + ' 101 ' + (k + h * .22) + ' 101 ' + (k + h * .56) + 'Z');
+            });
+        }
+        // Lo que está a la vista entra en cascada detrás de la ola.
+        function cascada() {
+            o.filas().filter(function (el) { return el.offsetHeight; }).slice(0, 14).forEach(function (el, i) {
+                el.animate({ opacity: [0, 1], transform: [x(56, 'px'), 'none'] },
+                    { duration: 460, delay: 170 + i * 20, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+            });
+        }
+
+        return {
+            // Dónde está todo ahora mismo, para seguir desde ahí.
+            ahora: function () {
+                return {
+                    dedo: !!panel.style.transform,
+                    capas: olas.map(function (ola) { return lugar(ola.capa); }),
+                    cantos: olas.map(function (ola) { return lugar(ola.canto); })
+                };
+            },
+            tomar: function (y) { parar(); formar(y); mostrar(true); },
+            /* p: 0 = fuera de pantalla · 1 = del todo dentro */
+            arrastrar: function (p) {
+                panel.style.transform = x((1 - p) * 100);
+                // A mitad de camino la ola va más estirada y las capas se separan más.
+                var tira = Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
+                olas.forEach(function (ola, i) {
+                    ola.capa.style.transform = x((1 - p) * 100 - (2 - i) * tira * 7 + (i < 2 ? 9 * p : 0));
+                    ola.canto.style.transform = 'scaleX(' + (tira * .8).toFixed(3) + ')';
+                });
+            },
+            soltar: function () {
+                panel.style.transform = '';
+                olas.forEach(function (ola) { ola.capa.style.transform = ola.canto.style.transform = ''; });
+            },
+            mover: function (si, conCascada, estabaAbierto, ahora) {
+                var movia = enCurso.length > 0;
+                parar();
+                function terminar() {
+                    parar();
+                    mostrar(false);
+                    if (!si && o.alCerrar) o.alCerrar();
+                }
+                if (REDUCIDO.matches || !MQ.matches || !panel.animate) { terminar(); return; }
+
+                var entera = !movia && !ahora.dedo && (si || estabaAbierto);   // de punta a punta, sin venir de un gesto
+                if (entera) {
+                    var boton = o.boton.getBoundingClientRect();
+                    formar(boton.height ? boton.top : panel.offsetHeight);
+                }
+                mostrar(true);
+                var fuera = x(101), dura = entera ? (si ? 600 : 460) : 420, curva = entera ? CORTINA : CURVA;
+                olas.forEach(function (ola, i) {
+                    // Al abrir va delante la luz; al cerrar se marcha primero el panel.
+                    var opciones = { duration: dura, delay: entera ? (si ? i : 2 - i) * 55 : 0, easing: curva, fill: 'both' };
+                    // Dentro, las capas de color acaban un poco más adentro: no asoman por las esquinas del panel.
+                    var dentro = i < 2 ? x(34, 'px') : 'none';
+                    var viaje = { transform: [entera ? (si ? fuera : dentro) : ahora.capas[i], si ? dentro : fuera] };
+                    enCurso.push(ola.capa.animate(viaje, opciones), ola.canto.animate(
+                        entera ? { transform: ['scaleX(0)', 'scaleX(1)', si ? 'scaleX(0)' : 'scaleX(.5)'], offset: [0, si ? .34 : .5, 1], easing: ['ease-out', 'cubic-bezier(.4,0,.2,1)', 'linear'] }
+                            : { transform: [ahora.cantos[i], 'scaleX(' + (si ? 0 : .7) + ')'] },
+                        Object.assign({}, opciones, { easing: entera ? 'linear' : curva })));
+                    if (i === 2) enCurso.push(panel.animate(viaje, opciones));
+                });
+                if (si && conCascada && entera) cascada();
+                Promise.all(enCurso.map(function (a) { return a.finished; })).then(terminar, function () { /* interrumpida */ });
+            }
+        };
+    }
+
+    /* ========================================================
+       MI RESUMEN — panel izquierdo de Rubros
+       --------------------------------------------------------
+       app.js lo abre y lo cierra desde varios sitios con la clase
+       open; aquí sólo se mira esa clase y se le pone movimiento.
+       ======================================================== */
+    function resumen() {
+        var panel = document.getElementById('sidebar'), boton = document.getElementById('bnavMenu');
+        if (!panel || !boton) return;
+        var abierto = panel.classList.contains('open');
+        var tela = cortina(panel, {
+            lado: -1,
+            cabecera: [[0, '#0A1A4A'], [.4, '#03278A'], [.7, '#022DAA'], [1, '#022DAA']],
+            boton: boton,
+            filas: function () {
+                return Array.prototype.filter.call(panel.querySelectorAll('.annual-heading, .ar-ring, .ar-list li, .summary-row, .summary-activity, .summary-pdf, .sl-heading, .sl-add'), function (el) {
+                    var r = el.getBoundingClientRect();
+                    return r.bottom > 0 && r.top < panel.offsetHeight;
+                });
+            }
+        });
+        new MutationObserver(function () {
+            var si = panel.classList.contains('open');
+            if (si === abierto) return;
+            abierto = si;
+            if (si && MQ.matches) panel.scrollTop = 0;
+            tela.mover(si, true, !si, tela.ahora());
+            // La dona empieza cuando la ola ya casi llegó: juntas se quitan cuadros.
+            if (si && MQ.matches && window.playAnnualGauge) window.playAnnualGauge(480);
+        }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    /* ========================================================
        HISTORIAL — panel derecho y gesto
        --------------------------------------------------------
        La portada acaba en los gráficos; el feed del día entra
@@ -206,105 +361,27 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
-        /* ---- La cortina líquida ----
-           Dos capas de color entran por delante del panel y las tres llevan
-           un canto en forma de ola que se estira al moverse y se aplana al
-           llegar. La forma no cambia nunca: sólo se desplaza y se escala. */
-        var CURVA = 'cubic-bezier(.32,.72,0,1)';   /* la de las ventanas de iOS */
-        var CORTINA = 'cubic-bezier(.5,.04,.12,1)';
-        var enCurso = [];
-        // [posición, color] de arriba abajo; en la del panel, los primeros van sobre su cabecera.
-        var TONOS = {
-            luz: [[0, '#8FB6FF'], [.45, '#4C86FF'], [.68, '#8F86F2'], [.85, '#F28C80'], [1, '#FF8A3D']],
-            marca: [[0, '#0B2C8F'], [.6, '#0F49CC'], [1, '#165FFA']],
-            panel: [[0, '#0C152F'], [.1, '#0F1C4A'], [.4, '#3C2B3F'], [.65, '#753B2D'], [1, '#B74D14'], [1, 'var(--mhist-bg)']]
-        };
-        var olas = Object.keys(TONOS).map(function (tono, i) {
-            var capa = document.createElement('div');
-            capa.className = 'mhist-ola mhist-ola--' + tono;
-            capa.setAttribute('aria-hidden', 'true');
-            capa.innerHTML = '<svg preserveAspectRatio="none"><linearGradient id="ola-' + tono + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0">'
-                + TONOS[tono].map(function (t) { return '<stop offset="' + t[0] + '" style="stop-color:' + t[1] + '"/>'; }).join('')
-                + '</linearGradient><path fill="url(#ola-' + tono + ')"/></svg>';
-            panel.parentNode.insertBefore(capa, i < 2 ? panel : panel.nextSibling);
-            return { capa: capa, canto: capa.firstChild, tinte: capa.querySelector('linearGradient'), trazo: capa.querySelector('path') };
+        var tela = cortina(panel, {
+            lado: 1,
+            cabecera: [[0, '#0C152F'], [.1, '#0F1C4A'], [.4, '#3C2B3F'], [.65, '#753B2D'], [1, '#B74D14']],
+            boton: flecha,
+            filas: function () {
+                var alto = panel.offsetHeight, filas = [];
+                panel.querySelectorAll('.day-card').forEach(function (dia) {
+                    var r = dia.getBoundingClientRect();
+                    if (filas.length > 13 || r.bottom < 0 || r.top > alto) return;
+                    filas.push.apply(filas, dia.querySelectorAll('.day-head, .row-deposit, .exp-table > .row-expense, .exp-table > .row-group, .day-foot'));
+                });
+                return filas;
+            },
+            // Se deja para el final: recorrer toda la lista cortaría la salida.
+            alCerrar: function () { panel.setAttribute('inert', ''); panel.setAttribute('aria-hidden', 'true'); }
         });
-
-        // La cresta de la ola queda a la altura del dedo o del botón Historial.
-        function formar(y) {
-            var h = panel.offsetHeight, c = Math.max(h * .34, Math.min(h * .84, y));
-            olas.forEach(function (o, i) {
-                var k = c - (2 - i) * h * .05;
-                o.canto.setAttribute('viewBox', '0 0 100 ' + h);
-                o.tinte.setAttribute('y2', i < 2 ? h : panel.firstElementChild.offsetHeight);
-                o.trazo.setAttribute('d', 'M101 ' + (k - h * .62) + 'C101 ' + (k - h * .26) + ' 0 ' + (k - h * .3) + ' 0 ' + k
-                    + 'C0 ' + (k + h * .26) + ' 101 ' + (k + h * .22) + ' 101 ' + (k + h * .56) + 'Z');
-            });
-        }
-        function parar() {
-            enCurso.forEach(function (a) { a.cancel(); });
-            enCurso = [];
-        }
-        function lugar(el) { return getComputedStyle(el).transform; }
-
-        // Los movimientos a la vista entran en cascada detrás de la ola.
-        function cascada() {
-            var alto = panel.offsetHeight, filas = [];
-            panel.querySelectorAll('.day-card').forEach(function (dia) {
-                var r = dia.getBoundingClientRect();
-                if (filas.length > 13 || r.bottom < 0 || r.top > alto) return;
-                filas.push.apply(filas, dia.querySelectorAll('.day-head, .row-deposit, .exp-table > .row-expense, .exp-table > .row-group, .day-foot'));
-            });
-            filas.filter(function (el) { return el.offsetHeight; }).slice(0, 14).forEach(function (el, i) {
-                el.animate({ opacity: [0, 1], transform: ['translateX(56px)', 'none'] },
-                    { duration: 460, delay: 170 + i * 20, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-            });
-        }
-
-        function mover(si, desdeBoton, estabaAbierto, ahora) {
-            var movia = enCurso.length > 0;
-            parar();
-            function terminar() {
-                parar();
-                panel.classList.remove('is-moving');
-                document.body.classList.remove('is-ola');
-                // Al cerrar se deja para el final: recorrer toda la lista cortaría la salida.
-                if (!si) { panel.setAttribute('inert', ''); panel.setAttribute('aria-hidden', 'true'); }
-            }
-            if (REDUCIDO.matches || !MQ.matches || !panel.animate) { terminar(); return; }
-
-            var entera = !movia && !ahora.dedo && (si || estabaAbierto);   // de punta a punta, sin venir de un gesto
-            if (entera) {
-                var boton = flecha.getBoundingClientRect();
-                formar(boton.height ? boton.top : panel.offsetHeight);
-            }
-            panel.classList.add('is-moving');
-            document.body.classList.add('is-ola');
-            var fuera = 'translateX(101%)', dura = entera ? (si ? 600 : 460) : 420, curva = entera ? CORTINA : CURVA;
-            olas.forEach(function (o, i) {
-                // Al abrir va delante la luz; al cerrar se marcha primero el panel.
-                var opciones = { duration: dura, delay: entera ? (si ? i : 2 - i) * 55 : 0, easing: curva, fill: 'both' };
-                // Dentro, las capas de color acaban un poco más adentro: no asoman por las esquinas del panel.
-                var dentro = i < 2 ? 'translateX(34px)' : 'none';
-                var viaje = { transform: [entera ? (si ? fuera : dentro) : ahora.capas[i], si ? dentro : fuera] };
-                enCurso.push(o.capa.animate(viaje, opciones), o.canto.animate(
-                    entera ? { transform: ['scaleX(0)', 'scaleX(1)', si ? 'scaleX(0)' : 'scaleX(.5)'], offset: [0, si ? .34 : .5, 1], easing: ['ease-out', 'cubic-bezier(.4,0,.2,1)', 'linear'] }
-                        : { transform: [ahora.cantos[i], 'scaleX(' + (si ? 0 : .7) + ')'] },
-                    Object.assign({}, opciones, { easing: entera ? 'linear' : curva })));
-                if (i === 2) enCurso.push(panel.animate(viaje, opciones));
-            });
-            if (si && desdeBoton && entera) cascada();
-            Promise.all(enCurso.map(function (a) { return a.finished; })).then(terminar, function () { /* interrumpida */ });
-        }
 
         function abrir(si, desde) {
             if (si && !MQ.matches) return;
             var estaba = panel.classList.contains('is-open');
-            var ahora = {
-                dedo: !!panel.style.transform,
-                capas: olas.map(function (o) { return lugar(o.capa); }),
-                cantos: olas.map(function (o) { return lugar(o.canto); })
-            };
+            var ahora = tela.ahora();
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             if (si) { panel.removeAttribute('inert'); panel.setAttribute('aria-hidden', 'false'); }
@@ -320,7 +397,7 @@
                 if (MQ.matches) disparador.focus({ preventScroll: true });
                 disparador = null;
             }
-            if (si !== estaba || ahora.dedo) mover(si, !!desde, estaba, ahora);
+            if (si !== estaba || ahora.dedo) tela.mover(si, !!desde, estaba, ahora);
         }
 
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
@@ -399,14 +476,8 @@
 
         /* p: 0 = fuera de pantalla · 1 = del todo dentro */
         function arrastrar(p) {
-            panel.style.transform = 'translateX(' + ((1 - p) * 100) + '%)';
+            tela.arrastrar(p);
             velo.style.opacity = p.toFixed(3);
-            // A mitad de camino la ola va más estirada y las capas se separan más.
-            var tira = Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
-            olas.forEach(function (o, i) {
-                o.capa.style.transform = 'translateX(' + ((1 - p) * 100 - (2 - i) * tira * 7 + (i < 2 ? 9 * p : 0)) + '%)';
-                o.canto.style.transform = 'scaleX(' + (tira * .8).toFixed(3) + ')';
-            });
         }
 
         document.addEventListener('touchstart', function (e) {
@@ -437,10 +508,7 @@
                 /* Nada de arrastrar el panel hacia dentro si ya está dentro,
                    ni hacia fuera si ya está fuera: ese gesto no es para aquí. */
                 if ((!partiaAbierto && dx > 0) || (partiaAbierto && dx < 0)) { activo = false; return; }
-                parar();
-                formar(t.clientY);
-                panel.classList.add('is-moving');
-                document.body.classList.add('is-ola');
+                tela.tomar(t.clientY);
                 velo.classList.add('is-drag', 'is-open');
             }
 
@@ -477,9 +545,8 @@
             velo.classList.remove('is-drag');
             void velo.offsetWidth;
             abrir(quedaAbierto);
-            panel.style.transform = '';
+            tela.soltar();
             velo.style.opacity = '';
-            olas.forEach(function (o) { o.capa.style.transform = o.canto.style.transform = ''; });
         }
 
         document.addEventListener('touchend', soltar, { passive: true });
@@ -979,6 +1046,7 @@
            antes de que pase a la siguiente. Los gráficos no giran solos:
            ahí el usuario está comparando, no ojeando. */
         historial();
+        resumen();
         panelYei();
         jalarParaActualizar();
         /* El acceso ocupa toda la pantalla y no se arrastra. */

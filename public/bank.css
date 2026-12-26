@@ -887,7 +887,11 @@ button.vd-receipt:active { background: var(--brand-soft); }
     /* ---- Mi resumen: mismo panel que Personal Yei ---- */
     .sidebar-left { inset: 0 auto 0 0; width: min(93vw, 440px); padding: 0 14px calc(24px + env(safe-area-inset-bottom)); border-radius: 0 26px 26px 0; box-shadow: none; transform: translateX(-100%); }
     .sidebar-left.open { box-shadow: 18px 0 44px rgba(13, 32, 82, .24); }
-    .sidebar-overlay { background: rgba(13, 32, 82, .45); }
+    /* La mueve la cortina de mobile-shell.js. */
+    .sidebar-left, .sidebar-left.open { transition: none; }
+    .sidebar-left.is-moving { visibility: visible; border-radius: 0; box-shadow: none; }
+    .sidebar-overlay { display: block; z-index: 9997; background: rgba(13, 32, 82, .45); pointer-events: none; transition: opacity .32s ease-out; }
+    .sidebar-overlay.active { pointer-events: auto; }
     .sidebar-toolbar { position: sticky; z-index: 3; top: 0; margin: 0 -14px 14px; padding: calc(12px + env(safe-area-inset-top)) 12px 12px 18px; background: var(--mesh-bar); color: #fff; font: 500 21px var(--font-title); }
     .sidebar-close { background: rgba(255, 255, 255, .15); color: #fff; }
     .sidebar-left .sidebar-close:focus-visible { outline: 2px solid #fff; }

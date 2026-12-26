@@ -361,7 +361,8 @@
         const [div, unit] = abs >= 1e6 ? [1e6, 'M'] : [1e3, 'k'];
         return `S/ ${(value / div).toFixed(abs / div >= 100 ? 0 : 1).replace(/\.0$/, '')}${unit}`;
     };
-    let ringDrawn = false;
+    let ringDrawn = false, playRing = null, counting = 0, countLater = 0;
+    const stopCount = () => { cancelAnimationFrame(counting); clearTimeout(countLater); };
 
     function renderAnnual(year) {
         const stage = get('annualGauge');
@@ -370,6 +371,8 @@
         const income = inYear(deposits).reduce((sum, r) => sum + amountOf(r), 0);
         const groups = groupByCategory(inYear(expenses));
         const spent = groups.reduce((sum, group) => sum + group.total, 0);
+        playRing = null;
+        stopCount();
         if (!spent) { stage.replaceChildren(node('p', 'bg-empty', `Sin gastos en ${year}`)); return; }
 
         const wrap = node('div', 'ar');
@@ -391,9 +394,10 @@
             if (single) circle.setAttribute('stroke-linecap', 'butt');
             start += share;
             turn.append(circle);
-            if (!ringDrawn && !reduceMotion.matches) circle.animate(
-                [{ strokeDasharray: `0 100` }, { strokeDasharray: `${len} ${100 - len}` }],
-                { duration: 700, delay: 120 + index * 90, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+            circle.draw = delay => circle.animate(
+                [{ strokeDasharray: '0 100', opacity: 0 }, { opacity: 1, offset: .12 }, { strokeDasharray: `${len} ${100 - len}`, opacity: 1 }],
+                { duration: 700, delay: delay + index * 90, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+            if (!ringDrawn && !reduceMotion.matches) circle.draw(120);
             return circle;
         });
         ringDrawn = true;
@@ -404,6 +408,7 @@
         const cLabel = node('span', 'ar-c-label'), cValue = node('strong', 'ar-c-value'), cSub = node('span', 'ar-c-sub');
         centre.append(cLabel, cValue, cSub);
         const showTotal = () => {
+            stopCount();
             cLabel.textContent = 'Gastado';
             cValue.textContent = short(spent);
             cSub.textContent = income > 0 ? `${Math.round(spent / income * 100)}% de ingresos` : `${year}`;
@@ -424,6 +429,7 @@
             if (group.rest) { row.setAttribute('aria-disabled', 'true'); row.classList.add('is-static'); }
             else row.addEventListener('click', () => openBiggest(group));
             const hot = on => {
+                stopCount();
                 wrap.classList.toggle('has-hot', on);
                 arcs[index].classList.toggle('is-hot', on);
                 row.classList.toggle('is-hot', on);
@@ -447,8 +453,28 @@
         list.append(...rows);
         wrap.append(figure, list);
         stage.replaceChildren(wrap);
+
+        // Al abrir Mi resumen: los tramos se dibujan uno tras otro y el total cuenta.
+        playRing = delay => {
+            if (reduceMotion.matches) return;
+            arcs.forEach(circle => circle.draw(delay));
+            showTotal();
+            // Se cambia el texto del nodo, no el nodo: así no se recalcula la página en cada cuadro.
+            const text = cValue.firstChild;
+            text.data = short(0);
+            countLater = setTimeout(() => {
+                const from = performance.now();
+                const tick = now => {
+                    const t = Math.max(0, Math.min(1, (now - from) / 950));
+                    text.data = short(spent * (1 - (1 - t) ** 3));
+                    if (t < 1) counting = requestAnimationFrame(tick);
+                };
+                tick(from);
+            }, delay);
+        };
     }
 
+    window.playAnnualGauge = delay => playRing?.(delay);
     window.renderBalanceGauge = render;
     window.renderAnnualGauge = renderAnnual;
     // app.js may have drawn the annual summary before this script loaded.
