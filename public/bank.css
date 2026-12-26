@@ -729,13 +729,12 @@ button.vd-receipt:active { background: var(--brand-soft); }
         font-family: var(--font-family);
         color: var(--ink-black);
         transform: translateX(-100%);
-        visibility: hidden;
-        transition: transform .36s cubic-bezier(.22, 1, .36, 1), visibility 0s .36s;
+        visibility: hidden;   /* la mueve la cortina de mobile-shell.js */
     }
     [data-theme="dark"] .yeip { background-color: #0A1128; }
-    .yeip.is-open { transform: none; visibility: visible; box-shadow: 18px 0 44px rgba(13, 32, 82, .24); transition-delay: 0s; }
-    .yeip.is-drag { visibility: visible; transition: none; }
-    .yeip:not(.is-open):not(.is-drag) * { animation-play-state: paused !important; }
+    .yeip.is-open { transform: none; visibility: visible; box-shadow: 18px 0 44px rgba(13, 32, 82, .24); }
+    .yeip.is-moving { visibility: visible; border-radius: 0; box-shadow: none; }
+    .yeip:not(.is-open):not(.is-moving) * { animation-play-state: paused !important; }
     .yeip-ov { display: block; position: fixed; z-index: 1150; inset: 0; background: rgba(13, 32, 82, .45); opacity: 0; pointer-events: none; transition: opacity .28s ease-out; }
     .yeip-ov.is-open { opacity: 1; pointer-events: auto; }
     .yeip-ov.is-drag { transition: none; }
@@ -790,7 +789,7 @@ button.vd-receipt:active { background: var(--brand-soft); }
     .is-today .ywk-slot i { background: var(--today); }
     .is-over .ywk-slot i { background: var(--over); }
     .is-zero .ywk-slot i { height: 3px; border-radius: 3px; background: var(--line-strong); }
-    .yeip:not(.is-open):not(.is-drag) .ywk-slot i { transform: scaleY(0); transition: none; }
+    .yeip:not(.is-open):not(.is-moving) .ywk-slot i { transform: scaleY(0); transition: none; }
     .ywk-d { display: grid; place-items: center; min-width: 30px; height: 24px; margin-top: 6px; padding: 0 6px; border-radius: 99px; }
     .is-today .ywk-d { font-weight: 600; color: var(--brand); }
     .ywk-bars.has-pick button:not([aria-pressed="true"]) i { opacity: .38; }
@@ -826,7 +825,7 @@ button.vd-receipt:active { background: var(--brand-soft); }
     .yei-open { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .yei-open:focus-visible { position: static; width: auto; height: 44px; margin-bottom: 12px; padding: 0 18px; clip-path: none; border: 0; border-radius: 14px; background: var(--action); color: #fff; font: 600 14px var(--font-family); }
     body.card-mode .yei-open { display: none; }
-    @media (prefers-reduced-motion: reduce) { .yeip, .yeip-ov { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .yeip-ov { transition: none; } }
 
     .sidebar-left { background: var(--drawer-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
     [data-theme="dark"] .sidebar-left { background: #0D1633; }

@@ -193,14 +193,15 @@
     /* ========================================================
        LA CORTINA LÍQUIDA
        --------------------------------------------------------
-       La usan el historial (entra por la derecha) y Mi resumen (por
-       la izquierda). Dos capas de color entran por delante del panel
+       La usan el historial (entra por la derecha), Mi resumen y
+       Personal Yei (por la izquierda). Dos capas de color entran por delante del panel
        y las tres llevan un canto en forma de ola que se estira al
        moverse y se aplana al llegar. La forma no cambia nunca: sólo
        se desplaza y se escala.
 
        o.lado       1 por la derecha, -1 por la izquierda
        o.cabecera   colores del borde de la cabecera del panel, de arriba abajo
+       o.alto()     hasta dónde llega esa cabecera, si no es sólo la barra
        o.boton      el que abre: a su altura queda la cresta de la ola
        o.filas()    lo que entra en cascada al abrir
        o.alCerrar() cuando ya terminó de salir
@@ -216,7 +217,7 @@
         };
         var olas = Object.keys(tonos).map(function (tono, i) {
             var capa = document.createElement('div'), id = 'ola-' + panel.id + '-' + tono;
-            capa.className = 'ola ola--' + tono + (lado < 0 ? ' ola--izq' : '');
+            capa.className = 'ola ola--' + tono + (lado < 0 ? ' ola--izq' : '') + ' ola--de-' + panel.id;
             capa.setAttribute('aria-hidden', 'true');
             capa.innerHTML = '<svg preserveAspectRatio="none"><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0">'
                 + tonos[tono].map(function (t) { return '<stop offset="' + t[0] + '" style="stop-color:' + t[1] + '"/>'; }).join('')
@@ -238,10 +239,11 @@
         // La cresta de la ola queda a la altura del dedo o del botón que abre.
         function formar(y) {
             var h = panel.offsetHeight, c = Math.max(h * .34, Math.min(h * .84, y));
+            var alto = o.alto ? o.alto() : panel.firstElementChild.offsetHeight;
             olas.forEach(function (ola, i) {
                 var k = c - (2 - i) * h * .05;
                 ola.canto.setAttribute('viewBox', '0 0 100 ' + h);
-                ola.tinte.setAttribute('y2', i < 2 ? h : panel.firstElementChild.offsetHeight);
+                ola.tinte.setAttribute('y2', i < 2 ? h : alto);
                 ola.trazo.setAttribute('d', 'M101 ' + (k - h * .62) + 'C101 ' + (k - h * .26) + ' 0 ' + (k - h * .3) + ' 0 ' + k
                     + 'C0 ' + (k + h * .26) + ' 101 ' + (k + h * .22) + ' 101 ' + (k + h * .56) + 'Z');
             });
@@ -289,11 +291,11 @@
                 if (REDUCIDO.matches || !MQ.matches || !panel.animate) { terminar(); return; }
 
                 var entera = !movia && !ahora.dedo && (si || estabaAbierto);   // de punta a punta, sin venir de un gesto
+                mostrar(true);   // antes de medir: sin esta clase el panel cerrado reinicia lo suyo
                 if (entera) {
                     var boton = o.boton.getBoundingClientRect();
                     formar(boton.height ? boton.top : panel.offsetHeight);
                 }
-                mostrar(true);
                 var fuera = x(101), dura = entera ? (si ? 600 : 460) : 420, curva = entera ? CORTINA : CURVA;
                 olas.forEach(function (ola, i) {
                     // Al abrir va delante la luz; al cerrar se marcha primero el panel.
@@ -572,16 +574,25 @@
         var barra = document.getElementById('bottomNav');
         if (!panel || !velo) return;
         var x0 = 0, y0 = 0, eje = 0, activo = false, abierto = false, rastro = [];
+        var tela = cortina(panel, {
+            lado: -1,
+            cabecera: [[0, '#0A1A4A'], [.76, '#022EAB'], [1, '#022EAB']],
+            // El azul sigue 200 px dentro de la zona que se desliza (.yeip-bd::before).
+            alto: function () { return panel.children[0].offsetHeight + Math.max(0, 200 - panel.children[1].scrollTop); },
+            boton: barra,
+            filas: function () { return []; }
+        });
 
         function abrir(si, desde) {
             if (si && !MQ.matches) return;
-            var cambia = si !== abierto;
+            var cambia = si !== abierto, ahora = tela.ahora();
             abierto = si;
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             panel.toggleAttribute('inert', !si);
             panel.setAttribute('aria-hidden', String(!si));
             document.body.classList.toggle('is-yei-open', si);
+            if (cambia || ahora.dedo) tela.mover(si, false, cambia ? !si : si, ahora);
             if (!cambia) return;
             barra.toggleAttribute('inert', si);
             document.body.style.overflow = si ? 'hidden' : '';
@@ -620,14 +631,14 @@
                 eje = Math.abs(dx) > Math.abs(dy) * 1.3 ? 1 : -1;
                 // Cerrado solo entra hacia la derecha; abierto solo sale hacia la izquierda.
                 if (eje !== 1 || (abierto ? dx > 0 : dx < 0)) { eje = -1; activo = false; return; }
-                panel.classList.add('is-drag');
+                tela.tomar(t.clientY);
                 velo.classList.add('is-drag');
             }
             if (e.cancelable) e.preventDefault();
             rastro.push([Date.now(), t.clientX]);
             if (rastro.length > 6) rastro.shift();
             var p = Math.max(0, Math.min(1, (abierto ? 1 : 0) + dx / panel.offsetWidth));
-            panel.style.transform = 'translateX(' + ((p - 1) * 100) + '%)';
+            tela.arrastrar(p);
             velo.style.opacity = p.toFixed(3);
         }, { passive: false });
 
@@ -645,12 +656,11 @@
                 queda = Math.abs(v) > 0.35 && Math.abs(dx) > 24 ? v > 0
                     : Math.abs(dx) / panel.offsetWidth > 1 / 3 ? !abierto : abierto;
             }
-            panel.classList.remove('is-drag');
             velo.classList.remove('is-drag');
-            void panel.offsetWidth;   // que la transición parta de donde quedó el dedo
-            panel.style.transform = '';
+            void velo.offsetWidth;   // que el fondo parta de donde quedó el dedo
+            abrir(queda);            // lee dónde quedó el panel antes de soltarlo
+            tela.soltar();
             velo.style.opacity = '';
-            abrir(queda);
         }
         document.addEventListener('touchend', soltar, { passive: true });
         document.addEventListener('touchcancel', soltar, { passive: true });

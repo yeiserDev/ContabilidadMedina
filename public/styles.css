@@ -7187,10 +7187,11 @@ body.modal-open { overflow: hidden; }
     .ola--marca { background: linear-gradient(180deg, #0B2C8F, #0F49CC 60%, #165FFA); }
     .ola--panel { --ola-bg: var(--canvas-cream); }
     [data-theme="dark"] .ola--panel { --ola-bg: #0A1128; }
-    /* Por la izquierda: Mi resumen. */
-    .ola--izq { left: 0; right: auto; z-index: 9998; transform: translateX(-101%); }
+    /* Por la izquierda: Mi resumen y Personal Yei. */
+    .ola--izq { left: 0; right: auto; transform: translateX(-101%); }
     .ola--izq svg { left: calc(100% - 1px); right: auto; transform-origin: 0 50%; }
-    [data-theme="dark"] .ola--izq { --ola-bg: #0D1633; }
+    .ola--de-sidebar { z-index: 9998; }
+    [data-theme="dark"] .ola--de-sidebar { --ola-bg: #0D1633; }
     /* Los días que no están a la vista no se calculan ni se dibujan. */
     #mhist .day-card { content-visibility: auto; contain-intrinsic-size: auto 340px; margin: 0 -14px 2px !important; padding: 0 14px 8px !important; }
 

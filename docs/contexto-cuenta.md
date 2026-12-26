@@ -16,7 +16,7 @@ El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redond
 
 El usuario descartó la gota recortada (se veía trabada en el iPhone) y el panel que crecía desde el botón («muy simple, no quiero un cuadrado ni un círculo», 25 de diciembre de 2026).
 
-La animación está en cortina() (public/mobile-shell.js), que comparten el historial y Mi resumen, y usa sólo transform y opacity: la forma de la ola no cambia, sólo se escala. No animes clip-path ni pongas clases en body o variables en el panel que recalculen todos los días. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
+La animación está en cortina() (public/mobile-shell.js), que comparten el historial, Mi resumen y Personal Yei, y usa sólo transform y opacity: la forma de la ola no cambia, sólo se escala. No animes clip-path ni pongas clases en body o variables en el panel que recalculen todos los días. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
 
 ## Mi resumen en el celular
 
@@ -24,7 +24,7 @@ El botón Rubros abre #sidebar con la misma cortina, desde la izquierda (resumen
 
 ## Personal Yei
 
-Desde el 24 de diciembre de 2026 no está en la portada: el usuario pidió que aparezca al deslizar de izquierda a derecha. Es el panel #yeiPanel (panelYei en public/mobile-shell.js, estilos .yeip en public/bank.css), el reverso del historial, que entra por la derecha. El gesto no empieza sobre los gráficos (son un carrusel) ni sobre la barra inferior; #yeiOpen da la misma entrada al teclado y al lector de pantalla. Debajo de lo de hoy va la semana (renderYeiWeek: una barra por día, línea del límite, naranja si lo pasó) y luego el mes con cada gasto a la vista bajo su día, con logo y nombre de la billetera (renderYeiMonth). El usuario la eligió entre tres propuestas porque no quería tocar para ver con qué pagó. Tocar una barra deja en la lista solo ese día (yeiPick); tocarla otra vez, «Ver todo el mes» o volver a abrir el panel lo deshace.
+Desde el 24 de diciembre de 2026 no está en la portada: el usuario pidió que aparezca al deslizar de izquierda a derecha. Es el panel #yeiPanel (panelYei en public/mobile-shell.js, estilos .yeip en public/bank.css), el reverso del historial, que entra por la derecha. Usa la misma cortina líquida, y la ola sigue el dedo (26 de diciembre de 2026). El gesto no empieza sobre los gráficos (son un carrusel) ni sobre la barra inferior; #yeiOpen da la misma entrada al teclado y al lector de pantalla. Debajo de lo de hoy va la semana (renderYeiWeek: una barra por día, línea del límite, naranja si lo pasó) y luego el mes con cada gasto a la vista bajo su día, con logo y nombre de la billetera (renderYeiMonth). El usuario la eligió entre tres propuestas porque no quería tocar para ver con qué pagó. Tocar una barra deja en la lista solo ese día (yeiPick); tocarla otra vez, «Ver todo el mes» o volver a abrir el panel lo deshace.
 
 La tarjeta resume los gastos de hoy correspondientes a PERSONAL_CATS, actualmente «Gastos yeiser Uni». renderPersonalDay en public/app.js usa la fecha local y actualiza el total cuando cambian los gastos, al volver a la aplicación y al cambiar de día. No incluye otros rubros.
 
