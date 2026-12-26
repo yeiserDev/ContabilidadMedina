@@ -206,52 +206,105 @@
         var cerrar = document.getElementById('mhistClose');
         var disparador = null;
 
+        /* ---- La cortina líquida ----
+           Dos capas de color entran por delante del panel y las tres llevan
+           un canto en forma de ola que se estira al moverse y se aplana al
+           llegar. La forma no cambia nunca: sólo se desplaza y se escala. */
         var CURVA = 'cubic-bezier(.32,.72,0,1)';   /* la de las ventanas de iOS */
+        var CORTINA = 'cubic-bezier(.5,.04,.12,1)';
         var enCurso = [];
+        // [posición, color] de arriba abajo; en la del panel, los primeros van sobre su cabecera.
+        var TONOS = {
+            luz: [[0, '#8FB6FF'], [.45, '#4C86FF'], [.68, '#8F86F2'], [.85, '#F28C80'], [1, '#FF8A3D']],
+            marca: [[0, '#0B2C8F'], [.6, '#0F49CC'], [1, '#165FFA']],
+            panel: [[0, '#0C152F'], [.1, '#0F1C4A'], [.4, '#3C2B3F'], [.65, '#753B2D'], [1, '#B74D14'], [1, 'var(--mhist-bg)']]
+        };
+        var olas = Object.keys(TONOS).map(function (tono, i) {
+            var capa = document.createElement('div');
+            capa.className = 'mhist-ola mhist-ola--' + tono;
+            capa.setAttribute('aria-hidden', 'true');
+            capa.innerHTML = '<svg preserveAspectRatio="none"><linearGradient id="ola-' + tono + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0">'
+                + TONOS[tono].map(function (t) { return '<stop offset="' + t[0] + '" style="stop-color:' + t[1] + '"/>'; }).join('')
+                + '</linearGradient><path fill="url(#ola-' + tono + ')"/></svg>';
+            panel.parentNode.insertBefore(capa, i < 2 ? panel : panel.nextSibling);
+            return { capa: capa, canto: capa.firstChild, tinte: capa.querySelector('linearGradient'), trazo: capa.querySelector('path') };
+        });
 
-        // El panel crece desde el botón Historial y vuelve a él.
-        function reposo() {
-            var boton = flecha.getBoundingClientRect(), w = panel.offsetWidth;
-            panel.style.transformOrigin = boton.width
-                ? (w - window.innerWidth + boton.left + boton.width / 2) + 'px ' + (boton.top + boton.height / 2) + 'px'
-                : '88% 94%';
-            return 'scale(.2,.12)';
+        // La cresta de la ola queda a la altura del dedo o del botón Historial.
+        function formar(y) {
+            var h = panel.offsetHeight, c = Math.max(h * .34, Math.min(h * .84, y));
+            olas.forEach(function (o, i) {
+                var k = c - (2 - i) * h * .05;
+                o.canto.setAttribute('viewBox', '0 0 100 ' + h);
+                o.tinte.setAttribute('y2', i < 2 ? h : panel.firstElementChild.offsetHeight);
+                o.trazo.setAttribute('d', 'M101 ' + (k - h * .62) + 'C101 ' + (k - h * .26) + ' 0 ' + (k - h * .3) + ' 0 ' + k
+                    + 'C0 ' + (k + h * .26) + ' 101 ' + (k + h * .22) + ' 101 ' + (k + h * .56) + 'Z');
+            });
+        }
+        function parar() {
+            enCurso.forEach(function (a) { a.cancel(); });
+            enCurso = [];
+        }
+        function lugar(el) { return getComputedStyle(el).transform; }
+
+        // Los movimientos a la vista entran en cascada detrás de la ola.
+        function cascada() {
+            var alto = panel.offsetHeight, filas = [];
+            panel.querySelectorAll('.day-card').forEach(function (dia) {
+                var r = dia.getBoundingClientRect();
+                if (filas.length > 13 || r.bottom < 0 || r.top > alto) return;
+                filas.push.apply(filas, dia.querySelectorAll('.day-head, .row-deposit, .exp-table > .row-expense, .exp-table > .row-group, .day-foot'));
+            });
+            filas.filter(function (el) { return el.offsetHeight; }).slice(0, 14).forEach(function (el, i) {
+                el.animate({ opacity: [0, 1], transform: ['translateX(56px)', 'none'] },
+                    { duration: 460, delay: 170 + i * 20, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+            });
         }
 
         function mover(si, desdeBoton, estabaAbierto, ahora) {
             var movia = enCurso.length > 0;
-            enCurso.forEach(function (a) { a.cancel(); });
-            enCurso = [];
+            parar();
             function terminar() {
-                enCurso = [];
+                parar();
                 panel.classList.remove('is-moving');
+                document.body.classList.remove('is-ola');
                 // Al cerrar se deja para el final: recorrer toda la lista cortaría la salida.
                 if (!si) { panel.setAttribute('inert', ''); panel.setAttribute('aria-hidden', 'true'); }
             }
             if (REDUCIDO.matches || !MQ.matches || !panel.animate) { terminar(); return; }
 
-            var gota = (si && desdeBoton) || (!si && estabaAbierto);
-            var punto = gota ? reposo() : 'translateX(100%)';
-            // Si se interrumpe a mitad de camino, sigue desde donde está.
-            var desde = si && gota && !movia ? punto : ahora.transform;
-            panel.classList.toggle('is-moving', gota);
-            var viaje = panel.animate({ transform: [desde, si ? 'none' : punto] }, { duration: si ? 460 : 380, easing: CURVA });
-            enCurso = [viaje];
-            if (gota) {
-                enCurso.push(
-                    panel.animate(si ? { opacity: [movia ? ahora.opacity : 0, 1] } : { opacity: [ahora.opacity, 1, 0, 0], offset: [0, .2, .62, 1] }, { duration: si ? 70 : 380 }),
-                    panel.animate({ opacity: si ? [1, 0] : [0, 1] }, { duration: si ? 300 : 170, easing: 'ease-out', fill: 'forwards', pseudoElement: '::after' }));
+            var entera = !movia && !ahora.dedo && (si || estabaAbierto);   // de punta a punta, sin venir de un gesto
+            if (entera) {
+                var boton = flecha.getBoundingClientRect();
+                formar(boton.height ? boton.top : panel.offsetHeight);
             }
-            viaje.onfinish = function () {
-                enCurso.forEach(function (a) { a.cancel(); });
-                terminar();
-            };
+            panel.classList.add('is-moving');
+            document.body.classList.add('is-ola');
+            var fuera = 'translateX(101%)', dura = entera ? (si ? 600 : 460) : 420, curva = entera ? CORTINA : CURVA;
+            olas.forEach(function (o, i) {
+                // Al abrir va delante la luz; al cerrar se marcha primero el panel.
+                var opciones = { duration: dura, delay: entera ? (si ? i : 2 - i) * 55 : 0, easing: curva, fill: 'both' };
+                // Dentro, las capas de color acaban un poco más adentro: no asoman por las esquinas del panel.
+                var dentro = i < 2 ? 'translateX(34px)' : 'none';
+                var viaje = { transform: [entera ? (si ? fuera : dentro) : ahora.capas[i], si ? dentro : fuera] };
+                enCurso.push(o.capa.animate(viaje, opciones), o.canto.animate(
+                    entera ? { transform: ['scaleX(0)', 'scaleX(1)', si ? 'scaleX(0)' : 'scaleX(.5)'], offset: [0, si ? .34 : .5, 1], easing: ['ease-out', 'cubic-bezier(.4,0,.2,1)', 'linear'] }
+                        : { transform: [ahora.cantos[i], 'scaleX(' + (si ? 0 : .7) + ')'] },
+                    Object.assign({}, opciones, { easing: entera ? 'linear' : curva })));
+                if (i === 2) enCurso.push(panel.animate(viaje, opciones));
+            });
+            if (si && desdeBoton && entera) cascada();
+            Promise.all(enCurso.map(function (a) { return a.finished; })).then(terminar, function () { /* interrumpida */ });
         }
 
         function abrir(si, desde) {
             if (si && !MQ.matches) return;
             var estaba = panel.classList.contains('is-open');
-            var estilo = getComputedStyle(panel), ahora = { transform: estilo.transform, opacity: estilo.opacity };
+            var ahora = {
+                dedo: !!panel.style.transform,
+                capas: olas.map(function (o) { return lugar(o.capa); }),
+                cantos: olas.map(function (o) { return lugar(o.canto); })
+            };
             panel.classList.toggle('is-open', si);
             velo.classList.toggle('is-open', si);
             if (si) { panel.removeAttribute('inert'); panel.setAttribute('aria-hidden', 'false'); }
@@ -267,7 +320,7 @@
                 if (MQ.matches) disparador.focus({ preventScroll: true });
                 disparador = null;
             }
-            if (si !== estaba || panel.style.transform) mover(si, !!desde, estaba, ahora);
+            if (si !== estaba || ahora.dedo) mover(si, !!desde, estaba, ahora);
         }
 
         if (MQ.addEventListener) MQ.addEventListener('change', function (e) {
@@ -348,6 +401,12 @@
         function arrastrar(p) {
             panel.style.transform = 'translateX(' + ((1 - p) * 100) + '%)';
             velo.style.opacity = p.toFixed(3);
+            // A mitad de camino la ola va más estirada y las capas se separan más.
+            var tira = Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
+            olas.forEach(function (o, i) {
+                o.capa.style.transform = 'translateX(' + ((1 - p) * 100 - (2 - i) * tira * 7 + (i < 2 ? 9 * p : 0)) + '%)';
+                o.canto.style.transform = 'scaleX(' + (tira * .8).toFixed(3) + ')';
+            });
         }
 
         document.addEventListener('touchstart', function (e) {
@@ -378,9 +437,10 @@
                 /* Nada de arrastrar el panel hacia dentro si ya está dentro,
                    ni hacia fuera si ya está fuera: ese gesto no es para aquí. */
                 if ((!partiaAbierto && dx > 0) || (partiaAbierto && dx < 0)) { activo = false; return; }
-                enCurso.forEach(function (a) { a.cancel(); });
-                enCurso = [];
-                panel.classList.remove('is-moving');
+                parar();
+                formar(t.clientY);
+                panel.classList.add('is-moving');
+                document.body.classList.add('is-ola');
                 velo.classList.add('is-drag', 'is-open');
             }
 
@@ -393,8 +453,6 @@
             var p = (partiaAbierto ? 1 : 0) - dx / ancho();
             /* Banda elástica en los topes, para que no se sienta un muro */
             if (p > 1) p = 1 + (p - 1) * 0.18;
-            // Reservar un borde visible: al soltar, el panel vuelve al botón desde ahí.
-            if (partiaAbierto && p < 0.3) p = Math.max(0.16, 0.3 + (p - 0.3) * 0.35);
             else if (p < 0) p = p * 0.18;
             arrastrar(Math.max(-0.08, Math.min(1.08, p)));
         }, { passive: false });
@@ -421,6 +479,7 @@
             abrir(quedaAbierto);
             panel.style.transform = '';
             velo.style.opacity = '';
+            olas.forEach(function (o) { o.capa.style.transform = o.canto.style.transform = ''; });
         }
 
         document.addEventListener('touchend', soltar, { passive: true });

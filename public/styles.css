@@ -7178,8 +7178,15 @@ body.modal-open { overflow: hidden; }
     .mhist:not(.is-open) { pointer-events: none; }
     /* La entrada y la salida las mueve mobile-shell.js sólo con transform y opacity: son lo
        único que el teléfono anima sin volver a dibujar la lista. Nada de clip-path aquí. */
-    .mhist.is-moving { border-radius: 44px; transition: none; }
-    .mhist::after { content: ''; position: absolute; z-index: 2; inset: 0; background: var(--mesh-bar); opacity: 0; pointer-events: none; }
+    .mhist.is-moving { border-radius: 0; box-shadow: none; transition: none; }
+    /* Cortina líquida: capas de color con canto de ola (.mhist-ola--panel es el del propio panel). */
+    .mhist-ola { display: none; position: fixed; top: 0; right: 0; bottom: 0; z-index: 1199; width: min(93vw, 440px); pointer-events: none; transform: translateX(101%); will-change: transform; }
+    .is-ola .mhist-ola { display: block; }
+    .mhist-ola svg { position: absolute; top: 0; right: calc(100% - 1px); width: 128px; height: 100%; transform: scaleX(0); transform-origin: 100% 50%; will-change: transform; }
+    .mhist-ola--luz { background: linear-gradient(180deg, #8FB6FF, #4C86FF 45%, #8F86F2 68%, #F28C80 85%, #FF8A3D); }
+    .mhist-ola--marca { background: linear-gradient(180deg, #0B2C8F, #0F49CC 60%, #165FFA); }
+    .mhist-ola--panel { --mhist-bg: var(--canvas-cream); }
+    [data-theme="dark"] .mhist-ola--panel { --mhist-bg: #0A1128; }
     /* Los días que no están a la vista no se calculan ni se dibujan. */
     #mhist .day-card { content-visibility: auto; contain-intrinsic-size: auto 340px; margin: 0 -14px 2px !important; padding: 0 14px 8px !important; }
 

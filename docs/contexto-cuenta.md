@@ -12,9 +12,11 @@ El service worker está en public/sw.js. Al cambiar recursos del shell, actualiz
 
 ## Historial móvil
 
-El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Crece desde ese botón, azul al principio, y vuelve a él al cerrar con la X, el fondo o al terminar un deslizamiento. El panel sigue el dedo y permanece abierto si el gesto no alcanza para cerrarlo. Si se toca a mitad de camino, sigue desde donde está.
+El botón Historial abre #mhist, un panel derecho con esquinas izquierdas redondeadas. Entra como una cortina líquida: dos capas de color (.mhist-ola, luz y marca) van por delante, las tres llevan un canto en forma de ola que se estira al moverse, y los movimientos a la vista entran en cascada. Al cerrar se marcha primero el panel. Al deslizar, la ola sigue el dedo a su altura; si el gesto no alcanza, el panel vuelve a su sitio. Si se toca a mitad de camino, sigue desde donde está.
 
-La animación está en mover() (historial, en public/mobile-shell.js) y usa sólo transform y opacity. Antes recortaba el panel con clip-path y en el iPhone se veía trabada (25 de diciembre de 2026): redibujaba la lista en cada cuadro, y las clases en body y las variables en el panel recalculaban todos los días. No vuelvas a eso. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
+El usuario descartó la gota recortada (se veía trabada en el iPhone) y el panel que crecía desde el botón («muy simple, no quiero un cuadrado ni un círculo», 25 de diciembre de 2026).
+
+La animación está en mover() (historial, en public/mobile-shell.js) y usa sólo transform y opacity: la forma de la ola no cambia, sólo se escala. No animes clip-path ni pongas clases en body o variables en el panel que recalculen todos los días. Los días fuera de la vista no se dibujan (content-visibility), e inert se pone al terminar de cerrar. Conserva el foco, inert, el gesto y la preferencia de movimiento reducido. El usuario prefiere una transición suave sin saltos.
 
 ## Personal Yei
 
